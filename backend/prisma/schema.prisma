@@ -1,0 +1,198 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model admin {
+  admin_id      String          @id @db.VarChar(20)
+  name          String          @db.VarChar(100)
+  email         String          @unique @db.VarChar(100)
+  password_hash String          @db.VarChar(255)
+  service_owner service_owner[]
+}
+
+model assignment {
+  assignment_id String    @id @db.VarChar(20)
+  booking_id    String    @unique @db.VarChar(20)
+  worker_id     String    @db.VarChar(20)
+  assigned_at   DateTime? @default(now()) @db.Timestamp(6)
+  work_status   String?   @default("Assigned") @db.VarChar(30)
+  current_lat   Decimal?  @db.Decimal(10, 8)
+  current_lng   Decimal?  @db.Decimal(11, 8)
+  booking       booking   @relation(fields: [booking_id], references: [booking_id], onDelete: Cascade, onUpdate: NoAction)
+  worker        worker    @relation(fields: [worker_id], references: [worker_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model booking {
+  booking_id           String                 @id @db.VarChar(20)
+  customer_id          String                 @db.VarChar(20)
+  owner_id             String                 @db.VarChar(20)
+  service_id           String                 @db.VarChar(20)
+  slot_start           DateTime               @db.Timestamp(6)
+  slot_end             DateTime               @db.Timestamp(6)
+  status               String?                @default("Pending") @db.VarChar(30)
+  created_at           DateTime?              @default(now()) @db.Timestamp(6)
+  custom_description   String?
+  assignment           assignment?
+  customer             customer               @relation(fields: [customer_id], references: [customer_id], onDelete: Cascade, onUpdate: NoAction)
+  service_owner        service_owner          @relation(fields: [owner_id], references: [owner_id], onDelete: Cascade, onUpdate: NoAction)
+  service              service                @relation(fields: [service_id], references: [service_id], onDelete: Cascade, onUpdate: NoAction)
+  payment              payment?
+  review               review?
+  worker_live_tracking worker_live_tracking[]
+}
+
+model customer {
+  customer_id   String    @id @db.VarChar(20)
+  name          String    @db.VarChar(100)
+  email         String    @unique @db.VarChar(100)
+  phone         String    @db.VarChar(20)
+  address       String    @db.VarChar(255)
+  password_hash String?   @db.VarChar(255)
+  booking       booking[]
+}
+
+model payment {
+  payment_id     String    @id @db.VarChar(20)
+  booking_id     String    @unique @db.VarChar(20)
+  amount         Decimal   @db.Decimal(10, 2)
+  method         String    @db.VarChar(30)
+  payment_status String?   @default("Completed") @db.VarChar(30)
+  created_at     DateTime? @default(now()) @db.Timestamp(6)
+  booking        booking   @relation(fields: [booking_id], references: [booking_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model review {
+  review_id  String    @id @db.VarChar(20)
+  booking_id String    @unique @db.VarChar(20)
+  rating     Decimal   @db.Decimal(2, 1)
+  comment    String?
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  booking    booking   @relation(fields: [booking_id], references: [booking_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model service {
+  service_id    String        @id @db.VarChar(20)
+  owner_id      String        @db.VarChar(20)
+  service_name  String        @db.VarChar(150)
+  description   String?
+  price         Decimal       @db.Decimal(10, 2)
+  duration_min  Int
+  booking       booking[]
+  service_owner service_owner @relation(fields: [owner_id], references: [owner_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model service_owner {
+  owner_id                    String                        @id @db.VarChar(20)
+  admin_id                    String                        @db.VarChar(20)
+  business_name               String                        @db.VarChar(150)
+  email                       String                        @unique @db.VarChar(100)
+  phone                       String                        @db.VarChar(20)
+  operating_area              String                        @db.VarChar(150)
+  is_verified                 Boolean?                      @default(false)
+  password_hash String? @db.VarChar(255)
+  booking                     booking[]
+  service                     service[]
+  admin                       admin                         @relation(fields: [admin_id], references: [admin_id], onDelete: Cascade, onUpdate: NoAction)
+  worker                      worker[]
+  worker_registration_request worker_registration_request[]
+}
+
+model worker {
+  worker_id            String                 @id @db.VarChar(20)
+  owner_id             String                 @db.VarChar(20)
+  name                 String                 @db.VarChar(100)
+  phone                String                 @db.VarChar(20)
+  is_verified          Boolean?               @default(false)
+  is_active            Boolean?               @default(true)
+  password_hash String? @db.VarChar(255)
+  assignment           assignment[]
+  service_owner        service_owner          @relation(fields: [owner_id], references: [owner_id], onDelete: Cascade, onUpdate: NoAction)
+  worker_attendance    worker_attendance[]
+  worker_document      worker_document[]
+  worker_live_tracking worker_live_tracking[]
+  worker_schedule      worker_schedule[]
+  worker_skill         worker_skill[]
+}
+
+model worker_schedule {
+  schedule_id  String   @id @db.VarChar(20)
+  worker_id    String   @db.VarChar(20)
+  slot_start   DateTime @db.Time(6)
+  slot_end     DateTime @db.Time(6)
+  availability String?  @default("Available") @db.VarChar(30)
+  worker       worker   @relation(fields: [worker_id], references: [worker_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model worker_skill {
+  worker_id  String @db.VarChar(20)
+  skill_name String @db.VarChar(100)
+  worker     worker @relation(fields: [worker_id], references: [worker_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([worker_id, skill_name])
+}
+
+model playing_with_neon {
+  id    Int    @id @default(autoincrement())
+  name  String
+  value Float? @db.Real
+}
+
+model worker_attendance {
+  attendance_id   String    @id @db.VarChar(30)
+  worker_id       String?   @db.VarChar(20)
+  attendance_date DateTime  @db.Date
+  status          String    @default("Present") @db.VarChar(20)
+  check_in        DateTime? @db.Time(6)
+  check_out       DateTime? @db.Time(6)
+  created_at      DateTime? @default(now()) @db.Timestamp(6)
+  worker          worker?   @relation(fields: [worker_id], references: [worker_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model worker_document {
+  document_id   String    @id @db.VarChar(30)
+  worker_id     String?   @db.VarChar(20)
+  doc_type      String    @db.VarChar(100)
+  file_name     String?   @db.VarChar(255)
+  file_url      String?
+  status        String    @default("Pending Verification") @db.VarChar(30)
+  admin_remarks String?
+  submitted_at  DateTime? @default(now()) @db.Timestamp(6)
+  updated_at    DateTime? @default(now()) @db.Timestamp(6)
+  worker        worker?   @relation(fields: [worker_id], references: [worker_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model worker_live_tracking {
+  tracking_id String    @id @db.VarChar(40)
+  booking_id  String    @db.VarChar(20)
+  worker_id   String    @db.VarChar(20)
+  latitude    Decimal?  @db.Decimal(10, 8)
+  longitude   Decimal?  @db.Decimal(11, 8)
+  is_active   Boolean?  @default(true)
+  updated_at  DateTime? @default(now()) @db.Timestamp(6)
+  booking     booking   @relation(fields: [booking_id], references: [booking_id], onDelete: Cascade, onUpdate: NoAction)
+  worker      worker    @relation(fields: [worker_id], references: [worker_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model worker_registration_request {
+  request_id    String         @id @db.VarChar(30)
+  owner_id      String?        @db.VarChar(20)
+  worker_name   String         @db.VarChar(100)
+  phone         String         @db.VarChar(20)
+  address       String         @db.VarChar(255)
+  skills        String[]
+  start_time    DateTime       @db.Time(6)
+  end_time      DateTime       @db.Time(6)
+  working_hours Int
+  notes         String?
+  status        String         @default("Pending Approval") @db.VarChar(30)
+  submitted_at  DateTime?      @default(now()) @db.Timestamp(6)
+  reviewed_at   DateTime?      @db.Timestamp(6)
+  service_owner service_owner? @relation(fields: [owner_id], references: [owner_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+

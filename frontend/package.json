@@ -1,0 +1,13 @@
+{
+  "name": "swm-admin-frontend",
+  "version": "1.0.0",
+  "description": "Production-grade Frontend Single-Page Application (Admin Portal) for Service & Workforce Management Platform",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["admin-portal", "service-management", "workforce-management"],
+  "author": "",
+  "license": "ISC"
+}
+
