@@ -2,15 +2,6 @@
 node_modules/
 */node_modules/
 
-# Environment variables & secrets (CRITICAL)
-.env
-.env.*
-*.env
-backend/.env
-!.env.example
-!*.env.example
-!**/.env.example
-
 # Build outputs
 dist/
 build/
