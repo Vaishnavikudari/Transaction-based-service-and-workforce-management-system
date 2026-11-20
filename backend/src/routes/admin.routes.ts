@@ -411,11 +411,17 @@ router.post("/services", async (req: Request, res: Response) => {
       });
     }
 
+    let cat: "Electrician" | "Technician" | "Plumber" = "Electrician";
+    const lower = service_name.toLowerCase();
+    if (lower.includes("plumb") || lower.includes("pipe") || lower.includes("tap") || lower.includes("drain")) cat = "Plumber";
+    else if (lower.includes("ac") || lower.includes("laptop") || lower.includes("computer") || lower.includes("cctv") || lower.includes("appliance") || lower.includes("refrigerator")) cat = "Technician";
+
     const newServiceId = `SRV-${Date.now().toString().slice(-4)}`;
     const created = await prisma.service.create({
       data: {
         service_id: newServiceId,
         owner_id,
+        service_category: cat,
         service_name: service_name.trim(),
         price: price,
         duration_min: Number(duration_min),

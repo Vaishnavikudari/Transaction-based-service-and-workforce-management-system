@@ -128,7 +128,7 @@ router.post("/login", async (req: Request, res: Response) => {
 });
 
 // Get current worker profile and capacity
-router.get("/me", async (req: Request, res: Response) => {
+const getWorkerProfileHandler = async (req: Request, res: Response) => {
   try {
     const workerId = (req.query.worker_id as string) || "WK-201";
 
@@ -172,6 +172,31 @@ router.get("/me", async (req: Request, res: Response) => {
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }
+};
+
+router.get("/me", getWorkerProfileHandler);
+router.get("/profile", getWorkerProfileHandler);
+
+// Get worker schedule
+router.get("/schedule", async (req: Request, res: Response) => {
+  try {
+    const workerId = (req.query.worker_id as string) || "WK-201";
+    const schedules = await prisma.worker_schedule.findMany({
+      where: { worker_id: workerId },
+      orderBy: { slot_start: "asc" }
+    });
+    res.json({
+      success: true,
+      data: schedules.map(s => ({
+        schedule_id: s.schedule_id,
+        slot: `${formatSlotTime(s.slot_start)} – ${formatSlotTime(s.slot_end)}`,
+        availability: s.availability,
+        working_days: s.working_days
+      }))
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
 });
 
 // -------------------------------------------------------------
@@ -199,18 +224,18 @@ router.get("/assignments", async (req: Request, res: Response) => {
     });
 
     // Check tracking table for active tracking
-    const bookingIds = assignments.map(a => a.booking_id);
+    const assignmentIds = assignments.map(a => a.assignment_id);
     const trackingRes = await pool.query(
-      `SELECT * FROM worker_live_tracking WHERE booking_id = ANY($1)`,
-      [bookingIds]
+      `SELECT * FROM worker_live_tracking WHERE assignment_id = ANY($1)`,
+      [assignmentIds]
     );
     const trackingMap = new Map();
-    trackingRes.rows.forEach(r => trackingMap.set(r.booking_id, r));
+    trackingRes.rows.forEach(r => trackingMap.set(r.assignment_id, r));
 
     const formatted = assignments.map(a => {
       const b = a.booking;
-      const tracking = trackingMap.get(a.booking_id);
-      const isTrackingActive = tracking ? tracking.is_active : (a.work_status === "Travelling" || a.work_status === "In-Progress" || a.work_status === "Work In Progress");
+      const tracking = trackingMap.get(a.assignment_id);
+      const isTrackingActive = tracking ? Boolean(tracking.is_active) : (String(a.work_status) === "In_Progress");
 
       // Format date and slot
       const serviceDate = b.slot_start ? new Date(b.slot_start).toLocaleDateString("en-GB", {
@@ -222,6 +247,9 @@ router.get("/assignments", async (req: Request, res: Response) => {
       const timeSlot = b.slot_start && b.slot_end
         ? `${formatSlotTime(b.slot_start)} – ${formatSlotTime(b.slot_end)}`
         : "10:00 AM – 01:00 PM";
+
+      const lat = tracking?.current_lat ? Number(tracking.current_lat) : (tracking?.latitude ? Number(tracking.latitude) : null);
+      const lng = tracking?.current_lng ? Number(tracking.current_lng) : (tracking?.longitude ? Number(tracking.longitude) : null);
 
       return {
         assignment_id: a.assignment_id,
@@ -235,13 +263,13 @@ router.get("/assignments", async (req: Request, res: Response) => {
         service_location: b.customer?.address || "Hubballi, Karnataka",
         service_date: serviceDate,
         time_slot: timeSlot,
-        assignment_status: a.work_status || b.status || "Assigned",
+        assignment_status: a.work_status || b.status || "Scheduled",
         booking_status: b.status,
         service_owner_name: b.service_owner?.business_name,
         service_owner_phone: b.service_owner?.phone,
         service_owner_id: b.owner_id,
-        current_lat: a.current_lat ? Number(a.current_lat) : (tracking?.latitude ? Number(tracking.latitude) : null),
-        current_lng: a.current_lng ? Number(a.current_lng) : (tracking?.longitude ? Number(tracking.longitude) : null),
+        current_lat: lat,
+        current_lng: lng,
         is_tracking_active: isTrackingActive && a.work_status !== "Completed",
         payment_status: b.payment?.payment_status || "Pending",
         payment_amount: b.payment?.amount ? Number(b.payment.amount) : Number(b.service?.price || 299)
@@ -311,9 +339,7 @@ router.post("/assignments/:booking_id/status", async (req: Request, res: Respons
       await prisma.assignment.update({
         where: { booking_id: bookingId },
         data: {
-          work_status: "Completed",
-          current_lat: null,
-          current_lng: null
+          work_status: "Completed"
         }
       });
 
@@ -325,8 +351,8 @@ router.post("/assignments/:booking_id/status", async (req: Request, res: Respons
 
       // 3. Deactivate tracking in tracking table
       await pool.query(
-        `UPDATE worker_live_tracking SET is_active = FALSE, latitude = NULL, longitude = NULL, updated_at = NOW() WHERE booking_id = $1`,
-        [bookingId]
+        `UPDATE worker_live_tracking SET is_active = FALSE, tracking_status = 'Completed', latitude = NULL, longitude = NULL, updated_at = NOW() WHERE booking_id = $1 OR assignment_id = $2`,
+        [bookingId, assignment.assignment_id]
       );
 
       // 4. Update worker schedule availability if slot freed
@@ -351,34 +377,32 @@ router.post("/assignments/:booking_id/status", async (req: Request, res: Respons
     }
 
     // For Travelling or Work In Progress: update status and coordinates if provided
-    const updateData: any = { work_status: status };
-    if (latitude && longitude) {
-      updateData.current_lat = latitude;
-      updateData.current_lng = longitude;
-    }
-
     await prisma.assignment.update({
       where: { booking_id: bookingId },
-      data: updateData
+      data: { work_status: "In_Progress" }
     });
 
     // Keep booking status in sync
     await prisma.booking.update({
       where: { booking_id: bookingId },
-      data: { status: status === "Travelling" ? "In Progress" : (status === "Work In Progress" ? "In Progress" : status) }
+      data: { status: "In_Progress" }
     });
 
     // Update tracking table
     if (latitude && longitude) {
+      const trackingStatus = status === "Travelling" ? "En_Route" : "On_Site";
       await pool.query(`
-        INSERT INTO worker_live_tracking (tracking_id, booking_id, worker_id, latitude, longitude, is_active, updated_at)
-        VALUES ($1, $2, $3, $4, $5, TRUE, NOW())
+        INSERT INTO worker_live_tracking (tracking_id, assignment_id, booking_id, worker_id, current_lat, current_lng, latitude, longitude, tracking_status, is_active, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $5, $6, $7, TRUE, NOW())
         ON CONFLICT (tracking_id) DO UPDATE SET
+          current_lat = EXCLUDED.current_lat,
+          current_lng = EXCLUDED.current_lng,
           latitude = EXCLUDED.latitude,
           longitude = EXCLUDED.longitude,
+          tracking_status = EXCLUDED.tracking_status,
           is_active = TRUE,
           updated_at = NOW();
-      `, [`TRK-${bookingId}`, bookingId, assignment.worker_id, latitude, longitude]);
+      `, [`TRK-${assignment.assignment_id}`, assignment.assignment_id, bookingId, assignment.worker_id, latitude, longitude, trackingStatus]);
     }
 
     res.json({
@@ -415,7 +439,7 @@ router.post("/location", async (req: Request, res: Response) => {
     }
 
     // REJECT location updates if assignment or booking is Completed or Cancelled!
-    if (assignment.work_status === "Completed" || assignment.booking?.status === "Completed" || assignment.work_status === "Cancelled") {
+    if (assignment.work_status === "Completed" || assignment.booking?.status === "Completed" || assignment.booking?.status === "Cancelled") {
       return res.status(400).json({
         success: false,
         message: "Location tracking is permanently disabled for completed or cancelled services."
@@ -426,25 +450,18 @@ router.post("/location", async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: "Unauthorized. Worker mismatch." });
     }
 
-    // Update assignment current location
-    await prisma.assignment.update({
-      where: { booking_id },
-      data: {
-        current_lat: latitude,
-        current_lng: longitude
-      }
-    });
-
     // Upsert tracking table
     await pool.query(`
-      INSERT INTO worker_live_tracking (tracking_id, booking_id, worker_id, latitude, longitude, is_active, updated_at)
-      VALUES ($1, $2, $3, $4, $5, TRUE, NOW())
+      INSERT INTO worker_live_tracking (tracking_id, assignment_id, booking_id, worker_id, current_lat, current_lng, latitude, longitude, tracking_status, is_active, updated_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $5, $6, 'En_Route', TRUE, NOW())
       ON CONFLICT (tracking_id) DO UPDATE SET
+        current_lat = EXCLUDED.current_lat,
+        current_lng = EXCLUDED.current_lng,
         latitude = EXCLUDED.latitude,
         longitude = EXCLUDED.longitude,
         is_active = TRUE,
         updated_at = NOW();
-    `, [`TRK-${booking_id}`, booking_id, assignment.worker_id, latitude, longitude]);
+    `, [`TRK-${assignment.assignment_id}`, assignment.assignment_id, booking_id, assignment.worker_id, latitude, longitude]);
 
     res.json({
       success: true,
@@ -505,13 +522,13 @@ router.get("/assignments/:booking_id/location", async (req: Request, res: Respon
     }
 
     const trackingRes = await pool.query(
-      `SELECT * FROM worker_live_tracking WHERE booking_id = $1 AND is_active = TRUE`,
-      [bookingId]
+      `SELECT * FROM worker_live_tracking WHERE (booking_id = $1 OR assignment_id = $2) AND is_active = TRUE`,
+      [bookingId, assignment.assignment_id]
     );
 
     const tracking = trackingRes.rows[0];
-    const lat = assignment.current_lat ? Number(assignment.current_lat) : (tracking ? Number(tracking.latitude) : 15.364708);
-    const lng = assignment.current_lng ? Number(assignment.current_lng) : (tracking ? Number(tracking.longitude) : 75.123955);
+    const lat = tracking ? Number(tracking.current_lat || tracking.latitude) : 15.364708;
+    const lng = tracking ? Number(tracking.current_lng || tracking.longitude) : 75.123955;
 
     res.json({
       success: true,
@@ -523,7 +540,7 @@ router.get("/assignments/:booking_id/location", async (req: Request, res: Respon
         work_status: assignment.work_status,
         latitude: lat,
         longitude: lng,
-        is_tracking_active: tracking ? tracking.is_active : (assignment.work_status === "Travelling" || assignment.work_status === "Work In Progress"),
+        is_tracking_active: tracking ? Boolean(tracking.is_active) : (assignment.work_status === "In_Progress"),
         updated_at: tracking ? tracking.updated_at : assignment.assigned_at,
         customer_name: assignment.booking?.customer?.name,
         service_location: assignment.booking?.customer?.address,

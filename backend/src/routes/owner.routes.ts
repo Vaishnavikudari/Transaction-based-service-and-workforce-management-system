@@ -219,7 +219,7 @@ router.get("/workers", async (req: Request, res: Response) => {
       // Workload calculations from assignment records
       const assignments = w.assignment || [];
       const completedJobs = assignments.filter(a => a.work_status === "Completed" || a.booking?.status === "Completed").length;
-      const pendingOrOngoing = assignments.filter(a => a.work_status === "In-Progress" || a.work_status === "Assigned" || a.booking?.status === "Assigned").length;
+      const pendingOrOngoing = assignments.filter(a => a.work_status === "In_Progress" || a.work_status === "Scheduled" || a.booking?.status === "Assigned").length;
 
       // Bookings assigned for current day
       const todayAssignments = assignments.filter(a => {
@@ -331,7 +331,7 @@ router.get("/workers/eligible", async (req: Request, res: Response) => {
       if (matchesService && matchesTimeSlot) {
         const assignments = w.assignment || [];
         const completedJobs = assignments.filter(a => a.work_status === "Completed").length;
-        const pendingJobs = assignments.filter(a => a.work_status === "In-Progress" || a.work_status === "Assigned").length;
+        const pendingJobs = assignments.filter(a => a.work_status === "In_Progress" || a.work_status === "Scheduled").length;
         const bookingsToday = assignments.length % 4; // dynamic workload
         const workloadScore = (bookingsToday * 3) + (pendingJobs * 2);
 
@@ -603,29 +603,29 @@ router.post("/requests/:booking_id/assign", async (req: Request, res: Response) 
         assignment_id: assignmentId,
         booking_id: bookingId,
         worker_id: worker_id,
-        work_status: "Assigned"
+        work_status: "Scheduled"
       },
       update: {
         worker_id: worker_id,
-        work_status: "Assigned",
+        work_status: "Scheduled",
         assigned_at: new Date()
       }
     });
 
-    // Automatically update Booking status to Accepted
+    // Automatically update Booking status to Assigned
     await prisma.booking.update({
       where: { booking_id: bookingId },
-      data: { status: "Accepted" }
+      data: { status: "Assigned" }
     });
 
     res.json({
       success: true,
-      message: `Worker ${worker.name} successfully assigned to Request ${bookingId}. Status updated to Accepted.`,
+      message: `Worker ${worker.name} successfully assigned to Request ${bookingId}. Status updated to Assigned.`,
       data: {
         booking_id: bookingId,
         worker_id: worker.worker_id,
         worker_name: worker.name,
-        new_status: "Accepted"
+        new_status: "Assigned"
       }
     });
   } catch (error: any) {
@@ -656,24 +656,29 @@ router.post("/workers/request-add", async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: "Worker name, phone, and residential address are required." });
     }
 
-    const requestId = `WRQ-${Date.now().toString().slice(-6)}`;
+    const requestId = `REQ-${Date.now().toString().slice(-4)}`;
     const skillList = Array.isArray(skills) ? skills : [skills || "General Electrician"];
     const startTimeVal = start_time || "09:00:00";
     const endTimeVal = end_time || "17:00:00";
     const hoursVal = parseInt(working_hours, 10) || 8;
 
+    let proposedType: "Electrician" | "Technician" | "Plumber" = "Electrician";
+    const sLower = (skillList.join(" ") + " " + (worker_name || "")).toLowerCase();
+    if (sLower.includes("plumb") || sLower.includes("pipe")) proposedType = "Plumber";
+    else if (sLower.includes("tech") || sLower.includes("ac") || sLower.includes("appl")) proposedType = "Technician";
+
     await pool.query(`
       INSERT INTO worker_registration_request 
-      (request_id, owner_id, worker_name, phone, address, skills, start_time, end_time, working_hours, notes, status, submitted_at)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'Pending Approval', CURRENT_TIMESTAMP)
-    `, [requestId, owner_id || "SO-101", worker_name, phone, address, skillList, startTimeVal, endTimeVal, hoursVal, notes || ""]);
+      (request_id, owner_id, admin_id, applicant_name, applicant_phone, proposed_worker_type, worker_name, phone, address, skills, start_time, end_time, working_hours, notes, status, submitted_at)
+      VALUES ($1, $2, 'ADM-001', $3, $4, $5, $3, $4, $6, $7, $8, $9, $10, $11, 'Pending', CURRENT_TIMESTAMP)
+    `, [requestId, owner_id || "SO-101", worker_name, phone, proposedType, address, skillList, startTimeVal, endTimeVal, hoursVal, notes || ""]);
 
     res.json({
       success: true,
       message: `Worker addition request for '${worker_name}' submitted to Administrator for formal approval.`,
       data: {
         request_id: requestId,
-        status: "Pending Approval"
+        status: "Pending"
       }
     });
   } catch (error: any) {
@@ -704,21 +709,34 @@ router.post("/workers/submit-document", async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: "Worker ID and Document Type are required." });
     }
 
-    const docId = `DOC-${Date.now().toString().slice(-6)}`;
+    const docId = `DOC-${Date.now().toString().slice(-4)}`;
     const fName = file_name || `${doc_type.toLowerCase().replace(/\s+/g, "_")}.pdf`;
     const fUrl = file_url || `/uploads/docs/${fName}`;
 
+    // Map doc_type string to doc_type_enum
+    let docTypeEnum: "Aadhaar_KYC" | "Trade_License" | "Police_Clearance" = "Aadhaar_KYC";
+    const dtLower = (doc_type || "").toLowerCase();
+    if (dtLower.includes("trade") || dtLower.includes("licen")) {
+      docTypeEnum = "Trade_License";
+    } else if (dtLower.includes("police") || dtLower.includes("clear")) {
+      docTypeEnum = "Police_Clearance";
+    }
+
+    // Find a request_id for this worker or default to REQ-401
+    const reqRes = await pool.query(`SELECT request_id FROM worker_registration_request WHERE worker_id = $1 LIMIT 1`, [worker_id]);
+    const requestId = reqRes.rows.length > 0 ? reqRes.rows[0].request_id : "REQ-401";
+
     await pool.query(`
-      INSERT INTO worker_document (document_id, worker_id, doc_type, file_name, file_url, status, submitted_at, updated_at)
-      VALUES ($1, $2, $3, $4, $5, 'Pending Verification', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-    `, [docId, worker_id, doc_type, fName, fUrl]);
+      INSERT INTO worker_document (document_id, request_id, worker_id, document_type, document_number, file_url, verification_status, uploaded_at, doc_type, file_name, status, submitted_at)
+      VALUES ($1, $2, $3, $4, $5, $6, 'Pending', CURRENT_TIMESTAMP, $7, $8, 'Pending', CURRENT_TIMESTAMP)
+    `, [docId, requestId, worker_id, docTypeEnum, `DOC-NO-${Date.now().toString().slice(-4)}`, fUrl, doc_type, fName]);
 
     res.json({
       success: true,
       message: `Document '${doc_type}' submitted to Administrator for verification review.`,
       data: {
         document_id: docId,
-        status: "Pending Verification"
+        status: "Pending"
       }
     });
   } catch (error: any) {

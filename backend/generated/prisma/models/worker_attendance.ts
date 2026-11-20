@@ -28,30 +28,33 @@ export type Worker_attendanceMinAggregateOutputType = {
   attendance_id: string | null
   worker_id: string | null
   attendance_date: Date | null
-  status: string | null
+  check_in_time: Date | null
+  check_out_time: Date | null
+  status: $Enums.attendance_status_enum | null
   check_in: Date | null
   check_out: Date | null
-  created_at: Date | null
 }
 
 export type Worker_attendanceMaxAggregateOutputType = {
   attendance_id: string | null
   worker_id: string | null
   attendance_date: Date | null
-  status: string | null
+  check_in_time: Date | null
+  check_out_time: Date | null
+  status: $Enums.attendance_status_enum | null
   check_in: Date | null
   check_out: Date | null
-  created_at: Date | null
 }
 
 export type Worker_attendanceCountAggregateOutputType = {
   attendance_id: number
   worker_id: number
   attendance_date: number
+  check_in_time: number
+  check_out_time: number
   status: number
   check_in: number
   check_out: number
-  created_at: number
   _all: number
 }
 
@@ -60,30 +63,33 @@ export type Worker_attendanceMinAggregateInputType = {
   attendance_id?: true
   worker_id?: true
   attendance_date?: true
+  check_in_time?: true
+  check_out_time?: true
   status?: true
   check_in?: true
   check_out?: true
-  created_at?: true
 }
 
 export type Worker_attendanceMaxAggregateInputType = {
   attendance_id?: true
   worker_id?: true
   attendance_date?: true
+  check_in_time?: true
+  check_out_time?: true
   status?: true
   check_in?: true
   check_out?: true
-  created_at?: true
 }
 
 export type Worker_attendanceCountAggregateInputType = {
   attendance_id?: true
   worker_id?: true
   attendance_date?: true
+  check_in_time?: true
+  check_out_time?: true
   status?: true
   check_in?: true
   check_out?: true
-  created_at?: true
   _all?: true
 }
 
@@ -161,12 +167,13 @@ export type worker_attendanceGroupByArgs<ExtArgs extends runtime.Types.Extension
 
 export type Worker_attendanceGroupByOutputType = {
   attendance_id: string
-  worker_id: string | null
+  worker_id: string
   attendance_date: Date
-  status: string
+  check_in_time: Date | null
+  check_out_time: Date | null
+  status: $Enums.attendance_status_enum
   check_in: Date | null
   check_out: Date | null
-  created_at: Date | null
   _count: Worker_attendanceCountAggregateOutputType | null
   _min: Worker_attendanceMinAggregateOutputType | null
   _max: Worker_attendanceMaxAggregateOutputType | null
@@ -192,48 +199,53 @@ export type worker_attendanceWhereInput = {
   OR?: Prisma.worker_attendanceWhereInput[]
   NOT?: Prisma.worker_attendanceWhereInput | Prisma.worker_attendanceWhereInput[]
   attendance_id?: Prisma.StringFilter<"worker_attendance"> | string
-  worker_id?: Prisma.StringNullableFilter<"worker_attendance"> | string | null
+  worker_id?: Prisma.StringFilter<"worker_attendance"> | string
   attendance_date?: Prisma.DateTimeFilter<"worker_attendance"> | Date | string
-  status?: Prisma.StringFilter<"worker_attendance"> | string
+  check_in_time?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
+  check_out_time?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
+  status?: Prisma.Enumattendance_status_enumFilter<"worker_attendance"> | $Enums.attendance_status_enum
   check_in?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
   check_out?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
-  created_at?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
-  worker?: Prisma.XOR<Prisma.WorkerNullableScalarRelationFilter, Prisma.workerWhereInput> | null
+  worker?: Prisma.XOR<Prisma.WorkerScalarRelationFilter, Prisma.workerWhereInput>
 }
 
 export type worker_attendanceOrderByWithRelationInput = {
   attendance_id?: Prisma.SortOrder
-  worker_id?: Prisma.SortOrderInput | Prisma.SortOrder
+  worker_id?: Prisma.SortOrder
   attendance_date?: Prisma.SortOrder
+  check_in_time?: Prisma.SortOrderInput | Prisma.SortOrder
+  check_out_time?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   check_in?: Prisma.SortOrderInput | Prisma.SortOrder
   check_out?: Prisma.SortOrderInput | Prisma.SortOrder
-  created_at?: Prisma.SortOrderInput | Prisma.SortOrder
   worker?: Prisma.workerOrderByWithRelationInput
 }
 
 export type worker_attendanceWhereUniqueInput = Prisma.AtLeast<{
   attendance_id?: string
+  worker_id_attendance_date?: Prisma.worker_attendanceWorker_idAttendance_dateCompoundUniqueInput
   AND?: Prisma.worker_attendanceWhereInput | Prisma.worker_attendanceWhereInput[]
   OR?: Prisma.worker_attendanceWhereInput[]
   NOT?: Prisma.worker_attendanceWhereInput | Prisma.worker_attendanceWhereInput[]
-  worker_id?: Prisma.StringNullableFilter<"worker_attendance"> | string | null
+  worker_id?: Prisma.StringFilter<"worker_attendance"> | string
   attendance_date?: Prisma.DateTimeFilter<"worker_attendance"> | Date | string
-  status?: Prisma.StringFilter<"worker_attendance"> | string
+  check_in_time?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
+  check_out_time?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
+  status?: Prisma.Enumattendance_status_enumFilter<"worker_attendance"> | $Enums.attendance_status_enum
   check_in?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
   check_out?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
-  created_at?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
-  worker?: Prisma.XOR<Prisma.WorkerNullableScalarRelationFilter, Prisma.workerWhereInput> | null
-}, "attendance_id">
+  worker?: Prisma.XOR<Prisma.WorkerScalarRelationFilter, Prisma.workerWhereInput>
+}, "attendance_id" | "worker_id_attendance_date">
 
 export type worker_attendanceOrderByWithAggregationInput = {
   attendance_id?: Prisma.SortOrder
-  worker_id?: Prisma.SortOrderInput | Prisma.SortOrder
+  worker_id?: Prisma.SortOrder
   attendance_date?: Prisma.SortOrder
+  check_in_time?: Prisma.SortOrderInput | Prisma.SortOrder
+  check_out_time?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   check_in?: Prisma.SortOrderInput | Prisma.SortOrder
   check_out?: Prisma.SortOrderInput | Prisma.SortOrder
-  created_at?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.worker_attendanceCountOrderByAggregateInput
   _max?: Prisma.worker_attendanceMaxOrderByAggregateInput
   _min?: Prisma.worker_attendanceMinOrderByAggregateInput
@@ -244,81 +256,89 @@ export type worker_attendanceScalarWhereWithAggregatesInput = {
   OR?: Prisma.worker_attendanceScalarWhereWithAggregatesInput[]
   NOT?: Prisma.worker_attendanceScalarWhereWithAggregatesInput | Prisma.worker_attendanceScalarWhereWithAggregatesInput[]
   attendance_id?: Prisma.StringWithAggregatesFilter<"worker_attendance"> | string
-  worker_id?: Prisma.StringNullableWithAggregatesFilter<"worker_attendance"> | string | null
+  worker_id?: Prisma.StringWithAggregatesFilter<"worker_attendance"> | string
   attendance_date?: Prisma.DateTimeWithAggregatesFilter<"worker_attendance"> | Date | string
-  status?: Prisma.StringWithAggregatesFilter<"worker_attendance"> | string
+  check_in_time?: Prisma.DateTimeNullableWithAggregatesFilter<"worker_attendance"> | Date | string | null
+  check_out_time?: Prisma.DateTimeNullableWithAggregatesFilter<"worker_attendance"> | Date | string | null
+  status?: Prisma.Enumattendance_status_enumWithAggregatesFilter<"worker_attendance"> | $Enums.attendance_status_enum
   check_in?: Prisma.DateTimeNullableWithAggregatesFilter<"worker_attendance"> | Date | string | null
   check_out?: Prisma.DateTimeNullableWithAggregatesFilter<"worker_attendance"> | Date | string | null
-  created_at?: Prisma.DateTimeNullableWithAggregatesFilter<"worker_attendance"> | Date | string | null
 }
 
 export type worker_attendanceCreateInput = {
   attendance_id: string
   attendance_date: Date | string
-  status?: string
+  check_in_time?: Date | string | null
+  check_out_time?: Date | string | null
+  status: $Enums.attendance_status_enum
   check_in?: Date | string | null
   check_out?: Date | string | null
-  created_at?: Date | string | null
-  worker?: Prisma.workerCreateNestedOneWithoutWorker_attendanceInput
+  worker: Prisma.workerCreateNestedOneWithoutWorker_attendanceInput
 }
 
 export type worker_attendanceUncheckedCreateInput = {
   attendance_id: string
-  worker_id?: string | null
+  worker_id: string
   attendance_date: Date | string
-  status?: string
+  check_in_time?: Date | string | null
+  check_out_time?: Date | string | null
+  status: $Enums.attendance_status_enum
   check_in?: Date | string | null
   check_out?: Date | string | null
-  created_at?: Date | string | null
 }
 
 export type worker_attendanceUpdateInput = {
   attendance_id?: Prisma.StringFieldUpdateOperationsInput | string
   attendance_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  check_in_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  check_out_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.Enumattendance_status_enumFieldUpdateOperationsInput | $Enums.attendance_status_enum
   check_in?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   check_out?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  created_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  worker?: Prisma.workerUpdateOneWithoutWorker_attendanceNestedInput
+  worker?: Prisma.workerUpdateOneRequiredWithoutWorker_attendanceNestedInput
 }
 
 export type worker_attendanceUncheckedUpdateInput = {
   attendance_id?: Prisma.StringFieldUpdateOperationsInput | string
-  worker_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  worker_id?: Prisma.StringFieldUpdateOperationsInput | string
   attendance_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  check_in_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  check_out_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.Enumattendance_status_enumFieldUpdateOperationsInput | $Enums.attendance_status_enum
   check_in?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   check_out?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  created_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type worker_attendanceCreateManyInput = {
   attendance_id: string
-  worker_id?: string | null
+  worker_id: string
   attendance_date: Date | string
-  status?: string
+  check_in_time?: Date | string | null
+  check_out_time?: Date | string | null
+  status: $Enums.attendance_status_enum
   check_in?: Date | string | null
   check_out?: Date | string | null
-  created_at?: Date | string | null
 }
 
 export type worker_attendanceUpdateManyMutationInput = {
   attendance_id?: Prisma.StringFieldUpdateOperationsInput | string
   attendance_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  check_in_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  check_out_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.Enumattendance_status_enumFieldUpdateOperationsInput | $Enums.attendance_status_enum
   check_in?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   check_out?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  created_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type worker_attendanceUncheckedUpdateManyInput = {
   attendance_id?: Prisma.StringFieldUpdateOperationsInput | string
-  worker_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  worker_id?: Prisma.StringFieldUpdateOperationsInput | string
   attendance_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  check_in_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  check_out_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.Enumattendance_status_enumFieldUpdateOperationsInput | $Enums.attendance_status_enum
   check_in?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   check_out?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  created_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type Worker_attendanceListRelationFilter = {
@@ -331,34 +351,42 @@ export type worker_attendanceOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type worker_attendanceWorker_idAttendance_dateCompoundUniqueInput = {
+  worker_id: string
+  attendance_date: Date | string
+}
+
 export type worker_attendanceCountOrderByAggregateInput = {
   attendance_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
   attendance_date?: Prisma.SortOrder
+  check_in_time?: Prisma.SortOrder
+  check_out_time?: Prisma.SortOrder
   status?: Prisma.SortOrder
   check_in?: Prisma.SortOrder
   check_out?: Prisma.SortOrder
-  created_at?: Prisma.SortOrder
 }
 
 export type worker_attendanceMaxOrderByAggregateInput = {
   attendance_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
   attendance_date?: Prisma.SortOrder
+  check_in_time?: Prisma.SortOrder
+  check_out_time?: Prisma.SortOrder
   status?: Prisma.SortOrder
   check_in?: Prisma.SortOrder
   check_out?: Prisma.SortOrder
-  created_at?: Prisma.SortOrder
 }
 
 export type worker_attendanceMinOrderByAggregateInput = {
   attendance_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
   attendance_date?: Prisma.SortOrder
+  check_in_time?: Prisma.SortOrder
+  check_out_time?: Prisma.SortOrder
   status?: Prisma.SortOrder
   check_in?: Prisma.SortOrder
   check_out?: Prisma.SortOrder
-  created_at?: Prisma.SortOrder
 }
 
 export type worker_attendanceCreateNestedManyWithoutWorkerInput = {
@@ -403,22 +431,28 @@ export type worker_attendanceUncheckedUpdateManyWithoutWorkerNestedInput = {
   deleteMany?: Prisma.worker_attendanceScalarWhereInput | Prisma.worker_attendanceScalarWhereInput[]
 }
 
+export type Enumattendance_status_enumFieldUpdateOperationsInput = {
+  set?: $Enums.attendance_status_enum
+}
+
 export type worker_attendanceCreateWithoutWorkerInput = {
   attendance_id: string
   attendance_date: Date | string
-  status?: string
+  check_in_time?: Date | string | null
+  check_out_time?: Date | string | null
+  status: $Enums.attendance_status_enum
   check_in?: Date | string | null
   check_out?: Date | string | null
-  created_at?: Date | string | null
 }
 
 export type worker_attendanceUncheckedCreateWithoutWorkerInput = {
   attendance_id: string
   attendance_date: Date | string
-  status?: string
+  check_in_time?: Date | string | null
+  check_out_time?: Date | string | null
+  status: $Enums.attendance_status_enum
   check_in?: Date | string | null
   check_out?: Date | string | null
-  created_at?: Date | string | null
 }
 
 export type worker_attendanceCreateOrConnectWithoutWorkerInput = {
@@ -452,48 +486,53 @@ export type worker_attendanceScalarWhereInput = {
   OR?: Prisma.worker_attendanceScalarWhereInput[]
   NOT?: Prisma.worker_attendanceScalarWhereInput | Prisma.worker_attendanceScalarWhereInput[]
   attendance_id?: Prisma.StringFilter<"worker_attendance"> | string
-  worker_id?: Prisma.StringNullableFilter<"worker_attendance"> | string | null
+  worker_id?: Prisma.StringFilter<"worker_attendance"> | string
   attendance_date?: Prisma.DateTimeFilter<"worker_attendance"> | Date | string
-  status?: Prisma.StringFilter<"worker_attendance"> | string
+  check_in_time?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
+  check_out_time?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
+  status?: Prisma.Enumattendance_status_enumFilter<"worker_attendance"> | $Enums.attendance_status_enum
   check_in?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
   check_out?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
-  created_at?: Prisma.DateTimeNullableFilter<"worker_attendance"> | Date | string | null
 }
 
 export type worker_attendanceCreateManyWorkerInput = {
   attendance_id: string
   attendance_date: Date | string
-  status?: string
+  check_in_time?: Date | string | null
+  check_out_time?: Date | string | null
+  status: $Enums.attendance_status_enum
   check_in?: Date | string | null
   check_out?: Date | string | null
-  created_at?: Date | string | null
 }
 
 export type worker_attendanceUpdateWithoutWorkerInput = {
   attendance_id?: Prisma.StringFieldUpdateOperationsInput | string
   attendance_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  check_in_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  check_out_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.Enumattendance_status_enumFieldUpdateOperationsInput | $Enums.attendance_status_enum
   check_in?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   check_out?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  created_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type worker_attendanceUncheckedUpdateWithoutWorkerInput = {
   attendance_id?: Prisma.StringFieldUpdateOperationsInput | string
   attendance_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  check_in_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  check_out_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.Enumattendance_status_enumFieldUpdateOperationsInput | $Enums.attendance_status_enum
   check_in?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   check_out?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  created_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type worker_attendanceUncheckedUpdateManyWithoutWorkerInput = {
   attendance_id?: Prisma.StringFieldUpdateOperationsInput | string
   attendance_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  check_in_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  check_out_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.Enumattendance_status_enumFieldUpdateOperationsInput | $Enums.attendance_status_enum
   check_in?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   check_out?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  created_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -502,69 +541,74 @@ export type worker_attendanceSelect<ExtArgs extends runtime.Types.Extensions.Int
   attendance_id?: boolean
   worker_id?: boolean
   attendance_date?: boolean
+  check_in_time?: boolean
+  check_out_time?: boolean
   status?: boolean
   check_in?: boolean
   check_out?: boolean
-  created_at?: boolean
-  worker?: boolean | Prisma.worker_attendance$workerArgs<ExtArgs>
+  worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["worker_attendance"]>
 
 export type worker_attendanceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   attendance_id?: boolean
   worker_id?: boolean
   attendance_date?: boolean
+  check_in_time?: boolean
+  check_out_time?: boolean
   status?: boolean
   check_in?: boolean
   check_out?: boolean
-  created_at?: boolean
-  worker?: boolean | Prisma.worker_attendance$workerArgs<ExtArgs>
+  worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["worker_attendance"]>
 
 export type worker_attendanceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   attendance_id?: boolean
   worker_id?: boolean
   attendance_date?: boolean
+  check_in_time?: boolean
+  check_out_time?: boolean
   status?: boolean
   check_in?: boolean
   check_out?: boolean
-  created_at?: boolean
-  worker?: boolean | Prisma.worker_attendance$workerArgs<ExtArgs>
+  worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["worker_attendance"]>
 
 export type worker_attendanceSelectScalar = {
   attendance_id?: boolean
   worker_id?: boolean
   attendance_date?: boolean
+  check_in_time?: boolean
+  check_out_time?: boolean
   status?: boolean
   check_in?: boolean
   check_out?: boolean
-  created_at?: boolean
 }
 
-export type worker_attendanceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"attendance_id" | "worker_id" | "attendance_date" | "status" | "check_in" | "check_out" | "created_at", ExtArgs["result"]["worker_attendance"]>
+export type worker_attendanceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"attendance_id" | "worker_id" | "attendance_date" | "check_in_time" | "check_out_time" | "status" | "check_in" | "check_out", ExtArgs["result"]["worker_attendance"]>
 export type worker_attendanceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  worker?: boolean | Prisma.worker_attendance$workerArgs<ExtArgs>
+  worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }
 export type worker_attendanceIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  worker?: boolean | Prisma.worker_attendance$workerArgs<ExtArgs>
+  worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }
 export type worker_attendanceIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  worker?: boolean | Prisma.worker_attendance$workerArgs<ExtArgs>
+  worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }
 
 export type $worker_attendancePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "worker_attendance"
   objects: {
-    worker: Prisma.$workerPayload<ExtArgs> | null
+    worker: Prisma.$workerPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     attendance_id: string
-    worker_id: string | null
+    worker_id: string
     attendance_date: Date
-    status: string
+    check_in_time: Date | null
+    check_out_time: Date | null
+    status: $Enums.attendance_status_enum
     check_in: Date | null
     check_out: Date | null
-    created_at: Date | null
   }, ExtArgs["result"]["worker_attendance"]>
   composites: {}
 }
@@ -959,7 +1003,7 @@ readonly fields: worker_attendanceFieldRefs;
  */
 export interface Prisma__worker_attendanceClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  worker<T extends Prisma.worker_attendance$workerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.worker_attendance$workerArgs<ExtArgs>>): Prisma.Prisma__workerClient<runtime.Types.Result.GetResult<Prisma.$workerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  worker<T extends Prisma.workerDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.workerDefaultArgs<ExtArgs>>): Prisma.Prisma__workerClient<runtime.Types.Result.GetResult<Prisma.$workerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -992,10 +1036,11 @@ export interface worker_attendanceFieldRefs {
   readonly attendance_id: Prisma.FieldRef<"worker_attendance", 'String'>
   readonly worker_id: Prisma.FieldRef<"worker_attendance", 'String'>
   readonly attendance_date: Prisma.FieldRef<"worker_attendance", 'DateTime'>
-  readonly status: Prisma.FieldRef<"worker_attendance", 'String'>
+  readonly check_in_time: Prisma.FieldRef<"worker_attendance", 'DateTime'>
+  readonly check_out_time: Prisma.FieldRef<"worker_attendance", 'DateTime'>
+  readonly status: Prisma.FieldRef<"worker_attendance", 'attendance_status_enum'>
   readonly check_in: Prisma.FieldRef<"worker_attendance", 'DateTime'>
   readonly check_out: Prisma.FieldRef<"worker_attendance", 'DateTime'>
-  readonly created_at: Prisma.FieldRef<"worker_attendance", 'DateTime'>
 }
     
 
@@ -1394,25 +1439,6 @@ export type worker_attendanceDeleteManyArgs<ExtArgs extends runtime.Types.Extens
    * Limit how many worker_attendances to delete.
    */
   limit?: number
-}
-
-/**
- * worker_attendance.worker
- */
-export type worker_attendance$workerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the worker
-   */
-  select?: Prisma.workerSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the worker
-   */
-  omit?: Prisma.workerOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.workerInclude<ExtArgs> | null
-  where?: Prisma.workerWhereInput
 }
 
 /**

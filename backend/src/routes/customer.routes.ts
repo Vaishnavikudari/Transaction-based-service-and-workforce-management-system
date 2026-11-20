@@ -458,10 +458,16 @@ router.post("/bookings", async (req: Request, res: Response) => {
         targetServiceId = srvRes.rows[0].service_id;
       } else {
         const newSrvId = `SRV-${Date.now().toString().slice(-4)}`;
+        let mappedCat: "Electrician" | "Technician" | "Plumber" = "Electrician";
+        const catLower = (category || "").toLowerCase();
+        if (catLower.includes("plumb")) mappedCat = "Plumber";
+        else if (catLower.includes("tech")) mappedCat = "Technician";
+        else mappedCat = "Electrician";
+
         await pool.query(
-          `INSERT INTO service (service_id, owner_id, service_name, price, duration_min, description)
-           VALUES ($1, $2, $3, 299.00, 45, $4);`,
-          [newSrvId, owner_id, service_name || "Custom Service Request", custom_description || "On-demand customer request"]
+          `INSERT INTO service (service_id, owner_id, service_category, service_name, price, duration_min, description)
+           VALUES ($1, $2, $3, $4, 299.00, 45, $5);`,
+          [newSrvId, owner_id, mappedCat, service_name || "Custom Service Request", custom_description || "On-demand customer request"]
         );
         targetServiceId = newSrvId;
       }

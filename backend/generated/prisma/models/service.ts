@@ -39,6 +39,7 @@ export type ServiceSumAggregateOutputType = {
 export type ServiceMinAggregateOutputType = {
   service_id: string | null
   owner_id: string | null
+  service_category: $Enums.worker_domain_enum | null
   service_name: string | null
   description: string | null
   price: runtime.Decimal | null
@@ -48,6 +49,7 @@ export type ServiceMinAggregateOutputType = {
 export type ServiceMaxAggregateOutputType = {
   service_id: string | null
   owner_id: string | null
+  service_category: $Enums.worker_domain_enum | null
   service_name: string | null
   description: string | null
   price: runtime.Decimal | null
@@ -57,6 +59,7 @@ export type ServiceMaxAggregateOutputType = {
 export type ServiceCountAggregateOutputType = {
   service_id: number
   owner_id: number
+  service_category: number
   service_name: number
   description: number
   price: number
@@ -78,6 +81,7 @@ export type ServiceSumAggregateInputType = {
 export type ServiceMinAggregateInputType = {
   service_id?: true
   owner_id?: true
+  service_category?: true
   service_name?: true
   description?: true
   price?: true
@@ -87,6 +91,7 @@ export type ServiceMinAggregateInputType = {
 export type ServiceMaxAggregateInputType = {
   service_id?: true
   owner_id?: true
+  service_category?: true
   service_name?: true
   description?: true
   price?: true
@@ -96,6 +101,7 @@ export type ServiceMaxAggregateInputType = {
 export type ServiceCountAggregateInputType = {
   service_id?: true
   owner_id?: true
+  service_category?: true
   service_name?: true
   description?: true
   price?: true
@@ -192,6 +198,7 @@ export type serviceGroupByArgs<ExtArgs extends runtime.Types.Extensions.Internal
 export type ServiceGroupByOutputType = {
   service_id: string
   owner_id: string
+  service_category: $Enums.worker_domain_enum
   service_name: string
   description: string | null
   price: runtime.Decimal
@@ -224,6 +231,7 @@ export type serviceWhereInput = {
   NOT?: Prisma.serviceWhereInput | Prisma.serviceWhereInput[]
   service_id?: Prisma.StringFilter<"service"> | string
   owner_id?: Prisma.StringFilter<"service"> | string
+  service_category?: Prisma.Enumworker_domain_enumFilter<"service"> | $Enums.worker_domain_enum
   service_name?: Prisma.StringFilter<"service"> | string
   description?: Prisma.StringNullableFilter<"service"> | string | null
   price?: Prisma.DecimalFilter<"service"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -235,6 +243,7 @@ export type serviceWhereInput = {
 export type serviceOrderByWithRelationInput = {
   service_id?: Prisma.SortOrder
   owner_id?: Prisma.SortOrder
+  service_category?: Prisma.SortOrder
   service_name?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   price?: Prisma.SortOrder
@@ -249,6 +258,7 @@ export type serviceWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.serviceWhereInput[]
   NOT?: Prisma.serviceWhereInput | Prisma.serviceWhereInput[]
   owner_id?: Prisma.StringFilter<"service"> | string
+  service_category?: Prisma.Enumworker_domain_enumFilter<"service"> | $Enums.worker_domain_enum
   service_name?: Prisma.StringFilter<"service"> | string
   description?: Prisma.StringNullableFilter<"service"> | string | null
   price?: Prisma.DecimalFilter<"service"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -260,6 +270,7 @@ export type serviceWhereUniqueInput = Prisma.AtLeast<{
 export type serviceOrderByWithAggregationInput = {
   service_id?: Prisma.SortOrder
   owner_id?: Prisma.SortOrder
+  service_category?: Prisma.SortOrder
   service_name?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   price?: Prisma.SortOrder
@@ -277,6 +288,7 @@ export type serviceScalarWhereWithAggregatesInput = {
   NOT?: Prisma.serviceScalarWhereWithAggregatesInput | Prisma.serviceScalarWhereWithAggregatesInput[]
   service_id?: Prisma.StringWithAggregatesFilter<"service"> | string
   owner_id?: Prisma.StringWithAggregatesFilter<"service"> | string
+  service_category?: Prisma.Enumworker_domain_enumWithAggregatesFilter<"service"> | $Enums.worker_domain_enum
   service_name?: Prisma.StringWithAggregatesFilter<"service"> | string
   description?: Prisma.StringNullableWithAggregatesFilter<"service"> | string | null
   price?: Prisma.DecimalWithAggregatesFilter<"service"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -285,6 +297,7 @@ export type serviceScalarWhereWithAggregatesInput = {
 
 export type serviceCreateInput = {
   service_id: string
+  service_category: $Enums.worker_domain_enum
   service_name: string
   description?: string | null
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -296,6 +309,7 @@ export type serviceCreateInput = {
 export type serviceUncheckedCreateInput = {
   service_id: string
   owner_id: string
+  service_category: $Enums.worker_domain_enum
   service_name: string
   description?: string | null
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -305,6 +319,7 @@ export type serviceUncheckedCreateInput = {
 
 export type serviceUpdateInput = {
   service_id?: Prisma.StringFieldUpdateOperationsInput | string
+  service_category?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   service_name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -316,6 +331,7 @@ export type serviceUpdateInput = {
 export type serviceUncheckedUpdateInput = {
   service_id?: Prisma.StringFieldUpdateOperationsInput | string
   owner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  service_category?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   service_name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -326,6 +342,7 @@ export type serviceUncheckedUpdateInput = {
 export type serviceCreateManyInput = {
   service_id: string
   owner_id: string
+  service_category: $Enums.worker_domain_enum
   service_name: string
   description?: string | null
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -334,6 +351,7 @@ export type serviceCreateManyInput = {
 
 export type serviceUpdateManyMutationInput = {
   service_id?: Prisma.StringFieldUpdateOperationsInput | string
+  service_category?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   service_name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -343,6 +361,7 @@ export type serviceUpdateManyMutationInput = {
 export type serviceUncheckedUpdateManyInput = {
   service_id?: Prisma.StringFieldUpdateOperationsInput | string
   owner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  service_category?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   service_name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -357,6 +376,7 @@ export type ServiceScalarRelationFilter = {
 export type serviceCountOrderByAggregateInput = {
   service_id?: Prisma.SortOrder
   owner_id?: Prisma.SortOrder
+  service_category?: Prisma.SortOrder
   service_name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   price?: Prisma.SortOrder
@@ -371,6 +391,7 @@ export type serviceAvgOrderByAggregateInput = {
 export type serviceMaxOrderByAggregateInput = {
   service_id?: Prisma.SortOrder
   owner_id?: Prisma.SortOrder
+  service_category?: Prisma.SortOrder
   service_name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   price?: Prisma.SortOrder
@@ -380,6 +401,7 @@ export type serviceMaxOrderByAggregateInput = {
 export type serviceMinOrderByAggregateInput = {
   service_id?: Prisma.SortOrder
   owner_id?: Prisma.SortOrder
+  service_category?: Prisma.SortOrder
   service_name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   price?: Prisma.SortOrder
@@ -413,6 +435,10 @@ export type serviceUpdateOneRequiredWithoutBookingNestedInput = {
   upsert?: Prisma.serviceUpsertWithoutBookingInput
   connect?: Prisma.serviceWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.serviceUpdateToOneWithWhereWithoutBookingInput, Prisma.serviceUpdateWithoutBookingInput>, Prisma.serviceUncheckedUpdateWithoutBookingInput>
+}
+
+export type Enumworker_domain_enumFieldUpdateOperationsInput = {
+  set?: $Enums.worker_domain_enum
 }
 
 export type IntFieldUpdateOperationsInput = {
@@ -467,6 +493,7 @@ export type serviceUncheckedUpdateManyWithoutService_ownerNestedInput = {
 
 export type serviceCreateWithoutBookingInput = {
   service_id: string
+  service_category: $Enums.worker_domain_enum
   service_name: string
   description?: string | null
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -477,6 +504,7 @@ export type serviceCreateWithoutBookingInput = {
 export type serviceUncheckedCreateWithoutBookingInput = {
   service_id: string
   owner_id: string
+  service_category: $Enums.worker_domain_enum
   service_name: string
   description?: string | null
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -501,6 +529,7 @@ export type serviceUpdateToOneWithWhereWithoutBookingInput = {
 
 export type serviceUpdateWithoutBookingInput = {
   service_id?: Prisma.StringFieldUpdateOperationsInput | string
+  service_category?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   service_name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -511,6 +540,7 @@ export type serviceUpdateWithoutBookingInput = {
 export type serviceUncheckedUpdateWithoutBookingInput = {
   service_id?: Prisma.StringFieldUpdateOperationsInput | string
   owner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  service_category?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   service_name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -519,6 +549,7 @@ export type serviceUncheckedUpdateWithoutBookingInput = {
 
 export type serviceCreateWithoutService_ownerInput = {
   service_id: string
+  service_category: $Enums.worker_domain_enum
   service_name: string
   description?: string | null
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -528,6 +559,7 @@ export type serviceCreateWithoutService_ownerInput = {
 
 export type serviceUncheckedCreateWithoutService_ownerInput = {
   service_id: string
+  service_category: $Enums.worker_domain_enum
   service_name: string
   description?: string | null
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -567,6 +599,7 @@ export type serviceScalarWhereInput = {
   NOT?: Prisma.serviceScalarWhereInput | Prisma.serviceScalarWhereInput[]
   service_id?: Prisma.StringFilter<"service"> | string
   owner_id?: Prisma.StringFilter<"service"> | string
+  service_category?: Prisma.Enumworker_domain_enumFilter<"service"> | $Enums.worker_domain_enum
   service_name?: Prisma.StringFilter<"service"> | string
   description?: Prisma.StringNullableFilter<"service"> | string | null
   price?: Prisma.DecimalFilter<"service"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -575,6 +608,7 @@ export type serviceScalarWhereInput = {
 
 export type serviceCreateManyService_ownerInput = {
   service_id: string
+  service_category: $Enums.worker_domain_enum
   service_name: string
   description?: string | null
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -583,6 +617,7 @@ export type serviceCreateManyService_ownerInput = {
 
 export type serviceUpdateWithoutService_ownerInput = {
   service_id?: Prisma.StringFieldUpdateOperationsInput | string
+  service_category?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   service_name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -592,6 +627,7 @@ export type serviceUpdateWithoutService_ownerInput = {
 
 export type serviceUncheckedUpdateWithoutService_ownerInput = {
   service_id?: Prisma.StringFieldUpdateOperationsInput | string
+  service_category?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   service_name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -601,6 +637,7 @@ export type serviceUncheckedUpdateWithoutService_ownerInput = {
 
 export type serviceUncheckedUpdateManyWithoutService_ownerInput = {
   service_id?: Prisma.StringFieldUpdateOperationsInput | string
+  service_category?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   service_name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -641,6 +678,7 @@ export type ServiceCountOutputTypeCountBookingArgs<ExtArgs extends runtime.Types
 export type serviceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   service_id?: boolean
   owner_id?: boolean
+  service_category?: boolean
   service_name?: boolean
   description?: boolean
   price?: boolean
@@ -653,6 +691,7 @@ export type serviceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
 export type serviceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   service_id?: boolean
   owner_id?: boolean
+  service_category?: boolean
   service_name?: boolean
   description?: boolean
   price?: boolean
@@ -663,6 +702,7 @@ export type serviceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
 export type serviceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   service_id?: boolean
   owner_id?: boolean
+  service_category?: boolean
   service_name?: boolean
   description?: boolean
   price?: boolean
@@ -673,13 +713,14 @@ export type serviceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
 export type serviceSelectScalar = {
   service_id?: boolean
   owner_id?: boolean
+  service_category?: boolean
   service_name?: boolean
   description?: boolean
   price?: boolean
   duration_min?: boolean
 }
 
-export type serviceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"service_id" | "owner_id" | "service_name" | "description" | "price" | "duration_min", ExtArgs["result"]["service"]>
+export type serviceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"service_id" | "owner_id" | "service_category" | "service_name" | "description" | "price" | "duration_min", ExtArgs["result"]["service"]>
 export type serviceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   booking?: boolean | Prisma.service$bookingArgs<ExtArgs>
   service_owner?: boolean | Prisma.service_ownerDefaultArgs<ExtArgs>
@@ -701,6 +742,7 @@ export type $servicePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     service_id: string
     owner_id: string
+    service_category: $Enums.worker_domain_enum
     service_name: string
     description: string | null
     price: runtime.Decimal
@@ -1132,6 +1174,7 @@ export interface Prisma__serviceClient<T, Null = never, ExtArgs extends runtime.
 export interface serviceFieldRefs {
   readonly service_id: Prisma.FieldRef<"service", 'String'>
   readonly owner_id: Prisma.FieldRef<"service", 'String'>
+  readonly service_category: Prisma.FieldRef<"service", 'worker_domain_enum'>
   readonly service_name: Prisma.FieldRef<"service", 'String'>
   readonly description: Prisma.FieldRef<"service", 'String'>
   readonly price: Prisma.FieldRef<"service", 'Decimal'>

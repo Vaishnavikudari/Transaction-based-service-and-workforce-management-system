@@ -73,11 +73,6 @@ export type worker_schedule = Prisma.worker_scheduleModel
  */
 export type worker_skill = Prisma.worker_skillModel
 /**
- * Model playing_with_neon
- * 
- */
-export type playing_with_neon = Prisma.playing_with_neonModel
-/**
  * Model worker_attendance
  * 
  */

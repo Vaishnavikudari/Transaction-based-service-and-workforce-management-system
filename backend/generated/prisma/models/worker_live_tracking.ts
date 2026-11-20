@@ -27,19 +27,28 @@ export type AggregateWorker_live_tracking = {
 }
 
 export type Worker_live_trackingAvgAggregateOutputType = {
+  current_lat: runtime.Decimal | null
+  current_lng: runtime.Decimal | null
   latitude: runtime.Decimal | null
   longitude: runtime.Decimal | null
 }
 
 export type Worker_live_trackingSumAggregateOutputType = {
+  current_lat: runtime.Decimal | null
+  current_lng: runtime.Decimal | null
   latitude: runtime.Decimal | null
   longitude: runtime.Decimal | null
 }
 
 export type Worker_live_trackingMinAggregateOutputType = {
   tracking_id: string | null
-  booking_id: string | null
+  assignment_id: string | null
   worker_id: string | null
+  current_lat: runtime.Decimal | null
+  current_lng: runtime.Decimal | null
+  tracking_status: $Enums.tracking_status_enum | null
+  last_updated: Date | null
+  booking_id: string | null
   latitude: runtime.Decimal | null
   longitude: runtime.Decimal | null
   is_active: boolean | null
@@ -48,8 +57,13 @@ export type Worker_live_trackingMinAggregateOutputType = {
 
 export type Worker_live_trackingMaxAggregateOutputType = {
   tracking_id: string | null
-  booking_id: string | null
+  assignment_id: string | null
   worker_id: string | null
+  current_lat: runtime.Decimal | null
+  current_lng: runtime.Decimal | null
+  tracking_status: $Enums.tracking_status_enum | null
+  last_updated: Date | null
+  booking_id: string | null
   latitude: runtime.Decimal | null
   longitude: runtime.Decimal | null
   is_active: boolean | null
@@ -58,8 +72,13 @@ export type Worker_live_trackingMaxAggregateOutputType = {
 
 export type Worker_live_trackingCountAggregateOutputType = {
   tracking_id: number
-  booking_id: number
+  assignment_id: number
   worker_id: number
+  current_lat: number
+  current_lng: number
+  tracking_status: number
+  last_updated: number
+  booking_id: number
   latitude: number
   longitude: number
   is_active: number
@@ -69,19 +88,28 @@ export type Worker_live_trackingCountAggregateOutputType = {
 
 
 export type Worker_live_trackingAvgAggregateInputType = {
+  current_lat?: true
+  current_lng?: true
   latitude?: true
   longitude?: true
 }
 
 export type Worker_live_trackingSumAggregateInputType = {
+  current_lat?: true
+  current_lng?: true
   latitude?: true
   longitude?: true
 }
 
 export type Worker_live_trackingMinAggregateInputType = {
   tracking_id?: true
-  booking_id?: true
+  assignment_id?: true
   worker_id?: true
+  current_lat?: true
+  current_lng?: true
+  tracking_status?: true
+  last_updated?: true
+  booking_id?: true
   latitude?: true
   longitude?: true
   is_active?: true
@@ -90,8 +118,13 @@ export type Worker_live_trackingMinAggregateInputType = {
 
 export type Worker_live_trackingMaxAggregateInputType = {
   tracking_id?: true
-  booking_id?: true
+  assignment_id?: true
   worker_id?: true
+  current_lat?: true
+  current_lng?: true
+  tracking_status?: true
+  last_updated?: true
+  booking_id?: true
   latitude?: true
   longitude?: true
   is_active?: true
@@ -100,8 +133,13 @@ export type Worker_live_trackingMaxAggregateInputType = {
 
 export type Worker_live_trackingCountAggregateInputType = {
   tracking_id?: true
-  booking_id?: true
+  assignment_id?: true
   worker_id?: true
+  current_lat?: true
+  current_lng?: true
+  tracking_status?: true
+  last_updated?: true
+  booking_id?: true
   latitude?: true
   longitude?: true
   is_active?: true
@@ -197,8 +235,13 @@ export type worker_live_trackingGroupByArgs<ExtArgs extends runtime.Types.Extens
 
 export type Worker_live_trackingGroupByOutputType = {
   tracking_id: string
-  booking_id: string
+  assignment_id: string
   worker_id: string
+  current_lat: runtime.Decimal
+  current_lng: runtime.Decimal
+  tracking_status: $Enums.tracking_status_enum
+  last_updated: Date | null
+  booking_id: string | null
   latitude: runtime.Decimal | null
   longitude: runtime.Decimal | null
   is_active: boolean | null
@@ -230,47 +273,67 @@ export type worker_live_trackingWhereInput = {
   OR?: Prisma.worker_live_trackingWhereInput[]
   NOT?: Prisma.worker_live_trackingWhereInput | Prisma.worker_live_trackingWhereInput[]
   tracking_id?: Prisma.StringFilter<"worker_live_tracking"> | string
-  booking_id?: Prisma.StringFilter<"worker_live_tracking"> | string
+  assignment_id?: Prisma.StringFilter<"worker_live_tracking"> | string
   worker_id?: Prisma.StringFilter<"worker_live_tracking"> | string
+  current_lat?: Prisma.DecimalFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng?: Prisma.DecimalFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status?: Prisma.Enumtracking_status_enumFilter<"worker_live_tracking"> | $Enums.tracking_status_enum
+  last_updated?: Prisma.DateTimeNullableFilter<"worker_live_tracking"> | Date | string | null
+  booking_id?: Prisma.StringNullableFilter<"worker_live_tracking"> | string | null
   latitude?: Prisma.DecimalNullableFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: Prisma.DecimalNullableFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: Prisma.BoolNullableFilter<"worker_live_tracking"> | boolean | null
   updated_at?: Prisma.DateTimeNullableFilter<"worker_live_tracking"> | Date | string | null
-  booking?: Prisma.XOR<Prisma.BookingScalarRelationFilter, Prisma.bookingWhereInput>
+  assignment?: Prisma.XOR<Prisma.AssignmentScalarRelationFilter, Prisma.assignmentWhereInput>
   worker?: Prisma.XOR<Prisma.WorkerScalarRelationFilter, Prisma.workerWhereInput>
 }
 
 export type worker_live_trackingOrderByWithRelationInput = {
   tracking_id?: Prisma.SortOrder
-  booking_id?: Prisma.SortOrder
+  assignment_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
+  current_lat?: Prisma.SortOrder
+  current_lng?: Prisma.SortOrder
+  tracking_status?: Prisma.SortOrder
+  last_updated?: Prisma.SortOrderInput | Prisma.SortOrder
+  booking_id?: Prisma.SortOrderInput | Prisma.SortOrder
   latitude?: Prisma.SortOrderInput | Prisma.SortOrder
   longitude?: Prisma.SortOrderInput | Prisma.SortOrder
   is_active?: Prisma.SortOrderInput | Prisma.SortOrder
   updated_at?: Prisma.SortOrderInput | Prisma.SortOrder
-  booking?: Prisma.bookingOrderByWithRelationInput
+  assignment?: Prisma.assignmentOrderByWithRelationInput
   worker?: Prisma.workerOrderByWithRelationInput
 }
 
 export type worker_live_trackingWhereUniqueInput = Prisma.AtLeast<{
   tracking_id?: string
+  assignment_id?: string
   AND?: Prisma.worker_live_trackingWhereInput | Prisma.worker_live_trackingWhereInput[]
   OR?: Prisma.worker_live_trackingWhereInput[]
   NOT?: Prisma.worker_live_trackingWhereInput | Prisma.worker_live_trackingWhereInput[]
-  booking_id?: Prisma.StringFilter<"worker_live_tracking"> | string
   worker_id?: Prisma.StringFilter<"worker_live_tracking"> | string
+  current_lat?: Prisma.DecimalFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng?: Prisma.DecimalFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status?: Prisma.Enumtracking_status_enumFilter<"worker_live_tracking"> | $Enums.tracking_status_enum
+  last_updated?: Prisma.DateTimeNullableFilter<"worker_live_tracking"> | Date | string | null
+  booking_id?: Prisma.StringNullableFilter<"worker_live_tracking"> | string | null
   latitude?: Prisma.DecimalNullableFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: Prisma.DecimalNullableFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: Prisma.BoolNullableFilter<"worker_live_tracking"> | boolean | null
   updated_at?: Prisma.DateTimeNullableFilter<"worker_live_tracking"> | Date | string | null
-  booking?: Prisma.XOR<Prisma.BookingScalarRelationFilter, Prisma.bookingWhereInput>
+  assignment?: Prisma.XOR<Prisma.AssignmentScalarRelationFilter, Prisma.assignmentWhereInput>
   worker?: Prisma.XOR<Prisma.WorkerScalarRelationFilter, Prisma.workerWhereInput>
-}, "tracking_id">
+}, "tracking_id" | "assignment_id">
 
 export type worker_live_trackingOrderByWithAggregationInput = {
   tracking_id?: Prisma.SortOrder
-  booking_id?: Prisma.SortOrder
+  assignment_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
+  current_lat?: Prisma.SortOrder
+  current_lng?: Prisma.SortOrder
+  tracking_status?: Prisma.SortOrder
+  last_updated?: Prisma.SortOrderInput | Prisma.SortOrder
+  booking_id?: Prisma.SortOrderInput | Prisma.SortOrder
   latitude?: Prisma.SortOrderInput | Prisma.SortOrder
   longitude?: Prisma.SortOrderInput | Prisma.SortOrder
   is_active?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -287,8 +350,13 @@ export type worker_live_trackingScalarWhereWithAggregatesInput = {
   OR?: Prisma.worker_live_trackingScalarWhereWithAggregatesInput[]
   NOT?: Prisma.worker_live_trackingScalarWhereWithAggregatesInput | Prisma.worker_live_trackingScalarWhereWithAggregatesInput[]
   tracking_id?: Prisma.StringWithAggregatesFilter<"worker_live_tracking"> | string
-  booking_id?: Prisma.StringWithAggregatesFilter<"worker_live_tracking"> | string
+  assignment_id?: Prisma.StringWithAggregatesFilter<"worker_live_tracking"> | string
   worker_id?: Prisma.StringWithAggregatesFilter<"worker_live_tracking"> | string
+  current_lat?: Prisma.DecimalWithAggregatesFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng?: Prisma.DecimalWithAggregatesFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status?: Prisma.Enumtracking_status_enumWithAggregatesFilter<"worker_live_tracking"> | $Enums.tracking_status_enum
+  last_updated?: Prisma.DateTimeNullableWithAggregatesFilter<"worker_live_tracking"> | Date | string | null
+  booking_id?: Prisma.StringNullableWithAggregatesFilter<"worker_live_tracking"> | string | null
   latitude?: Prisma.DecimalNullableWithAggregatesFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: Prisma.DecimalNullableWithAggregatesFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: Prisma.BoolNullableWithAggregatesFilter<"worker_live_tracking"> | boolean | null
@@ -297,18 +365,28 @@ export type worker_live_trackingScalarWhereWithAggregatesInput = {
 
 export type worker_live_trackingCreateInput = {
   tracking_id: string
+  current_lat: runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng: runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status: $Enums.tracking_status_enum
+  last_updated?: Date | string | null
+  booking_id?: string | null
   latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: boolean | null
   updated_at?: Date | string | null
-  booking: Prisma.bookingCreateNestedOneWithoutWorker_live_trackingInput
+  assignment: Prisma.assignmentCreateNestedOneWithoutWorker_live_trackingInput
   worker: Prisma.workerCreateNestedOneWithoutWorker_live_trackingInput
 }
 
 export type worker_live_trackingUncheckedCreateInput = {
   tracking_id: string
-  booking_id: string
+  assignment_id: string
   worker_id: string
+  current_lat: runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng: runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status: $Enums.tracking_status_enum
+  last_updated?: Date | string | null
+  booking_id?: string | null
   latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: boolean | null
@@ -317,18 +395,28 @@ export type worker_live_trackingUncheckedCreateInput = {
 
 export type worker_live_trackingUpdateInput = {
   tracking_id?: Prisma.StringFieldUpdateOperationsInput | string
+  current_lat?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status?: Prisma.Enumtracking_status_enumFieldUpdateOperationsInput | $Enums.tracking_status_enum
+  last_updated?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  booking_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  booking?: Prisma.bookingUpdateOneRequiredWithoutWorker_live_trackingNestedInput
+  assignment?: Prisma.assignmentUpdateOneRequiredWithoutWorker_live_trackingNestedInput
   worker?: Prisma.workerUpdateOneRequiredWithoutWorker_live_trackingNestedInput
 }
 
 export type worker_live_trackingUncheckedUpdateInput = {
   tracking_id?: Prisma.StringFieldUpdateOperationsInput | string
-  booking_id?: Prisma.StringFieldUpdateOperationsInput | string
+  assignment_id?: Prisma.StringFieldUpdateOperationsInput | string
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
+  current_lat?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status?: Prisma.Enumtracking_status_enumFieldUpdateOperationsInput | $Enums.tracking_status_enum
+  last_updated?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  booking_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -337,8 +425,13 @@ export type worker_live_trackingUncheckedUpdateInput = {
 
 export type worker_live_trackingCreateManyInput = {
   tracking_id: string
-  booking_id: string
+  assignment_id: string
   worker_id: string
+  current_lat: runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng: runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status: $Enums.tracking_status_enum
+  last_updated?: Date | string | null
+  booking_id?: string | null
   latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: boolean | null
@@ -347,6 +440,11 @@ export type worker_live_trackingCreateManyInput = {
 
 export type worker_live_trackingUpdateManyMutationInput = {
   tracking_id?: Prisma.StringFieldUpdateOperationsInput | string
+  current_lat?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status?: Prisma.Enumtracking_status_enumFieldUpdateOperationsInput | $Enums.tracking_status_enum
+  last_updated?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  booking_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -355,12 +453,22 @@ export type worker_live_trackingUpdateManyMutationInput = {
 
 export type worker_live_trackingUncheckedUpdateManyInput = {
   tracking_id?: Prisma.StringFieldUpdateOperationsInput | string
-  booking_id?: Prisma.StringFieldUpdateOperationsInput | string
+  assignment_id?: Prisma.StringFieldUpdateOperationsInput | string
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
+  current_lat?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status?: Prisma.Enumtracking_status_enumFieldUpdateOperationsInput | $Enums.tracking_status_enum
+  last_updated?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  booking_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+}
+
+export type Worker_live_trackingNullableScalarRelationFilter = {
+  is?: Prisma.worker_live_trackingWhereInput | null
+  isNot?: Prisma.worker_live_trackingWhereInput | null
 }
 
 export type Worker_live_trackingListRelationFilter = {
@@ -375,8 +483,13 @@ export type worker_live_trackingOrderByRelationAggregateInput = {
 
 export type worker_live_trackingCountOrderByAggregateInput = {
   tracking_id?: Prisma.SortOrder
-  booking_id?: Prisma.SortOrder
+  assignment_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
+  current_lat?: Prisma.SortOrder
+  current_lng?: Prisma.SortOrder
+  tracking_status?: Prisma.SortOrder
+  last_updated?: Prisma.SortOrder
+  booking_id?: Prisma.SortOrder
   latitude?: Prisma.SortOrder
   longitude?: Prisma.SortOrder
   is_active?: Prisma.SortOrder
@@ -384,14 +497,21 @@ export type worker_live_trackingCountOrderByAggregateInput = {
 }
 
 export type worker_live_trackingAvgOrderByAggregateInput = {
+  current_lat?: Prisma.SortOrder
+  current_lng?: Prisma.SortOrder
   latitude?: Prisma.SortOrder
   longitude?: Prisma.SortOrder
 }
 
 export type worker_live_trackingMaxOrderByAggregateInput = {
   tracking_id?: Prisma.SortOrder
-  booking_id?: Prisma.SortOrder
+  assignment_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
+  current_lat?: Prisma.SortOrder
+  current_lng?: Prisma.SortOrder
+  tracking_status?: Prisma.SortOrder
+  last_updated?: Prisma.SortOrder
+  booking_id?: Prisma.SortOrder
   latitude?: Prisma.SortOrder
   longitude?: Prisma.SortOrder
   is_active?: Prisma.SortOrder
@@ -400,8 +520,13 @@ export type worker_live_trackingMaxOrderByAggregateInput = {
 
 export type worker_live_trackingMinOrderByAggregateInput = {
   tracking_id?: Prisma.SortOrder
-  booking_id?: Prisma.SortOrder
+  assignment_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
+  current_lat?: Prisma.SortOrder
+  current_lng?: Prisma.SortOrder
+  tracking_status?: Prisma.SortOrder
+  last_updated?: Prisma.SortOrder
+  booking_id?: Prisma.SortOrder
   latitude?: Prisma.SortOrder
   longitude?: Prisma.SortOrder
   is_active?: Prisma.SortOrder
@@ -409,50 +534,42 @@ export type worker_live_trackingMinOrderByAggregateInput = {
 }
 
 export type worker_live_trackingSumOrderByAggregateInput = {
+  current_lat?: Prisma.SortOrder
+  current_lng?: Prisma.SortOrder
   latitude?: Prisma.SortOrder
   longitude?: Prisma.SortOrder
 }
 
-export type worker_live_trackingCreateNestedManyWithoutBookingInput = {
-  create?: Prisma.XOR<Prisma.worker_live_trackingCreateWithoutBookingInput, Prisma.worker_live_trackingUncheckedCreateWithoutBookingInput> | Prisma.worker_live_trackingCreateWithoutBookingInput[] | Prisma.worker_live_trackingUncheckedCreateWithoutBookingInput[]
-  connectOrCreate?: Prisma.worker_live_trackingCreateOrConnectWithoutBookingInput | Prisma.worker_live_trackingCreateOrConnectWithoutBookingInput[]
-  createMany?: Prisma.worker_live_trackingCreateManyBookingInputEnvelope
-  connect?: Prisma.worker_live_trackingWhereUniqueInput | Prisma.worker_live_trackingWhereUniqueInput[]
+export type worker_live_trackingCreateNestedOneWithoutAssignmentInput = {
+  create?: Prisma.XOR<Prisma.worker_live_trackingCreateWithoutAssignmentInput, Prisma.worker_live_trackingUncheckedCreateWithoutAssignmentInput>
+  connectOrCreate?: Prisma.worker_live_trackingCreateOrConnectWithoutAssignmentInput
+  connect?: Prisma.worker_live_trackingWhereUniqueInput
 }
 
-export type worker_live_trackingUncheckedCreateNestedManyWithoutBookingInput = {
-  create?: Prisma.XOR<Prisma.worker_live_trackingCreateWithoutBookingInput, Prisma.worker_live_trackingUncheckedCreateWithoutBookingInput> | Prisma.worker_live_trackingCreateWithoutBookingInput[] | Prisma.worker_live_trackingUncheckedCreateWithoutBookingInput[]
-  connectOrCreate?: Prisma.worker_live_trackingCreateOrConnectWithoutBookingInput | Prisma.worker_live_trackingCreateOrConnectWithoutBookingInput[]
-  createMany?: Prisma.worker_live_trackingCreateManyBookingInputEnvelope
-  connect?: Prisma.worker_live_trackingWhereUniqueInput | Prisma.worker_live_trackingWhereUniqueInput[]
+export type worker_live_trackingUncheckedCreateNestedOneWithoutAssignmentInput = {
+  create?: Prisma.XOR<Prisma.worker_live_trackingCreateWithoutAssignmentInput, Prisma.worker_live_trackingUncheckedCreateWithoutAssignmentInput>
+  connectOrCreate?: Prisma.worker_live_trackingCreateOrConnectWithoutAssignmentInput
+  connect?: Prisma.worker_live_trackingWhereUniqueInput
 }
 
-export type worker_live_trackingUpdateManyWithoutBookingNestedInput = {
-  create?: Prisma.XOR<Prisma.worker_live_trackingCreateWithoutBookingInput, Prisma.worker_live_trackingUncheckedCreateWithoutBookingInput> | Prisma.worker_live_trackingCreateWithoutBookingInput[] | Prisma.worker_live_trackingUncheckedCreateWithoutBookingInput[]
-  connectOrCreate?: Prisma.worker_live_trackingCreateOrConnectWithoutBookingInput | Prisma.worker_live_trackingCreateOrConnectWithoutBookingInput[]
-  upsert?: Prisma.worker_live_trackingUpsertWithWhereUniqueWithoutBookingInput | Prisma.worker_live_trackingUpsertWithWhereUniqueWithoutBookingInput[]
-  createMany?: Prisma.worker_live_trackingCreateManyBookingInputEnvelope
-  set?: Prisma.worker_live_trackingWhereUniqueInput | Prisma.worker_live_trackingWhereUniqueInput[]
-  disconnect?: Prisma.worker_live_trackingWhereUniqueInput | Prisma.worker_live_trackingWhereUniqueInput[]
-  delete?: Prisma.worker_live_trackingWhereUniqueInput | Prisma.worker_live_trackingWhereUniqueInput[]
-  connect?: Prisma.worker_live_trackingWhereUniqueInput | Prisma.worker_live_trackingWhereUniqueInput[]
-  update?: Prisma.worker_live_trackingUpdateWithWhereUniqueWithoutBookingInput | Prisma.worker_live_trackingUpdateWithWhereUniqueWithoutBookingInput[]
-  updateMany?: Prisma.worker_live_trackingUpdateManyWithWhereWithoutBookingInput | Prisma.worker_live_trackingUpdateManyWithWhereWithoutBookingInput[]
-  deleteMany?: Prisma.worker_live_trackingScalarWhereInput | Prisma.worker_live_trackingScalarWhereInput[]
+export type worker_live_trackingUpdateOneWithoutAssignmentNestedInput = {
+  create?: Prisma.XOR<Prisma.worker_live_trackingCreateWithoutAssignmentInput, Prisma.worker_live_trackingUncheckedCreateWithoutAssignmentInput>
+  connectOrCreate?: Prisma.worker_live_trackingCreateOrConnectWithoutAssignmentInput
+  upsert?: Prisma.worker_live_trackingUpsertWithoutAssignmentInput
+  disconnect?: Prisma.worker_live_trackingWhereInput | boolean
+  delete?: Prisma.worker_live_trackingWhereInput | boolean
+  connect?: Prisma.worker_live_trackingWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.worker_live_trackingUpdateToOneWithWhereWithoutAssignmentInput, Prisma.worker_live_trackingUpdateWithoutAssignmentInput>, Prisma.worker_live_trackingUncheckedUpdateWithoutAssignmentInput>
 }
 
-export type worker_live_trackingUncheckedUpdateManyWithoutBookingNestedInput = {
-  create?: Prisma.XOR<Prisma.worker_live_trackingCreateWithoutBookingInput, Prisma.worker_live_trackingUncheckedCreateWithoutBookingInput> | Prisma.worker_live_trackingCreateWithoutBookingInput[] | Prisma.worker_live_trackingUncheckedCreateWithoutBookingInput[]
-  connectOrCreate?: Prisma.worker_live_trackingCreateOrConnectWithoutBookingInput | Prisma.worker_live_trackingCreateOrConnectWithoutBookingInput[]
-  upsert?: Prisma.worker_live_trackingUpsertWithWhereUniqueWithoutBookingInput | Prisma.worker_live_trackingUpsertWithWhereUniqueWithoutBookingInput[]
-  createMany?: Prisma.worker_live_trackingCreateManyBookingInputEnvelope
-  set?: Prisma.worker_live_trackingWhereUniqueInput | Prisma.worker_live_trackingWhereUniqueInput[]
-  disconnect?: Prisma.worker_live_trackingWhereUniqueInput | Prisma.worker_live_trackingWhereUniqueInput[]
-  delete?: Prisma.worker_live_trackingWhereUniqueInput | Prisma.worker_live_trackingWhereUniqueInput[]
-  connect?: Prisma.worker_live_trackingWhereUniqueInput | Prisma.worker_live_trackingWhereUniqueInput[]
-  update?: Prisma.worker_live_trackingUpdateWithWhereUniqueWithoutBookingInput | Prisma.worker_live_trackingUpdateWithWhereUniqueWithoutBookingInput[]
-  updateMany?: Prisma.worker_live_trackingUpdateManyWithWhereWithoutBookingInput | Prisma.worker_live_trackingUpdateManyWithWhereWithoutBookingInput[]
-  deleteMany?: Prisma.worker_live_trackingScalarWhereInput | Prisma.worker_live_trackingScalarWhereInput[]
+export type worker_live_trackingUncheckedUpdateOneWithoutAssignmentNestedInput = {
+  create?: Prisma.XOR<Prisma.worker_live_trackingCreateWithoutAssignmentInput, Prisma.worker_live_trackingUncheckedCreateWithoutAssignmentInput>
+  connectOrCreate?: Prisma.worker_live_trackingCreateOrConnectWithoutAssignmentInput
+  upsert?: Prisma.worker_live_trackingUpsertWithoutAssignmentInput
+  disconnect?: Prisma.worker_live_trackingWhereInput | boolean
+  delete?: Prisma.worker_live_trackingWhereInput | boolean
+  connect?: Prisma.worker_live_trackingWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.worker_live_trackingUpdateToOneWithWhereWithoutAssignmentInput, Prisma.worker_live_trackingUpdateWithoutAssignmentInput>, Prisma.worker_live_trackingUncheckedUpdateWithoutAssignmentInput>
 }
 
 export type worker_live_trackingCreateNestedManyWithoutWorkerInput = {
@@ -497,8 +614,25 @@ export type worker_live_trackingUncheckedUpdateManyWithoutWorkerNestedInput = {
   deleteMany?: Prisma.worker_live_trackingScalarWhereInput | Prisma.worker_live_trackingScalarWhereInput[]
 }
 
-export type worker_live_trackingCreateWithoutBookingInput = {
+export type Enumtracking_status_enumFieldUpdateOperationsInput = {
+  set?: $Enums.tracking_status_enum
+}
+
+export type NullableDecimalFieldUpdateOperationsInput = {
+  set?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  increment?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  decrement?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  multiply?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
+}
+
+export type worker_live_trackingCreateWithoutAssignmentInput = {
   tracking_id: string
+  current_lat: runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng: runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status: $Enums.tracking_status_enum
+  last_updated?: Date | string | null
+  booking_id?: string | null
   latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: boolean | null
@@ -506,66 +640,86 @@ export type worker_live_trackingCreateWithoutBookingInput = {
   worker: Prisma.workerCreateNestedOneWithoutWorker_live_trackingInput
 }
 
-export type worker_live_trackingUncheckedCreateWithoutBookingInput = {
+export type worker_live_trackingUncheckedCreateWithoutAssignmentInput = {
   tracking_id: string
   worker_id: string
+  current_lat: runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng: runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status: $Enums.tracking_status_enum
+  last_updated?: Date | string | null
+  booking_id?: string | null
   latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: boolean | null
   updated_at?: Date | string | null
 }
 
-export type worker_live_trackingCreateOrConnectWithoutBookingInput = {
+export type worker_live_trackingCreateOrConnectWithoutAssignmentInput = {
   where: Prisma.worker_live_trackingWhereUniqueInput
-  create: Prisma.XOR<Prisma.worker_live_trackingCreateWithoutBookingInput, Prisma.worker_live_trackingUncheckedCreateWithoutBookingInput>
+  create: Prisma.XOR<Prisma.worker_live_trackingCreateWithoutAssignmentInput, Prisma.worker_live_trackingUncheckedCreateWithoutAssignmentInput>
 }
 
-export type worker_live_trackingCreateManyBookingInputEnvelope = {
-  data: Prisma.worker_live_trackingCreateManyBookingInput | Prisma.worker_live_trackingCreateManyBookingInput[]
-  skipDuplicates?: boolean
+export type worker_live_trackingUpsertWithoutAssignmentInput = {
+  update: Prisma.XOR<Prisma.worker_live_trackingUpdateWithoutAssignmentInput, Prisma.worker_live_trackingUncheckedUpdateWithoutAssignmentInput>
+  create: Prisma.XOR<Prisma.worker_live_trackingCreateWithoutAssignmentInput, Prisma.worker_live_trackingUncheckedCreateWithoutAssignmentInput>
+  where?: Prisma.worker_live_trackingWhereInput
 }
 
-export type worker_live_trackingUpsertWithWhereUniqueWithoutBookingInput = {
-  where: Prisma.worker_live_trackingWhereUniqueInput
-  update: Prisma.XOR<Prisma.worker_live_trackingUpdateWithoutBookingInput, Prisma.worker_live_trackingUncheckedUpdateWithoutBookingInput>
-  create: Prisma.XOR<Prisma.worker_live_trackingCreateWithoutBookingInput, Prisma.worker_live_trackingUncheckedCreateWithoutBookingInput>
+export type worker_live_trackingUpdateToOneWithWhereWithoutAssignmentInput = {
+  where?: Prisma.worker_live_trackingWhereInput
+  data: Prisma.XOR<Prisma.worker_live_trackingUpdateWithoutAssignmentInput, Prisma.worker_live_trackingUncheckedUpdateWithoutAssignmentInput>
 }
 
-export type worker_live_trackingUpdateWithWhereUniqueWithoutBookingInput = {
-  where: Prisma.worker_live_trackingWhereUniqueInput
-  data: Prisma.XOR<Prisma.worker_live_trackingUpdateWithoutBookingInput, Prisma.worker_live_trackingUncheckedUpdateWithoutBookingInput>
+export type worker_live_trackingUpdateWithoutAssignmentInput = {
+  tracking_id?: Prisma.StringFieldUpdateOperationsInput | string
+  current_lat?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status?: Prisma.Enumtracking_status_enumFieldUpdateOperationsInput | $Enums.tracking_status_enum
+  last_updated?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  booking_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker?: Prisma.workerUpdateOneRequiredWithoutWorker_live_trackingNestedInput
 }
 
-export type worker_live_trackingUpdateManyWithWhereWithoutBookingInput = {
-  where: Prisma.worker_live_trackingScalarWhereInput
-  data: Prisma.XOR<Prisma.worker_live_trackingUpdateManyMutationInput, Prisma.worker_live_trackingUncheckedUpdateManyWithoutBookingInput>
-}
-
-export type worker_live_trackingScalarWhereInput = {
-  AND?: Prisma.worker_live_trackingScalarWhereInput | Prisma.worker_live_trackingScalarWhereInput[]
-  OR?: Prisma.worker_live_trackingScalarWhereInput[]
-  NOT?: Prisma.worker_live_trackingScalarWhereInput | Prisma.worker_live_trackingScalarWhereInput[]
-  tracking_id?: Prisma.StringFilter<"worker_live_tracking"> | string
-  booking_id?: Prisma.StringFilter<"worker_live_tracking"> | string
-  worker_id?: Prisma.StringFilter<"worker_live_tracking"> | string
-  latitude?: Prisma.DecimalNullableFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  longitude?: Prisma.DecimalNullableFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  is_active?: Prisma.BoolNullableFilter<"worker_live_tracking"> | boolean | null
-  updated_at?: Prisma.DateTimeNullableFilter<"worker_live_tracking"> | Date | string | null
+export type worker_live_trackingUncheckedUpdateWithoutAssignmentInput = {
+  tracking_id?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_id?: Prisma.StringFieldUpdateOperationsInput | string
+  current_lat?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status?: Prisma.Enumtracking_status_enumFieldUpdateOperationsInput | $Enums.tracking_status_enum
+  last_updated?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  booking_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type worker_live_trackingCreateWithoutWorkerInput = {
   tracking_id: string
+  current_lat: runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng: runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status: $Enums.tracking_status_enum
+  last_updated?: Date | string | null
+  booking_id?: string | null
   latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: boolean | null
   updated_at?: Date | string | null
-  booking: Prisma.bookingCreateNestedOneWithoutWorker_live_trackingInput
+  assignment: Prisma.assignmentCreateNestedOneWithoutWorker_live_trackingInput
 }
 
 export type worker_live_trackingUncheckedCreateWithoutWorkerInput = {
   tracking_id: string
-  booking_id: string
+  assignment_id: string
+  current_lat: runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng: runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status: $Enums.tracking_status_enum
+  last_updated?: Date | string | null
+  booking_id?: string | null
   latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: boolean | null
@@ -598,45 +752,32 @@ export type worker_live_trackingUpdateManyWithWhereWithoutWorkerInput = {
   data: Prisma.XOR<Prisma.worker_live_trackingUpdateManyMutationInput, Prisma.worker_live_trackingUncheckedUpdateManyWithoutWorkerInput>
 }
 
-export type worker_live_trackingCreateManyBookingInput = {
-  tracking_id: string
-  worker_id: string
-  latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  is_active?: boolean | null
-  updated_at?: Date | string | null
-}
-
-export type worker_live_trackingUpdateWithoutBookingInput = {
-  tracking_id?: Prisma.StringFieldUpdateOperationsInput | string
-  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  worker?: Prisma.workerUpdateOneRequiredWithoutWorker_live_trackingNestedInput
-}
-
-export type worker_live_trackingUncheckedUpdateWithoutBookingInput = {
-  tracking_id?: Prisma.StringFieldUpdateOperationsInput | string
-  worker_id?: Prisma.StringFieldUpdateOperationsInput | string
-  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-}
-
-export type worker_live_trackingUncheckedUpdateManyWithoutBookingInput = {
-  tracking_id?: Prisma.StringFieldUpdateOperationsInput | string
-  worker_id?: Prisma.StringFieldUpdateOperationsInput | string
-  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+export type worker_live_trackingScalarWhereInput = {
+  AND?: Prisma.worker_live_trackingScalarWhereInput | Prisma.worker_live_trackingScalarWhereInput[]
+  OR?: Prisma.worker_live_trackingScalarWhereInput[]
+  NOT?: Prisma.worker_live_trackingScalarWhereInput | Prisma.worker_live_trackingScalarWhereInput[]
+  tracking_id?: Prisma.StringFilter<"worker_live_tracking"> | string
+  assignment_id?: Prisma.StringFilter<"worker_live_tracking"> | string
+  worker_id?: Prisma.StringFilter<"worker_live_tracking"> | string
+  current_lat?: Prisma.DecimalFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng?: Prisma.DecimalFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status?: Prisma.Enumtracking_status_enumFilter<"worker_live_tracking"> | $Enums.tracking_status_enum
+  last_updated?: Prisma.DateTimeNullableFilter<"worker_live_tracking"> | Date | string | null
+  booking_id?: Prisma.StringNullableFilter<"worker_live_tracking"> | string | null
+  latitude?: Prisma.DecimalNullableFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.DecimalNullableFilter<"worker_live_tracking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  is_active?: Prisma.BoolNullableFilter<"worker_live_tracking"> | boolean | null
+  updated_at?: Prisma.DateTimeNullableFilter<"worker_live_tracking"> | Date | string | null
 }
 
 export type worker_live_trackingCreateManyWorkerInput = {
   tracking_id: string
-  booking_id: string
+  assignment_id: string
+  current_lat: runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng: runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status: $Enums.tracking_status_enum
+  last_updated?: Date | string | null
+  booking_id?: string | null
   latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: boolean | null
@@ -645,16 +786,26 @@ export type worker_live_trackingCreateManyWorkerInput = {
 
 export type worker_live_trackingUpdateWithoutWorkerInput = {
   tracking_id?: Prisma.StringFieldUpdateOperationsInput | string
+  current_lat?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status?: Prisma.Enumtracking_status_enumFieldUpdateOperationsInput | $Enums.tracking_status_enum
+  last_updated?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  booking_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  booking?: Prisma.bookingUpdateOneRequiredWithoutWorker_live_trackingNestedInput
+  assignment?: Prisma.assignmentUpdateOneRequiredWithoutWorker_live_trackingNestedInput
 }
 
 export type worker_live_trackingUncheckedUpdateWithoutWorkerInput = {
   tracking_id?: Prisma.StringFieldUpdateOperationsInput | string
-  booking_id?: Prisma.StringFieldUpdateOperationsInput | string
+  assignment_id?: Prisma.StringFieldUpdateOperationsInput | string
+  current_lat?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status?: Prisma.Enumtracking_status_enumFieldUpdateOperationsInput | $Enums.tracking_status_enum
+  last_updated?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  booking_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -663,7 +814,12 @@ export type worker_live_trackingUncheckedUpdateWithoutWorkerInput = {
 
 export type worker_live_trackingUncheckedUpdateManyWithoutWorkerInput = {
   tracking_id?: Prisma.StringFieldUpdateOperationsInput | string
-  booking_id?: Prisma.StringFieldUpdateOperationsInput | string
+  assignment_id?: Prisma.StringFieldUpdateOperationsInput | string
+  current_lat?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  current_lng?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tracking_status?: Prisma.Enumtracking_status_enumFieldUpdateOperationsInput | $Enums.tracking_status_enum
+  last_updated?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  booking_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -674,74 +830,99 @@ export type worker_live_trackingUncheckedUpdateManyWithoutWorkerInput = {
 
 export type worker_live_trackingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   tracking_id?: boolean
-  booking_id?: boolean
+  assignment_id?: boolean
   worker_id?: boolean
+  current_lat?: boolean
+  current_lng?: boolean
+  tracking_status?: boolean
+  last_updated?: boolean
+  booking_id?: boolean
   latitude?: boolean
   longitude?: boolean
   is_active?: boolean
   updated_at?: boolean
-  booking?: boolean | Prisma.bookingDefaultArgs<ExtArgs>
+  assignment?: boolean | Prisma.assignmentDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["worker_live_tracking"]>
 
 export type worker_live_trackingSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   tracking_id?: boolean
-  booking_id?: boolean
+  assignment_id?: boolean
   worker_id?: boolean
+  current_lat?: boolean
+  current_lng?: boolean
+  tracking_status?: boolean
+  last_updated?: boolean
+  booking_id?: boolean
   latitude?: boolean
   longitude?: boolean
   is_active?: boolean
   updated_at?: boolean
-  booking?: boolean | Prisma.bookingDefaultArgs<ExtArgs>
+  assignment?: boolean | Prisma.assignmentDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["worker_live_tracking"]>
 
 export type worker_live_trackingSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   tracking_id?: boolean
-  booking_id?: boolean
+  assignment_id?: boolean
   worker_id?: boolean
+  current_lat?: boolean
+  current_lng?: boolean
+  tracking_status?: boolean
+  last_updated?: boolean
+  booking_id?: boolean
   latitude?: boolean
   longitude?: boolean
   is_active?: boolean
   updated_at?: boolean
-  booking?: boolean | Prisma.bookingDefaultArgs<ExtArgs>
+  assignment?: boolean | Prisma.assignmentDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["worker_live_tracking"]>
 
 export type worker_live_trackingSelectScalar = {
   tracking_id?: boolean
-  booking_id?: boolean
+  assignment_id?: boolean
   worker_id?: boolean
+  current_lat?: boolean
+  current_lng?: boolean
+  tracking_status?: boolean
+  last_updated?: boolean
+  booking_id?: boolean
   latitude?: boolean
   longitude?: boolean
   is_active?: boolean
   updated_at?: boolean
 }
 
-export type worker_live_trackingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tracking_id" | "booking_id" | "worker_id" | "latitude" | "longitude" | "is_active" | "updated_at", ExtArgs["result"]["worker_live_tracking"]>
+export type worker_live_trackingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tracking_id" | "assignment_id" | "worker_id" | "current_lat" | "current_lng" | "tracking_status" | "last_updated" | "booking_id" | "latitude" | "longitude" | "is_active" | "updated_at", ExtArgs["result"]["worker_live_tracking"]>
 export type worker_live_trackingInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  booking?: boolean | Prisma.bookingDefaultArgs<ExtArgs>
+  assignment?: boolean | Prisma.assignmentDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }
 export type worker_live_trackingIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  booking?: boolean | Prisma.bookingDefaultArgs<ExtArgs>
+  assignment?: boolean | Prisma.assignmentDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }
 export type worker_live_trackingIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  booking?: boolean | Prisma.bookingDefaultArgs<ExtArgs>
+  assignment?: boolean | Prisma.assignmentDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }
 
 export type $worker_live_trackingPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "worker_live_tracking"
   objects: {
-    booking: Prisma.$bookingPayload<ExtArgs>
+    assignment: Prisma.$assignmentPayload<ExtArgs>
     worker: Prisma.$workerPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     tracking_id: string
-    booking_id: string
+    assignment_id: string
     worker_id: string
+    current_lat: runtime.Decimal
+    current_lng: runtime.Decimal
+    tracking_status: $Enums.tracking_status_enum
+    last_updated: Date | null
+    booking_id: string | null
     latitude: runtime.Decimal | null
     longitude: runtime.Decimal | null
     is_active: boolean | null
@@ -1140,7 +1321,7 @@ readonly fields: worker_live_trackingFieldRefs;
  */
 export interface Prisma__worker_live_trackingClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  booking<T extends Prisma.bookingDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.bookingDefaultArgs<ExtArgs>>): Prisma.Prisma__bookingClient<runtime.Types.Result.GetResult<Prisma.$bookingPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  assignment<T extends Prisma.assignmentDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.assignmentDefaultArgs<ExtArgs>>): Prisma.Prisma__assignmentClient<runtime.Types.Result.GetResult<Prisma.$assignmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   worker<T extends Prisma.workerDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.workerDefaultArgs<ExtArgs>>): Prisma.Prisma__workerClient<runtime.Types.Result.GetResult<Prisma.$workerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1172,8 +1353,13 @@ export interface Prisma__worker_live_trackingClient<T, Null = never, ExtArgs ext
  */
 export interface worker_live_trackingFieldRefs {
   readonly tracking_id: Prisma.FieldRef<"worker_live_tracking", 'String'>
-  readonly booking_id: Prisma.FieldRef<"worker_live_tracking", 'String'>
+  readonly assignment_id: Prisma.FieldRef<"worker_live_tracking", 'String'>
   readonly worker_id: Prisma.FieldRef<"worker_live_tracking", 'String'>
+  readonly current_lat: Prisma.FieldRef<"worker_live_tracking", 'Decimal'>
+  readonly current_lng: Prisma.FieldRef<"worker_live_tracking", 'Decimal'>
+  readonly tracking_status: Prisma.FieldRef<"worker_live_tracking", 'tracking_status_enum'>
+  readonly last_updated: Prisma.FieldRef<"worker_live_tracking", 'DateTime'>
+  readonly booking_id: Prisma.FieldRef<"worker_live_tracking", 'String'>
   readonly latitude: Prisma.FieldRef<"worker_live_tracking", 'Decimal'>
   readonly longitude: Prisma.FieldRef<"worker_live_tracking", 'Decimal'>
   readonly is_active: Prisma.FieldRef<"worker_live_tracking", 'Boolean'>

@@ -20,57 +20,87 @@ export type worker_scheduleModel = runtime.Types.Result.DefaultSelection<Prisma.
 
 export type AggregateWorker_schedule = {
   _count: Worker_scheduleCountAggregateOutputType | null
+  _avg: Worker_scheduleAvgAggregateOutputType | null
+  _sum: Worker_scheduleSumAggregateOutputType | null
   _min: Worker_scheduleMinAggregateOutputType | null
   _max: Worker_scheduleMaxAggregateOutputType | null
+}
+
+export type Worker_scheduleAvgAggregateOutputType = {
+  break_duration_minutes: number | null
+}
+
+export type Worker_scheduleSumAggregateOutputType = {
+  break_duration_minutes: number | null
 }
 
 export type Worker_scheduleMinAggregateOutputType = {
   schedule_id: string | null
   worker_id: string | null
+  working_days: string | null
   slot_start: Date | null
   slot_end: Date | null
+  break_duration_minutes: number | null
   availability: string | null
 }
 
 export type Worker_scheduleMaxAggregateOutputType = {
   schedule_id: string | null
   worker_id: string | null
+  working_days: string | null
   slot_start: Date | null
   slot_end: Date | null
+  break_duration_minutes: number | null
   availability: string | null
 }
 
 export type Worker_scheduleCountAggregateOutputType = {
   schedule_id: number
   worker_id: number
+  working_days: number
   slot_start: number
   slot_end: number
+  break_duration_minutes: number
   availability: number
   _all: number
 }
 
 
+export type Worker_scheduleAvgAggregateInputType = {
+  break_duration_minutes?: true
+}
+
+export type Worker_scheduleSumAggregateInputType = {
+  break_duration_minutes?: true
+}
+
 export type Worker_scheduleMinAggregateInputType = {
   schedule_id?: true
   worker_id?: true
+  working_days?: true
   slot_start?: true
   slot_end?: true
+  break_duration_minutes?: true
   availability?: true
 }
 
 export type Worker_scheduleMaxAggregateInputType = {
   schedule_id?: true
   worker_id?: true
+  working_days?: true
   slot_start?: true
   slot_end?: true
+  break_duration_minutes?: true
   availability?: true
 }
 
 export type Worker_scheduleCountAggregateInputType = {
   schedule_id?: true
   worker_id?: true
+  working_days?: true
   slot_start?: true
   slot_end?: true
+  break_duration_minutes?: true
   availability?: true
   _all?: true
 }
@@ -113,6 +143,18 @@ export type Worker_scheduleAggregateArgs<ExtArgs extends runtime.Types.Extension
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: Worker_scheduleAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: Worker_scheduleSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: Worker_scheduleMinAggregateInputType
@@ -143,6 +185,8 @@ export type worker_scheduleGroupByArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   _count?: Worker_scheduleCountAggregateInputType | true
+  _avg?: Worker_scheduleAvgAggregateInputType
+  _sum?: Worker_scheduleSumAggregateInputType
   _min?: Worker_scheduleMinAggregateInputType
   _max?: Worker_scheduleMaxAggregateInputType
 }
@@ -150,10 +194,14 @@ export type worker_scheduleGroupByArgs<ExtArgs extends runtime.Types.Extensions.
 export type Worker_scheduleGroupByOutputType = {
   schedule_id: string
   worker_id: string
+  working_days: string
   slot_start: Date
   slot_end: Date
+  break_duration_minutes: number
   availability: string | null
   _count: Worker_scheduleCountAggregateOutputType | null
+  _avg: Worker_scheduleAvgAggregateOutputType | null
+  _sum: Worker_scheduleSumAggregateOutputType | null
   _min: Worker_scheduleMinAggregateOutputType | null
   _max: Worker_scheduleMaxAggregateOutputType | null
 }
@@ -179,8 +227,10 @@ export type worker_scheduleWhereInput = {
   NOT?: Prisma.worker_scheduleWhereInput | Prisma.worker_scheduleWhereInput[]
   schedule_id?: Prisma.StringFilter<"worker_schedule"> | string
   worker_id?: Prisma.StringFilter<"worker_schedule"> | string
+  working_days?: Prisma.StringFilter<"worker_schedule"> | string
   slot_start?: Prisma.DateTimeFilter<"worker_schedule"> | Date | string
   slot_end?: Prisma.DateTimeFilter<"worker_schedule"> | Date | string
+  break_duration_minutes?: Prisma.IntFilter<"worker_schedule"> | number
   availability?: Prisma.StringNullableFilter<"worker_schedule"> | string | null
   worker?: Prisma.XOR<Prisma.WorkerScalarRelationFilter, Prisma.workerWhereInput>
 }
@@ -188,8 +238,10 @@ export type worker_scheduleWhereInput = {
 export type worker_scheduleOrderByWithRelationInput = {
   schedule_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
+  working_days?: Prisma.SortOrder
   slot_start?: Prisma.SortOrder
   slot_end?: Prisma.SortOrder
+  break_duration_minutes?: Prisma.SortOrder
   availability?: Prisma.SortOrderInput | Prisma.SortOrder
   worker?: Prisma.workerOrderByWithRelationInput
 }
@@ -200,8 +252,10 @@ export type worker_scheduleWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.worker_scheduleWhereInput[]
   NOT?: Prisma.worker_scheduleWhereInput | Prisma.worker_scheduleWhereInput[]
   worker_id?: Prisma.StringFilter<"worker_schedule"> | string
+  working_days?: Prisma.StringFilter<"worker_schedule"> | string
   slot_start?: Prisma.DateTimeFilter<"worker_schedule"> | Date | string
   slot_end?: Prisma.DateTimeFilter<"worker_schedule"> | Date | string
+  break_duration_minutes?: Prisma.IntFilter<"worker_schedule"> | number
   availability?: Prisma.StringNullableFilter<"worker_schedule"> | string | null
   worker?: Prisma.XOR<Prisma.WorkerScalarRelationFilter, Prisma.workerWhereInput>
 }, "schedule_id">
@@ -209,12 +263,16 @@ export type worker_scheduleWhereUniqueInput = Prisma.AtLeast<{
 export type worker_scheduleOrderByWithAggregationInput = {
   schedule_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
+  working_days?: Prisma.SortOrder
   slot_start?: Prisma.SortOrder
   slot_end?: Prisma.SortOrder
+  break_duration_minutes?: Prisma.SortOrder
   availability?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.worker_scheduleCountOrderByAggregateInput
+  _avg?: Prisma.worker_scheduleAvgOrderByAggregateInput
   _max?: Prisma.worker_scheduleMaxOrderByAggregateInput
   _min?: Prisma.worker_scheduleMinOrderByAggregateInput
+  _sum?: Prisma.worker_scheduleSumOrderByAggregateInput
 }
 
 export type worker_scheduleScalarWhereWithAggregatesInput = {
@@ -223,15 +281,19 @@ export type worker_scheduleScalarWhereWithAggregatesInput = {
   NOT?: Prisma.worker_scheduleScalarWhereWithAggregatesInput | Prisma.worker_scheduleScalarWhereWithAggregatesInput[]
   schedule_id?: Prisma.StringWithAggregatesFilter<"worker_schedule"> | string
   worker_id?: Prisma.StringWithAggregatesFilter<"worker_schedule"> | string
+  working_days?: Prisma.StringWithAggregatesFilter<"worker_schedule"> | string
   slot_start?: Prisma.DateTimeWithAggregatesFilter<"worker_schedule"> | Date | string
   slot_end?: Prisma.DateTimeWithAggregatesFilter<"worker_schedule"> | Date | string
+  break_duration_minutes?: Prisma.IntWithAggregatesFilter<"worker_schedule"> | number
   availability?: Prisma.StringNullableWithAggregatesFilter<"worker_schedule"> | string | null
 }
 
 export type worker_scheduleCreateInput = {
   schedule_id: string
+  working_days?: string
   slot_start: Date | string
   slot_end: Date | string
+  break_duration_minutes?: number
   availability?: string | null
   worker: Prisma.workerCreateNestedOneWithoutWorker_scheduleInput
 }
@@ -239,15 +301,19 @@ export type worker_scheduleCreateInput = {
 export type worker_scheduleUncheckedCreateInput = {
   schedule_id: string
   worker_id: string
+  working_days?: string
   slot_start: Date | string
   slot_end: Date | string
+  break_duration_minutes?: number
   availability?: string | null
 }
 
 export type worker_scheduleUpdateInput = {
   schedule_id?: Prisma.StringFieldUpdateOperationsInput | string
+  working_days?: Prisma.StringFieldUpdateOperationsInput | string
   slot_start?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   slot_end?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  break_duration_minutes?: Prisma.IntFieldUpdateOperationsInput | number
   availability?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   worker?: Prisma.workerUpdateOneRequiredWithoutWorker_scheduleNestedInput
 }
@@ -255,31 +321,39 @@ export type worker_scheduleUpdateInput = {
 export type worker_scheduleUncheckedUpdateInput = {
   schedule_id?: Prisma.StringFieldUpdateOperationsInput | string
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
+  working_days?: Prisma.StringFieldUpdateOperationsInput | string
   slot_start?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   slot_end?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  break_duration_minutes?: Prisma.IntFieldUpdateOperationsInput | number
   availability?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type worker_scheduleCreateManyInput = {
   schedule_id: string
   worker_id: string
+  working_days?: string
   slot_start: Date | string
   slot_end: Date | string
+  break_duration_minutes?: number
   availability?: string | null
 }
 
 export type worker_scheduleUpdateManyMutationInput = {
   schedule_id?: Prisma.StringFieldUpdateOperationsInput | string
+  working_days?: Prisma.StringFieldUpdateOperationsInput | string
   slot_start?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   slot_end?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  break_duration_minutes?: Prisma.IntFieldUpdateOperationsInput | number
   availability?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type worker_scheduleUncheckedUpdateManyInput = {
   schedule_id?: Prisma.StringFieldUpdateOperationsInput | string
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
+  working_days?: Prisma.StringFieldUpdateOperationsInput | string
   slot_start?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   slot_end?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  break_duration_minutes?: Prisma.IntFieldUpdateOperationsInput | number
   availability?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
@@ -296,25 +370,39 @@ export type worker_scheduleOrderByRelationAggregateInput = {
 export type worker_scheduleCountOrderByAggregateInput = {
   schedule_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
+  working_days?: Prisma.SortOrder
   slot_start?: Prisma.SortOrder
   slot_end?: Prisma.SortOrder
+  break_duration_minutes?: Prisma.SortOrder
   availability?: Prisma.SortOrder
+}
+
+export type worker_scheduleAvgOrderByAggregateInput = {
+  break_duration_minutes?: Prisma.SortOrder
 }
 
 export type worker_scheduleMaxOrderByAggregateInput = {
   schedule_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
+  working_days?: Prisma.SortOrder
   slot_start?: Prisma.SortOrder
   slot_end?: Prisma.SortOrder
+  break_duration_minutes?: Prisma.SortOrder
   availability?: Prisma.SortOrder
 }
 
 export type worker_scheduleMinOrderByAggregateInput = {
   schedule_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
+  working_days?: Prisma.SortOrder
   slot_start?: Prisma.SortOrder
   slot_end?: Prisma.SortOrder
+  break_duration_minutes?: Prisma.SortOrder
   availability?: Prisma.SortOrder
+}
+
+export type worker_scheduleSumOrderByAggregateInput = {
+  break_duration_minutes?: Prisma.SortOrder
 }
 
 export type worker_scheduleCreateNestedManyWithoutWorkerInput = {
@@ -361,15 +449,19 @@ export type worker_scheduleUncheckedUpdateManyWithoutWorkerNestedInput = {
 
 export type worker_scheduleCreateWithoutWorkerInput = {
   schedule_id: string
+  working_days?: string
   slot_start: Date | string
   slot_end: Date | string
+  break_duration_minutes?: number
   availability?: string | null
 }
 
 export type worker_scheduleUncheckedCreateWithoutWorkerInput = {
   schedule_id: string
+  working_days?: string
   slot_start: Date | string
   slot_end: Date | string
+  break_duration_minutes?: number
   availability?: string | null
 }
 
@@ -405,36 +497,46 @@ export type worker_scheduleScalarWhereInput = {
   NOT?: Prisma.worker_scheduleScalarWhereInput | Prisma.worker_scheduleScalarWhereInput[]
   schedule_id?: Prisma.StringFilter<"worker_schedule"> | string
   worker_id?: Prisma.StringFilter<"worker_schedule"> | string
+  working_days?: Prisma.StringFilter<"worker_schedule"> | string
   slot_start?: Prisma.DateTimeFilter<"worker_schedule"> | Date | string
   slot_end?: Prisma.DateTimeFilter<"worker_schedule"> | Date | string
+  break_duration_minutes?: Prisma.IntFilter<"worker_schedule"> | number
   availability?: Prisma.StringNullableFilter<"worker_schedule"> | string | null
 }
 
 export type worker_scheduleCreateManyWorkerInput = {
   schedule_id: string
+  working_days?: string
   slot_start: Date | string
   slot_end: Date | string
+  break_duration_minutes?: number
   availability?: string | null
 }
 
 export type worker_scheduleUpdateWithoutWorkerInput = {
   schedule_id?: Prisma.StringFieldUpdateOperationsInput | string
+  working_days?: Prisma.StringFieldUpdateOperationsInput | string
   slot_start?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   slot_end?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  break_duration_minutes?: Prisma.IntFieldUpdateOperationsInput | number
   availability?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type worker_scheduleUncheckedUpdateWithoutWorkerInput = {
   schedule_id?: Prisma.StringFieldUpdateOperationsInput | string
+  working_days?: Prisma.StringFieldUpdateOperationsInput | string
   slot_start?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   slot_end?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  break_duration_minutes?: Prisma.IntFieldUpdateOperationsInput | number
   availability?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type worker_scheduleUncheckedUpdateManyWithoutWorkerInput = {
   schedule_id?: Prisma.StringFieldUpdateOperationsInput | string
+  working_days?: Prisma.StringFieldUpdateOperationsInput | string
   slot_start?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   slot_end?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  break_duration_minutes?: Prisma.IntFieldUpdateOperationsInput | number
   availability?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
@@ -443,8 +545,10 @@ export type worker_scheduleUncheckedUpdateManyWithoutWorkerInput = {
 export type worker_scheduleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   schedule_id?: boolean
   worker_id?: boolean
+  working_days?: boolean
   slot_start?: boolean
   slot_end?: boolean
+  break_duration_minutes?: boolean
   availability?: boolean
   worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["worker_schedule"]>
@@ -452,8 +556,10 @@ export type worker_scheduleSelect<ExtArgs extends runtime.Types.Extensions.Inter
 export type worker_scheduleSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   schedule_id?: boolean
   worker_id?: boolean
+  working_days?: boolean
   slot_start?: boolean
   slot_end?: boolean
+  break_duration_minutes?: boolean
   availability?: boolean
   worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["worker_schedule"]>
@@ -461,8 +567,10 @@ export type worker_scheduleSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
 export type worker_scheduleSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   schedule_id?: boolean
   worker_id?: boolean
+  working_days?: boolean
   slot_start?: boolean
   slot_end?: boolean
+  break_duration_minutes?: boolean
   availability?: boolean
   worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["worker_schedule"]>
@@ -470,12 +578,14 @@ export type worker_scheduleSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
 export type worker_scheduleSelectScalar = {
   schedule_id?: boolean
   worker_id?: boolean
+  working_days?: boolean
   slot_start?: boolean
   slot_end?: boolean
+  break_duration_minutes?: boolean
   availability?: boolean
 }
 
-export type worker_scheduleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"schedule_id" | "worker_id" | "slot_start" | "slot_end" | "availability", ExtArgs["result"]["worker_schedule"]>
+export type worker_scheduleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"schedule_id" | "worker_id" | "working_days" | "slot_start" | "slot_end" | "break_duration_minutes" | "availability", ExtArgs["result"]["worker_schedule"]>
 export type worker_scheduleInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   worker?: boolean | Prisma.workerDefaultArgs<ExtArgs>
 }
@@ -494,8 +604,10 @@ export type $worker_schedulePayload<ExtArgs extends runtime.Types.Extensions.Int
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     schedule_id: string
     worker_id: string
+    working_days: string
     slot_start: Date
     slot_end: Date
+    break_duration_minutes: number
     availability: string | null
   }, ExtArgs["result"]["worker_schedule"]>
   composites: {}
@@ -923,8 +1035,10 @@ export interface Prisma__worker_scheduleClient<T, Null = never, ExtArgs extends 
 export interface worker_scheduleFieldRefs {
   readonly schedule_id: Prisma.FieldRef<"worker_schedule", 'String'>
   readonly worker_id: Prisma.FieldRef<"worker_schedule", 'String'>
+  readonly working_days: Prisma.FieldRef<"worker_schedule", 'String'>
   readonly slot_start: Prisma.FieldRef<"worker_schedule", 'DateTime'>
   readonly slot_end: Prisma.FieldRef<"worker_schedule", 'DateTime'>
+  readonly break_duration_minutes: Prisma.FieldRef<"worker_schedule", 'Int'>
   readonly availability: Prisma.FieldRef<"worker_schedule", 'String'>
 }
     

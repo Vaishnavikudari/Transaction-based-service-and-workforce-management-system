@@ -29,9 +29,9 @@ export type WorkerMinAggregateOutputType = {
   owner_id: string | null
   name: string | null
   phone: string | null
+  worker_type: $Enums.worker_domain_enum | null
   is_verified: boolean | null
   is_active: boolean | null
-  password_hash: string | null
 }
 
 export type WorkerMaxAggregateOutputType = {
@@ -39,9 +39,9 @@ export type WorkerMaxAggregateOutputType = {
   owner_id: string | null
   name: string | null
   phone: string | null
+  worker_type: $Enums.worker_domain_enum | null
   is_verified: boolean | null
   is_active: boolean | null
-  password_hash: string | null
 }
 
 export type WorkerCountAggregateOutputType = {
@@ -49,9 +49,9 @@ export type WorkerCountAggregateOutputType = {
   owner_id: number
   name: number
   phone: number
+  worker_type: number
   is_verified: number
   is_active: number
-  password_hash: number
   _all: number
 }
 
@@ -61,9 +61,9 @@ export type WorkerMinAggregateInputType = {
   owner_id?: true
   name?: true
   phone?: true
+  worker_type?: true
   is_verified?: true
   is_active?: true
-  password_hash?: true
 }
 
 export type WorkerMaxAggregateInputType = {
@@ -71,9 +71,9 @@ export type WorkerMaxAggregateInputType = {
   owner_id?: true
   name?: true
   phone?: true
+  worker_type?: true
   is_verified?: true
   is_active?: true
-  password_hash?: true
 }
 
 export type WorkerCountAggregateInputType = {
@@ -81,9 +81,9 @@ export type WorkerCountAggregateInputType = {
   owner_id?: true
   name?: true
   phone?: true
+  worker_type?: true
   is_verified?: true
   is_active?: true
-  password_hash?: true
   _all?: true
 }
 
@@ -164,9 +164,9 @@ export type WorkerGroupByOutputType = {
   owner_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified: boolean | null
   is_active: boolean | null
-  password_hash: string | null
   _count: WorkerCountAggregateOutputType | null
   _min: WorkerMinAggregateOutputType | null
   _max: WorkerMaxAggregateOutputType | null
@@ -195,14 +195,15 @@ export type workerWhereInput = {
   owner_id?: Prisma.StringFilter<"worker"> | string
   name?: Prisma.StringFilter<"worker"> | string
   phone?: Prisma.StringFilter<"worker"> | string
+  worker_type?: Prisma.Enumworker_domain_enumFilter<"worker"> | $Enums.worker_domain_enum
   is_verified?: Prisma.BoolNullableFilter<"worker"> | boolean | null
   is_active?: Prisma.BoolNullableFilter<"worker"> | boolean | null
-  password_hash?: Prisma.StringNullableFilter<"worker"> | string | null
   assignment?: Prisma.AssignmentListRelationFilter
   service_owner?: Prisma.XOR<Prisma.Service_ownerScalarRelationFilter, Prisma.service_ownerWhereInput>
   worker_attendance?: Prisma.Worker_attendanceListRelationFilter
   worker_document?: Prisma.Worker_documentListRelationFilter
   worker_live_tracking?: Prisma.Worker_live_trackingListRelationFilter
+  worker_registration_request?: Prisma.XOR<Prisma.Worker_registration_requestNullableScalarRelationFilter, Prisma.worker_registration_requestWhereInput> | null
   worker_schedule?: Prisma.Worker_scheduleListRelationFilter
   worker_skill?: Prisma.Worker_skillListRelationFilter
 }
@@ -212,14 +213,15 @@ export type workerOrderByWithRelationInput = {
   owner_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  worker_type?: Prisma.SortOrder
   is_verified?: Prisma.SortOrderInput | Prisma.SortOrder
   is_active?: Prisma.SortOrderInput | Prisma.SortOrder
-  password_hash?: Prisma.SortOrderInput | Prisma.SortOrder
   assignment?: Prisma.assignmentOrderByRelationAggregateInput
   service_owner?: Prisma.service_ownerOrderByWithRelationInput
   worker_attendance?: Prisma.worker_attendanceOrderByRelationAggregateInput
   worker_document?: Prisma.worker_documentOrderByRelationAggregateInput
   worker_live_tracking?: Prisma.worker_live_trackingOrderByRelationAggregateInput
+  worker_registration_request?: Prisma.worker_registration_requestOrderByWithRelationInput
   worker_schedule?: Prisma.worker_scheduleOrderByRelationAggregateInput
   worker_skill?: Prisma.worker_skillOrderByRelationAggregateInput
 }
@@ -232,14 +234,15 @@ export type workerWhereUniqueInput = Prisma.AtLeast<{
   owner_id?: Prisma.StringFilter<"worker"> | string
   name?: Prisma.StringFilter<"worker"> | string
   phone?: Prisma.StringFilter<"worker"> | string
+  worker_type?: Prisma.Enumworker_domain_enumFilter<"worker"> | $Enums.worker_domain_enum
   is_verified?: Prisma.BoolNullableFilter<"worker"> | boolean | null
   is_active?: Prisma.BoolNullableFilter<"worker"> | boolean | null
-  password_hash?: Prisma.StringNullableFilter<"worker"> | string | null
   assignment?: Prisma.AssignmentListRelationFilter
   service_owner?: Prisma.XOR<Prisma.Service_ownerScalarRelationFilter, Prisma.service_ownerWhereInput>
   worker_attendance?: Prisma.Worker_attendanceListRelationFilter
   worker_document?: Prisma.Worker_documentListRelationFilter
   worker_live_tracking?: Prisma.Worker_live_trackingListRelationFilter
+  worker_registration_request?: Prisma.XOR<Prisma.Worker_registration_requestNullableScalarRelationFilter, Prisma.worker_registration_requestWhereInput> | null
   worker_schedule?: Prisma.Worker_scheduleListRelationFilter
   worker_skill?: Prisma.Worker_skillListRelationFilter
 }, "worker_id">
@@ -249,9 +252,9 @@ export type workerOrderByWithAggregationInput = {
   owner_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  worker_type?: Prisma.SortOrder
   is_verified?: Prisma.SortOrderInput | Prisma.SortOrder
   is_active?: Prisma.SortOrderInput | Prisma.SortOrder
-  password_hash?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.workerCountOrderByAggregateInput
   _max?: Prisma.workerMaxOrderByAggregateInput
   _min?: Prisma.workerMinOrderByAggregateInput
@@ -265,23 +268,24 @@ export type workerScalarWhereWithAggregatesInput = {
   owner_id?: Prisma.StringWithAggregatesFilter<"worker"> | string
   name?: Prisma.StringWithAggregatesFilter<"worker"> | string
   phone?: Prisma.StringWithAggregatesFilter<"worker"> | string
+  worker_type?: Prisma.Enumworker_domain_enumWithAggregatesFilter<"worker"> | $Enums.worker_domain_enum
   is_verified?: Prisma.BoolNullableWithAggregatesFilter<"worker"> | boolean | null
   is_active?: Prisma.BoolNullableWithAggregatesFilter<"worker"> | boolean | null
-  password_hash?: Prisma.StringNullableWithAggregatesFilter<"worker"> | string | null
 }
 
 export type workerCreateInput = {
   worker_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentCreateNestedManyWithoutWorkerInput
   service_owner: Prisma.service_ownerCreateNestedOneWithoutWorkerInput
   worker_attendance?: Prisma.worker_attendanceCreateNestedManyWithoutWorkerInput
   worker_document?: Prisma.worker_documentCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleCreateNestedManyWithoutWorkerInput
   worker_skill?: Prisma.worker_skillCreateNestedManyWithoutWorkerInput
 }
@@ -291,13 +295,14 @@ export type workerUncheckedCreateInput = {
   owner_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentUncheckedCreateNestedManyWithoutWorkerInput
   worker_attendance?: Prisma.worker_attendanceUncheckedCreateNestedManyWithoutWorkerInput
   worker_document?: Prisma.worker_documentUncheckedCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingUncheckedCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleUncheckedCreateNestedManyWithoutWorkerInput
   worker_skill?: Prisma.worker_skillUncheckedCreateNestedManyWithoutWorkerInput
 }
@@ -306,14 +311,15 @@ export type workerUpdateInput = {
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUpdateManyWithoutWorkerNestedInput
   service_owner?: Prisma.service_ownerUpdateOneRequiredWithoutWorkerNestedInput
   worker_attendance?: Prisma.worker_attendanceUpdateManyWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUpdateManyWithoutWorkerNestedInput
   worker_live_tracking?: Prisma.worker_live_trackingUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUpdateOneWithoutWorkerNestedInput
   worker_schedule?: Prisma.worker_scheduleUpdateManyWithoutWorkerNestedInput
   worker_skill?: Prisma.worker_skillUpdateManyWithoutWorkerNestedInput
 }
@@ -323,13 +329,14 @@ export type workerUncheckedUpdateInput = {
   owner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUncheckedUpdateManyWithoutWorkerNestedInput
   worker_attendance?: Prisma.worker_attendanceUncheckedUpdateManyWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUncheckedUpdateManyWithoutWorkerNestedInput
   worker_live_tracking?: Prisma.worker_live_trackingUncheckedUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedUpdateOneWithoutWorkerNestedInput
   worker_schedule?: Prisma.worker_scheduleUncheckedUpdateManyWithoutWorkerNestedInput
   worker_skill?: Prisma.worker_skillUncheckedUpdateManyWithoutWorkerNestedInput
 }
@@ -339,18 +346,18 @@ export type workerCreateManyInput = {
   owner_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
 }
 
 export type workerUpdateManyMutationInput = {
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type workerUncheckedUpdateManyInput = {
@@ -358,9 +365,9 @@ export type workerUncheckedUpdateManyInput = {
   owner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type WorkerScalarRelationFilter = {
@@ -383,9 +390,9 @@ export type workerCountOrderByAggregateInput = {
   owner_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  worker_type?: Prisma.SortOrder
   is_verified?: Prisma.SortOrder
   is_active?: Prisma.SortOrder
-  password_hash?: Prisma.SortOrder
 }
 
 export type workerMaxOrderByAggregateInput = {
@@ -393,9 +400,9 @@ export type workerMaxOrderByAggregateInput = {
   owner_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  worker_type?: Prisma.SortOrder
   is_verified?: Prisma.SortOrder
   is_active?: Prisma.SortOrder
-  password_hash?: Prisma.SortOrder
 }
 
 export type workerMinOrderByAggregateInput = {
@@ -403,9 +410,9 @@ export type workerMinOrderByAggregateInput = {
   owner_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  worker_type?: Prisma.SortOrder
   is_verified?: Prisma.SortOrder
   is_active?: Prisma.SortOrder
-  password_hash?: Prisma.SortOrder
 }
 
 export type WorkerNullableScalarRelationFilter = {
@@ -503,12 +510,10 @@ export type workerCreateNestedOneWithoutWorker_attendanceInput = {
   connect?: Prisma.workerWhereUniqueInput
 }
 
-export type workerUpdateOneWithoutWorker_attendanceNestedInput = {
+export type workerUpdateOneRequiredWithoutWorker_attendanceNestedInput = {
   create?: Prisma.XOR<Prisma.workerCreateWithoutWorker_attendanceInput, Prisma.workerUncheckedCreateWithoutWorker_attendanceInput>
   connectOrCreate?: Prisma.workerCreateOrConnectWithoutWorker_attendanceInput
   upsert?: Prisma.workerUpsertWithoutWorker_attendanceInput
-  disconnect?: Prisma.workerWhereInput | boolean
-  delete?: Prisma.workerWhereInput | boolean
   connect?: Prisma.workerWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.workerUpdateToOneWithWhereWithoutWorker_attendanceInput, Prisma.workerUpdateWithoutWorker_attendanceInput>, Prisma.workerUncheckedUpdateWithoutWorker_attendanceInput>
 }
@@ -543,17 +548,34 @@ export type workerUpdateOneRequiredWithoutWorker_live_trackingNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.workerUpdateToOneWithWhereWithoutWorker_live_trackingInput, Prisma.workerUpdateWithoutWorker_live_trackingInput>, Prisma.workerUncheckedUpdateWithoutWorker_live_trackingInput>
 }
 
+export type workerCreateNestedOneWithoutWorker_registration_requestInput = {
+  create?: Prisma.XOR<Prisma.workerCreateWithoutWorker_registration_requestInput, Prisma.workerUncheckedCreateWithoutWorker_registration_requestInput>
+  connectOrCreate?: Prisma.workerCreateOrConnectWithoutWorker_registration_requestInput
+  connect?: Prisma.workerWhereUniqueInput
+}
+
+export type workerUpdateOneWithoutWorker_registration_requestNestedInput = {
+  create?: Prisma.XOR<Prisma.workerCreateWithoutWorker_registration_requestInput, Prisma.workerUncheckedCreateWithoutWorker_registration_requestInput>
+  connectOrCreate?: Prisma.workerCreateOrConnectWithoutWorker_registration_requestInput
+  upsert?: Prisma.workerUpsertWithoutWorker_registration_requestInput
+  disconnect?: Prisma.workerWhereInput | boolean
+  delete?: Prisma.workerWhereInput | boolean
+  connect?: Prisma.workerWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.workerUpdateToOneWithWhereWithoutWorker_registration_requestInput, Prisma.workerUpdateWithoutWorker_registration_requestInput>, Prisma.workerUncheckedUpdateWithoutWorker_registration_requestInput>
+}
+
 export type workerCreateWithoutAssignmentInput = {
   worker_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   service_owner: Prisma.service_ownerCreateNestedOneWithoutWorkerInput
   worker_attendance?: Prisma.worker_attendanceCreateNestedManyWithoutWorkerInput
   worker_document?: Prisma.worker_documentCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleCreateNestedManyWithoutWorkerInput
   worker_skill?: Prisma.worker_skillCreateNestedManyWithoutWorkerInput
 }
@@ -563,12 +585,13 @@ export type workerUncheckedCreateWithoutAssignmentInput = {
   owner_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   worker_attendance?: Prisma.worker_attendanceUncheckedCreateNestedManyWithoutWorkerInput
   worker_document?: Prisma.worker_documentUncheckedCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingUncheckedCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleUncheckedCreateNestedManyWithoutWorkerInput
   worker_skill?: Prisma.worker_skillUncheckedCreateNestedManyWithoutWorkerInput
 }
@@ -593,13 +616,14 @@ export type workerUpdateWithoutAssignmentInput = {
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   service_owner?: Prisma.service_ownerUpdateOneRequiredWithoutWorkerNestedInput
   worker_attendance?: Prisma.worker_attendanceUpdateManyWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUpdateManyWithoutWorkerNestedInput
   worker_live_tracking?: Prisma.worker_live_trackingUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUpdateOneWithoutWorkerNestedInput
   worker_schedule?: Prisma.worker_scheduleUpdateManyWithoutWorkerNestedInput
   worker_skill?: Prisma.worker_skillUpdateManyWithoutWorkerNestedInput
 }
@@ -609,12 +633,13 @@ export type workerUncheckedUpdateWithoutAssignmentInput = {
   owner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   worker_attendance?: Prisma.worker_attendanceUncheckedUpdateManyWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUncheckedUpdateManyWithoutWorkerNestedInput
   worker_live_tracking?: Prisma.worker_live_trackingUncheckedUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedUpdateOneWithoutWorkerNestedInput
   worker_schedule?: Prisma.worker_scheduleUncheckedUpdateManyWithoutWorkerNestedInput
   worker_skill?: Prisma.worker_skillUncheckedUpdateManyWithoutWorkerNestedInput
 }
@@ -623,13 +648,14 @@ export type workerCreateWithoutService_ownerInput = {
   worker_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentCreateNestedManyWithoutWorkerInput
   worker_attendance?: Prisma.worker_attendanceCreateNestedManyWithoutWorkerInput
   worker_document?: Prisma.worker_documentCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleCreateNestedManyWithoutWorkerInput
   worker_skill?: Prisma.worker_skillCreateNestedManyWithoutWorkerInput
 }
@@ -638,13 +664,14 @@ export type workerUncheckedCreateWithoutService_ownerInput = {
   worker_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentUncheckedCreateNestedManyWithoutWorkerInput
   worker_attendance?: Prisma.worker_attendanceUncheckedCreateNestedManyWithoutWorkerInput
   worker_document?: Prisma.worker_documentUncheckedCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingUncheckedCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleUncheckedCreateNestedManyWithoutWorkerInput
   worker_skill?: Prisma.worker_skillUncheckedCreateNestedManyWithoutWorkerInput
 }
@@ -683,23 +710,24 @@ export type workerScalarWhereInput = {
   owner_id?: Prisma.StringFilter<"worker"> | string
   name?: Prisma.StringFilter<"worker"> | string
   phone?: Prisma.StringFilter<"worker"> | string
+  worker_type?: Prisma.Enumworker_domain_enumFilter<"worker"> | $Enums.worker_domain_enum
   is_verified?: Prisma.BoolNullableFilter<"worker"> | boolean | null
   is_active?: Prisma.BoolNullableFilter<"worker"> | boolean | null
-  password_hash?: Prisma.StringNullableFilter<"worker"> | string | null
 }
 
 export type workerCreateWithoutWorker_scheduleInput = {
   worker_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentCreateNestedManyWithoutWorkerInput
   service_owner: Prisma.service_ownerCreateNestedOneWithoutWorkerInput
   worker_attendance?: Prisma.worker_attendanceCreateNestedManyWithoutWorkerInput
   worker_document?: Prisma.worker_documentCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestCreateNestedOneWithoutWorkerInput
   worker_skill?: Prisma.worker_skillCreateNestedManyWithoutWorkerInput
 }
 
@@ -708,13 +736,14 @@ export type workerUncheckedCreateWithoutWorker_scheduleInput = {
   owner_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentUncheckedCreateNestedManyWithoutWorkerInput
   worker_attendance?: Prisma.worker_attendanceUncheckedCreateNestedManyWithoutWorkerInput
   worker_document?: Prisma.worker_documentUncheckedCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingUncheckedCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedCreateNestedOneWithoutWorkerInput
   worker_skill?: Prisma.worker_skillUncheckedCreateNestedManyWithoutWorkerInput
 }
 
@@ -738,14 +767,15 @@ export type workerUpdateWithoutWorker_scheduleInput = {
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUpdateManyWithoutWorkerNestedInput
   service_owner?: Prisma.service_ownerUpdateOneRequiredWithoutWorkerNestedInput
   worker_attendance?: Prisma.worker_attendanceUpdateManyWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUpdateManyWithoutWorkerNestedInput
   worker_live_tracking?: Prisma.worker_live_trackingUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUpdateOneWithoutWorkerNestedInput
   worker_skill?: Prisma.worker_skillUpdateManyWithoutWorkerNestedInput
 }
 
@@ -754,13 +784,14 @@ export type workerUncheckedUpdateWithoutWorker_scheduleInput = {
   owner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUncheckedUpdateManyWithoutWorkerNestedInput
   worker_attendance?: Prisma.worker_attendanceUncheckedUpdateManyWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUncheckedUpdateManyWithoutWorkerNestedInput
   worker_live_tracking?: Prisma.worker_live_trackingUncheckedUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedUpdateOneWithoutWorkerNestedInput
   worker_skill?: Prisma.worker_skillUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
@@ -768,14 +799,15 @@ export type workerCreateWithoutWorker_skillInput = {
   worker_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentCreateNestedManyWithoutWorkerInput
   service_owner: Prisma.service_ownerCreateNestedOneWithoutWorkerInput
   worker_attendance?: Prisma.worker_attendanceCreateNestedManyWithoutWorkerInput
   worker_document?: Prisma.worker_documentCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleCreateNestedManyWithoutWorkerInput
 }
 
@@ -784,13 +816,14 @@ export type workerUncheckedCreateWithoutWorker_skillInput = {
   owner_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentUncheckedCreateNestedManyWithoutWorkerInput
   worker_attendance?: Prisma.worker_attendanceUncheckedCreateNestedManyWithoutWorkerInput
   worker_document?: Prisma.worker_documentUncheckedCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingUncheckedCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleUncheckedCreateNestedManyWithoutWorkerInput
 }
 
@@ -814,14 +847,15 @@ export type workerUpdateWithoutWorker_skillInput = {
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUpdateManyWithoutWorkerNestedInput
   service_owner?: Prisma.service_ownerUpdateOneRequiredWithoutWorkerNestedInput
   worker_attendance?: Prisma.worker_attendanceUpdateManyWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUpdateManyWithoutWorkerNestedInput
   worker_live_tracking?: Prisma.worker_live_trackingUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUpdateOneWithoutWorkerNestedInput
   worker_schedule?: Prisma.worker_scheduleUpdateManyWithoutWorkerNestedInput
 }
 
@@ -830,13 +864,14 @@ export type workerUncheckedUpdateWithoutWorker_skillInput = {
   owner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUncheckedUpdateManyWithoutWorkerNestedInput
   worker_attendance?: Prisma.worker_attendanceUncheckedUpdateManyWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUncheckedUpdateManyWithoutWorkerNestedInput
   worker_live_tracking?: Prisma.worker_live_trackingUncheckedUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedUpdateOneWithoutWorkerNestedInput
   worker_schedule?: Prisma.worker_scheduleUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
@@ -844,13 +879,14 @@ export type workerCreateWithoutWorker_attendanceInput = {
   worker_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentCreateNestedManyWithoutWorkerInput
   service_owner: Prisma.service_ownerCreateNestedOneWithoutWorkerInput
   worker_document?: Prisma.worker_documentCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleCreateNestedManyWithoutWorkerInput
   worker_skill?: Prisma.worker_skillCreateNestedManyWithoutWorkerInput
 }
@@ -860,12 +896,13 @@ export type workerUncheckedCreateWithoutWorker_attendanceInput = {
   owner_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentUncheckedCreateNestedManyWithoutWorkerInput
   worker_document?: Prisma.worker_documentUncheckedCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingUncheckedCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleUncheckedCreateNestedManyWithoutWorkerInput
   worker_skill?: Prisma.worker_skillUncheckedCreateNestedManyWithoutWorkerInput
 }
@@ -890,13 +927,14 @@ export type workerUpdateWithoutWorker_attendanceInput = {
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUpdateManyWithoutWorkerNestedInput
   service_owner?: Prisma.service_ownerUpdateOneRequiredWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUpdateManyWithoutWorkerNestedInput
   worker_live_tracking?: Prisma.worker_live_trackingUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUpdateOneWithoutWorkerNestedInput
   worker_schedule?: Prisma.worker_scheduleUpdateManyWithoutWorkerNestedInput
   worker_skill?: Prisma.worker_skillUpdateManyWithoutWorkerNestedInput
 }
@@ -906,12 +944,13 @@ export type workerUncheckedUpdateWithoutWorker_attendanceInput = {
   owner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUncheckedUpdateManyWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUncheckedUpdateManyWithoutWorkerNestedInput
   worker_live_tracking?: Prisma.worker_live_trackingUncheckedUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedUpdateOneWithoutWorkerNestedInput
   worker_schedule?: Prisma.worker_scheduleUncheckedUpdateManyWithoutWorkerNestedInput
   worker_skill?: Prisma.worker_skillUncheckedUpdateManyWithoutWorkerNestedInput
 }
@@ -920,13 +959,14 @@ export type workerCreateWithoutWorker_documentInput = {
   worker_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentCreateNestedManyWithoutWorkerInput
   service_owner: Prisma.service_ownerCreateNestedOneWithoutWorkerInput
   worker_attendance?: Prisma.worker_attendanceCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleCreateNestedManyWithoutWorkerInput
   worker_skill?: Prisma.worker_skillCreateNestedManyWithoutWorkerInput
 }
@@ -936,12 +976,13 @@ export type workerUncheckedCreateWithoutWorker_documentInput = {
   owner_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentUncheckedCreateNestedManyWithoutWorkerInput
   worker_attendance?: Prisma.worker_attendanceUncheckedCreateNestedManyWithoutWorkerInput
   worker_live_tracking?: Prisma.worker_live_trackingUncheckedCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleUncheckedCreateNestedManyWithoutWorkerInput
   worker_skill?: Prisma.worker_skillUncheckedCreateNestedManyWithoutWorkerInput
 }
@@ -966,13 +1007,14 @@ export type workerUpdateWithoutWorker_documentInput = {
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUpdateManyWithoutWorkerNestedInput
   service_owner?: Prisma.service_ownerUpdateOneRequiredWithoutWorkerNestedInput
   worker_attendance?: Prisma.worker_attendanceUpdateManyWithoutWorkerNestedInput
   worker_live_tracking?: Prisma.worker_live_trackingUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUpdateOneWithoutWorkerNestedInput
   worker_schedule?: Prisma.worker_scheduleUpdateManyWithoutWorkerNestedInput
   worker_skill?: Prisma.worker_skillUpdateManyWithoutWorkerNestedInput
 }
@@ -982,12 +1024,13 @@ export type workerUncheckedUpdateWithoutWorker_documentInput = {
   owner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUncheckedUpdateManyWithoutWorkerNestedInput
   worker_attendance?: Prisma.worker_attendanceUncheckedUpdateManyWithoutWorkerNestedInput
   worker_live_tracking?: Prisma.worker_live_trackingUncheckedUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedUpdateOneWithoutWorkerNestedInput
   worker_schedule?: Prisma.worker_scheduleUncheckedUpdateManyWithoutWorkerNestedInput
   worker_skill?: Prisma.worker_skillUncheckedUpdateManyWithoutWorkerNestedInput
 }
@@ -996,13 +1039,14 @@ export type workerCreateWithoutWorker_live_trackingInput = {
   worker_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentCreateNestedManyWithoutWorkerInput
   service_owner: Prisma.service_ownerCreateNestedOneWithoutWorkerInput
   worker_attendance?: Prisma.worker_attendanceCreateNestedManyWithoutWorkerInput
   worker_document?: Prisma.worker_documentCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleCreateNestedManyWithoutWorkerInput
   worker_skill?: Prisma.worker_skillCreateNestedManyWithoutWorkerInput
 }
@@ -1012,12 +1056,13 @@ export type workerUncheckedCreateWithoutWorker_live_trackingInput = {
   owner_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
   assignment?: Prisma.assignmentUncheckedCreateNestedManyWithoutWorkerInput
   worker_attendance?: Prisma.worker_attendanceUncheckedCreateNestedManyWithoutWorkerInput
   worker_document?: Prisma.worker_documentUncheckedCreateNestedManyWithoutWorkerInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedCreateNestedOneWithoutWorkerInput
   worker_schedule?: Prisma.worker_scheduleUncheckedCreateNestedManyWithoutWorkerInput
   worker_skill?: Prisma.worker_skillUncheckedCreateNestedManyWithoutWorkerInput
 }
@@ -1042,13 +1087,14 @@ export type workerUpdateWithoutWorker_live_trackingInput = {
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUpdateManyWithoutWorkerNestedInput
   service_owner?: Prisma.service_ownerUpdateOneRequiredWithoutWorkerNestedInput
   worker_attendance?: Prisma.worker_attendanceUpdateManyWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUpdateOneWithoutWorkerNestedInput
   worker_schedule?: Prisma.worker_scheduleUpdateManyWithoutWorkerNestedInput
   worker_skill?: Prisma.worker_skillUpdateManyWithoutWorkerNestedInput
 }
@@ -1058,33 +1104,74 @@ export type workerUncheckedUpdateWithoutWorker_live_trackingInput = {
   owner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUncheckedUpdateManyWithoutWorkerNestedInput
   worker_attendance?: Prisma.worker_attendanceUncheckedUpdateManyWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUncheckedUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedUpdateOneWithoutWorkerNestedInput
   worker_schedule?: Prisma.worker_scheduleUncheckedUpdateManyWithoutWorkerNestedInput
   worker_skill?: Prisma.worker_skillUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
-export type workerCreateManyService_ownerInput = {
+export type workerCreateWithoutWorker_registration_requestInput = {
   worker_id: string
   name: string
   phone: string
+  worker_type: $Enums.worker_domain_enum
   is_verified?: boolean | null
   is_active?: boolean | null
-  password_hash?: string | null
+  assignment?: Prisma.assignmentCreateNestedManyWithoutWorkerInput
+  service_owner: Prisma.service_ownerCreateNestedOneWithoutWorkerInput
+  worker_attendance?: Prisma.worker_attendanceCreateNestedManyWithoutWorkerInput
+  worker_document?: Prisma.worker_documentCreateNestedManyWithoutWorkerInput
+  worker_live_tracking?: Prisma.worker_live_trackingCreateNestedManyWithoutWorkerInput
+  worker_schedule?: Prisma.worker_scheduleCreateNestedManyWithoutWorkerInput
+  worker_skill?: Prisma.worker_skillCreateNestedManyWithoutWorkerInput
 }
 
-export type workerUpdateWithoutService_ownerInput = {
+export type workerUncheckedCreateWithoutWorker_registration_requestInput = {
+  worker_id: string
+  owner_id: string
+  name: string
+  phone: string
+  worker_type: $Enums.worker_domain_enum
+  is_verified?: boolean | null
+  is_active?: boolean | null
+  assignment?: Prisma.assignmentUncheckedCreateNestedManyWithoutWorkerInput
+  worker_attendance?: Prisma.worker_attendanceUncheckedCreateNestedManyWithoutWorkerInput
+  worker_document?: Prisma.worker_documentUncheckedCreateNestedManyWithoutWorkerInput
+  worker_live_tracking?: Prisma.worker_live_trackingUncheckedCreateNestedManyWithoutWorkerInput
+  worker_schedule?: Prisma.worker_scheduleUncheckedCreateNestedManyWithoutWorkerInput
+  worker_skill?: Prisma.worker_skillUncheckedCreateNestedManyWithoutWorkerInput
+}
+
+export type workerCreateOrConnectWithoutWorker_registration_requestInput = {
+  where: Prisma.workerWhereUniqueInput
+  create: Prisma.XOR<Prisma.workerCreateWithoutWorker_registration_requestInput, Prisma.workerUncheckedCreateWithoutWorker_registration_requestInput>
+}
+
+export type workerUpsertWithoutWorker_registration_requestInput = {
+  update: Prisma.XOR<Prisma.workerUpdateWithoutWorker_registration_requestInput, Prisma.workerUncheckedUpdateWithoutWorker_registration_requestInput>
+  create: Prisma.XOR<Prisma.workerCreateWithoutWorker_registration_requestInput, Prisma.workerUncheckedCreateWithoutWorker_registration_requestInput>
+  where?: Prisma.workerWhereInput
+}
+
+export type workerUpdateToOneWithWhereWithoutWorker_registration_requestInput = {
+  where?: Prisma.workerWhereInput
+  data: Prisma.XOR<Prisma.workerUpdateWithoutWorker_registration_requestInput, Prisma.workerUncheckedUpdateWithoutWorker_registration_requestInput>
+}
+
+export type workerUpdateWithoutWorker_registration_requestInput = {
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUpdateManyWithoutWorkerNestedInput
+  service_owner?: Prisma.service_ownerUpdateOneRequiredWithoutWorkerNestedInput
   worker_attendance?: Prisma.worker_attendanceUpdateManyWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUpdateManyWithoutWorkerNestedInput
   worker_live_tracking?: Prisma.worker_live_trackingUpdateManyWithoutWorkerNestedInput
@@ -1092,13 +1179,14 @@ export type workerUpdateWithoutService_ownerInput = {
   worker_skill?: Prisma.worker_skillUpdateManyWithoutWorkerNestedInput
 }
 
-export type workerUncheckedUpdateWithoutService_ownerInput = {
+export type workerUncheckedUpdateWithoutWorker_registration_requestInput = {
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
+  owner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   assignment?: Prisma.assignmentUncheckedUpdateManyWithoutWorkerNestedInput
   worker_attendance?: Prisma.worker_attendanceUncheckedUpdateManyWithoutWorkerNestedInput
   worker_document?: Prisma.worker_documentUncheckedUpdateManyWithoutWorkerNestedInput
@@ -1107,13 +1195,54 @@ export type workerUncheckedUpdateWithoutService_ownerInput = {
   worker_skill?: Prisma.worker_skillUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
+export type workerCreateManyService_ownerInput = {
+  worker_id: string
+  name: string
+  phone: string
+  worker_type: $Enums.worker_domain_enum
+  is_verified?: boolean | null
+  is_active?: boolean | null
+}
+
+export type workerUpdateWithoutService_ownerInput = {
+  worker_id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  assignment?: Prisma.assignmentUpdateManyWithoutWorkerNestedInput
+  worker_attendance?: Prisma.worker_attendanceUpdateManyWithoutWorkerNestedInput
+  worker_document?: Prisma.worker_documentUpdateManyWithoutWorkerNestedInput
+  worker_live_tracking?: Prisma.worker_live_trackingUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUpdateOneWithoutWorkerNestedInput
+  worker_schedule?: Prisma.worker_scheduleUpdateManyWithoutWorkerNestedInput
+  worker_skill?: Prisma.worker_skillUpdateManyWithoutWorkerNestedInput
+}
+
+export type workerUncheckedUpdateWithoutService_ownerInput = {
+  worker_id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  assignment?: Prisma.assignmentUncheckedUpdateManyWithoutWorkerNestedInput
+  worker_attendance?: Prisma.worker_attendanceUncheckedUpdateManyWithoutWorkerNestedInput
+  worker_document?: Prisma.worker_documentUncheckedUpdateManyWithoutWorkerNestedInput
+  worker_live_tracking?: Prisma.worker_live_trackingUncheckedUpdateManyWithoutWorkerNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedUpdateOneWithoutWorkerNestedInput
+  worker_schedule?: Prisma.worker_scheduleUncheckedUpdateManyWithoutWorkerNestedInput
+  worker_skill?: Prisma.worker_skillUncheckedUpdateManyWithoutWorkerNestedInput
+}
+
 export type workerUncheckedUpdateManyWithoutService_ownerInput = {
   worker_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   is_active?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -1197,14 +1326,15 @@ export type workerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   owner_id?: boolean
   name?: boolean
   phone?: boolean
+  worker_type?: boolean
   is_verified?: boolean
   is_active?: boolean
-  password_hash?: boolean
   assignment?: boolean | Prisma.worker$assignmentArgs<ExtArgs>
   service_owner?: boolean | Prisma.service_ownerDefaultArgs<ExtArgs>
   worker_attendance?: boolean | Prisma.worker$worker_attendanceArgs<ExtArgs>
   worker_document?: boolean | Prisma.worker$worker_documentArgs<ExtArgs>
   worker_live_tracking?: boolean | Prisma.worker$worker_live_trackingArgs<ExtArgs>
+  worker_registration_request?: boolean | Prisma.worker$worker_registration_requestArgs<ExtArgs>
   worker_schedule?: boolean | Prisma.worker$worker_scheduleArgs<ExtArgs>
   worker_skill?: boolean | Prisma.worker$worker_skillArgs<ExtArgs>
   _count?: boolean | Prisma.WorkerCountOutputTypeDefaultArgs<ExtArgs>
@@ -1215,9 +1345,9 @@ export type workerSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   owner_id?: boolean
   name?: boolean
   phone?: boolean
+  worker_type?: boolean
   is_verified?: boolean
   is_active?: boolean
-  password_hash?: boolean
   service_owner?: boolean | Prisma.service_ownerDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["worker"]>
 
@@ -1226,9 +1356,9 @@ export type workerSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   owner_id?: boolean
   name?: boolean
   phone?: boolean
+  worker_type?: boolean
   is_verified?: boolean
   is_active?: boolean
-  password_hash?: boolean
   service_owner?: boolean | Prisma.service_ownerDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["worker"]>
 
@@ -1237,18 +1367,19 @@ export type workerSelectScalar = {
   owner_id?: boolean
   name?: boolean
   phone?: boolean
+  worker_type?: boolean
   is_verified?: boolean
   is_active?: boolean
-  password_hash?: boolean
 }
 
-export type workerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"worker_id" | "owner_id" | "name" | "phone" | "is_verified" | "is_active" | "password_hash", ExtArgs["result"]["worker"]>
+export type workerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"worker_id" | "owner_id" | "name" | "phone" | "worker_type" | "is_verified" | "is_active", ExtArgs["result"]["worker"]>
 export type workerInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   assignment?: boolean | Prisma.worker$assignmentArgs<ExtArgs>
   service_owner?: boolean | Prisma.service_ownerDefaultArgs<ExtArgs>
   worker_attendance?: boolean | Prisma.worker$worker_attendanceArgs<ExtArgs>
   worker_document?: boolean | Prisma.worker$worker_documentArgs<ExtArgs>
   worker_live_tracking?: boolean | Prisma.worker$worker_live_trackingArgs<ExtArgs>
+  worker_registration_request?: boolean | Prisma.worker$worker_registration_requestArgs<ExtArgs>
   worker_schedule?: boolean | Prisma.worker$worker_scheduleArgs<ExtArgs>
   worker_skill?: boolean | Prisma.worker$worker_skillArgs<ExtArgs>
   _count?: boolean | Prisma.WorkerCountOutputTypeDefaultArgs<ExtArgs>
@@ -1268,6 +1399,7 @@ export type $workerPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     worker_attendance: Prisma.$worker_attendancePayload<ExtArgs>[]
     worker_document: Prisma.$worker_documentPayload<ExtArgs>[]
     worker_live_tracking: Prisma.$worker_live_trackingPayload<ExtArgs>[]
+    worker_registration_request: Prisma.$worker_registration_requestPayload<ExtArgs> | null
     worker_schedule: Prisma.$worker_schedulePayload<ExtArgs>[]
     worker_skill: Prisma.$worker_skillPayload<ExtArgs>[]
   }
@@ -1276,9 +1408,9 @@ export type $workerPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     owner_id: string
     name: string
     phone: string
+    worker_type: $Enums.worker_domain_enum
     is_verified: boolean | null
     is_active: boolean | null
-    password_hash: string | null
   }, ExtArgs["result"]["worker"]>
   composites: {}
 }
@@ -1678,6 +1810,7 @@ export interface Prisma__workerClient<T, Null = never, ExtArgs extends runtime.T
   worker_attendance<T extends Prisma.worker$worker_attendanceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.worker$worker_attendanceArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$worker_attendancePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   worker_document<T extends Prisma.worker$worker_documentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.worker$worker_documentArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$worker_documentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   worker_live_tracking<T extends Prisma.worker$worker_live_trackingArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.worker$worker_live_trackingArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$worker_live_trackingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  worker_registration_request<T extends Prisma.worker$worker_registration_requestArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.worker$worker_registration_requestArgs<ExtArgs>>): Prisma.Prisma__worker_registration_requestClient<runtime.Types.Result.GetResult<Prisma.$worker_registration_requestPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   worker_schedule<T extends Prisma.worker$worker_scheduleArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.worker$worker_scheduleArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$worker_schedulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   worker_skill<T extends Prisma.worker$worker_skillArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.worker$worker_skillArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$worker_skillPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -1713,9 +1846,9 @@ export interface workerFieldRefs {
   readonly owner_id: Prisma.FieldRef<"worker", 'String'>
   readonly name: Prisma.FieldRef<"worker", 'String'>
   readonly phone: Prisma.FieldRef<"worker", 'String'>
+  readonly worker_type: Prisma.FieldRef<"worker", 'worker_domain_enum'>
   readonly is_verified: Prisma.FieldRef<"worker", 'Boolean'>
   readonly is_active: Prisma.FieldRef<"worker", 'Boolean'>
-  readonly password_hash: Prisma.FieldRef<"worker", 'String'>
 }
     
 
@@ -2210,6 +2343,25 @@ export type worker$worker_live_trackingArgs<ExtArgs extends runtime.Types.Extens
   take?: number
   skip?: number
   distinct?: Prisma.Worker_live_trackingScalarFieldEnum | Prisma.Worker_live_trackingScalarFieldEnum[]
+}
+
+/**
+ * worker.worker_registration_request
+ */
+export type worker$worker_registration_requestArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the worker_registration_request
+   */
+  select?: Prisma.worker_registration_requestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the worker_registration_request
+   */
+  omit?: Prisma.worker_registration_requestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.worker_registration_requestInclude<ExtArgs> | null
+  where?: Prisma.worker_registration_requestWhereInput
 }
 
 /**

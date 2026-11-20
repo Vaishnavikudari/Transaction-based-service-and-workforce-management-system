@@ -9,7 +9,87 @@
 * 🟢 You can import this file directly.
 */
 
+export const attendance_status_enum = {
+  Present: 'Present',
+  Absent: 'Absent',
+  On_Leave: 'On_Leave',
+  Inactive: 'Inactive'
+} as const
+
+export type attendance_status_enum = (typeof attendance_status_enum)[keyof typeof attendance_status_enum]
 
 
-// This file is empty because there are no enums in the schema.
-export {}
+export const booking_status_enum = {
+  Pending: 'Pending',
+  Assigned: 'Assigned',
+  In_Progress: 'In_Progress',
+  Completed: 'Completed',
+  Cancelled: 'Cancelled'
+} as const
+
+export type booking_status_enum = (typeof booking_status_enum)[keyof typeof booking_status_enum]
+
+
+export const doc_status_enum = {
+  Pending: 'Pending',
+  Verified: 'Verified',
+  Rejected: 'Rejected'
+} as const
+
+export type doc_status_enum = (typeof doc_status_enum)[keyof typeof doc_status_enum]
+
+
+export const doc_type_enum = {
+  Aadhaar_KYC: 'Aadhaar_KYC',
+  Trade_License: 'Trade_License',
+  Police_Clearance: 'Police_Clearance'
+} as const
+
+export type doc_type_enum = (typeof doc_type_enum)[keyof typeof doc_type_enum]
+
+
+export const payment_status_enum = {
+  Pending: 'Pending',
+  Held_in_Escrow: 'Held_in_Escrow',
+  Completed: 'Completed',
+  Refunded: 'Refunded'
+} as const
+
+export type payment_status_enum = (typeof payment_status_enum)[keyof typeof payment_status_enum]
+
+
+export const request_status_enum = {
+  Pending: 'Pending',
+  Approved: 'Approved',
+  Rejected: 'Rejected'
+} as const
+
+export type request_status_enum = (typeof request_status_enum)[keyof typeof request_status_enum]
+
+
+export const tracking_status_enum = {
+  En_Route: 'En_Route',
+  On_Site: 'On_Site',
+  Completed: 'Completed',
+  Standby: 'Standby'
+} as const
+
+export type tracking_status_enum = (typeof tracking_status_enum)[keyof typeof tracking_status_enum]
+
+
+export const work_status_enum = {
+  Scheduled: 'Scheduled',
+  In_Progress: 'In_Progress',
+  Completed: 'Completed'
+} as const
+
+export type work_status_enum = (typeof work_status_enum)[keyof typeof work_status_enum]
+
+
+export const worker_domain_enum = {
+  Electrician: 'Electrician',
+  Technician: 'Technician',
+  Plumber: 'Plumber'
+} as const
+
+export type worker_domain_enum = (typeof worker_domain_enum)[keyof typeof worker_domain_enum]

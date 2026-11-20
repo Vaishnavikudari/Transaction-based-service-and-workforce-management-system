@@ -62,7 +62,6 @@ export const ModelName = {
   worker: 'worker',
   worker_schedule: 'worker_schedule',
   worker_skill: 'worker_skill',
-  playing_with_neon: 'playing_with_neon',
   worker_attendance: 'worker_attendance',
   worker_document: 'worker_document',
   worker_live_tracking: 'worker_live_tracking',
@@ -100,9 +99,7 @@ export const AssignmentScalarFieldEnum = {
   booking_id: 'booking_id',
   worker_id: 'worker_id',
   assigned_at: 'assigned_at',
-  work_status: 'work_status',
-  current_lat: 'current_lat',
-  current_lng: 'current_lng'
+  work_status: 'work_status'
 } as const
 
 export type AssignmentScalarFieldEnum = (typeof AssignmentScalarFieldEnum)[keyof typeof AssignmentScalarFieldEnum]
@@ -161,6 +158,7 @@ export type ReviewScalarFieldEnum = (typeof ReviewScalarFieldEnum)[keyof typeof 
 export const ServiceScalarFieldEnum = {
   service_id: 'service_id',
   owner_id: 'owner_id',
+  service_category: 'service_category',
   service_name: 'service_name',
   description: 'description',
   price: 'price',
@@ -177,8 +175,7 @@ export const Service_ownerScalarFieldEnum = {
   email: 'email',
   phone: 'phone',
   operating_area: 'operating_area',
-  is_verified: 'is_verified',
-  password_hash: 'password_hash'
+  is_verified: 'is_verified'
 } as const
 
 export type Service_ownerScalarFieldEnum = (typeof Service_ownerScalarFieldEnum)[keyof typeof Service_ownerScalarFieldEnum]
@@ -189,9 +186,9 @@ export const WorkerScalarFieldEnum = {
   owner_id: 'owner_id',
   name: 'name',
   phone: 'phone',
+  worker_type: 'worker_type',
   is_verified: 'is_verified',
-  is_active: 'is_active',
-  password_hash: 'password_hash'
+  is_active: 'is_active'
 } as const
 
 export type WorkerScalarFieldEnum = (typeof WorkerScalarFieldEnum)[keyof typeof WorkerScalarFieldEnum]
@@ -200,8 +197,10 @@ export type WorkerScalarFieldEnum = (typeof WorkerScalarFieldEnum)[keyof typeof 
 export const Worker_scheduleScalarFieldEnum = {
   schedule_id: 'schedule_id',
   worker_id: 'worker_id',
+  working_days: 'working_days',
   slot_start: 'slot_start',
   slot_end: 'slot_end',
+  break_duration_minutes: 'break_duration_minutes',
   availability: 'availability'
 } as const
 
@@ -216,23 +215,15 @@ export const Worker_skillScalarFieldEnum = {
 export type Worker_skillScalarFieldEnum = (typeof Worker_skillScalarFieldEnum)[keyof typeof Worker_skillScalarFieldEnum]
 
 
-export const Playing_with_neonScalarFieldEnum = {
-  id: 'id',
-  name: 'name',
-  value: 'value'
-} as const
-
-export type Playing_with_neonScalarFieldEnum = (typeof Playing_with_neonScalarFieldEnum)[keyof typeof Playing_with_neonScalarFieldEnum]
-
-
 export const Worker_attendanceScalarFieldEnum = {
   attendance_id: 'attendance_id',
   worker_id: 'worker_id',
   attendance_date: 'attendance_date',
+  check_in_time: 'check_in_time',
+  check_out_time: 'check_out_time',
   status: 'status',
   check_in: 'check_in',
-  check_out: 'check_out',
-  created_at: 'created_at'
+  check_out: 'check_out'
 } as const
 
 export type Worker_attendanceScalarFieldEnum = (typeof Worker_attendanceScalarFieldEnum)[keyof typeof Worker_attendanceScalarFieldEnum]
@@ -240,14 +231,18 @@ export type Worker_attendanceScalarFieldEnum = (typeof Worker_attendanceScalarFi
 
 export const Worker_documentScalarFieldEnum = {
   document_id: 'document_id',
+  request_id: 'request_id',
   worker_id: 'worker_id',
+  document_type: 'document_type',
+  document_number: 'document_number',
+  file_url: 'file_url',
+  verification_status: 'verification_status',
+  uploaded_at: 'uploaded_at',
   doc_type: 'doc_type',
   file_name: 'file_name',
-  file_url: 'file_url',
   status: 'status',
-  admin_remarks: 'admin_remarks',
   submitted_at: 'submitted_at',
-  updated_at: 'updated_at'
+  admin_remarks: 'admin_remarks'
 } as const
 
 export type Worker_documentScalarFieldEnum = (typeof Worker_documentScalarFieldEnum)[keyof typeof Worker_documentScalarFieldEnum]
@@ -255,8 +250,13 @@ export type Worker_documentScalarFieldEnum = (typeof Worker_documentScalarFieldE
 
 export const Worker_live_trackingScalarFieldEnum = {
   tracking_id: 'tracking_id',
-  booking_id: 'booking_id',
+  assignment_id: 'assignment_id',
   worker_id: 'worker_id',
+  current_lat: 'current_lat',
+  current_lng: 'current_lng',
+  tracking_status: 'tracking_status',
+  last_updated: 'last_updated',
+  booking_id: 'booking_id',
   latitude: 'latitude',
   longitude: 'longitude',
   is_active: 'is_active',
@@ -269,6 +269,15 @@ export type Worker_live_trackingScalarFieldEnum = (typeof Worker_live_trackingSc
 export const Worker_registration_requestScalarFieldEnum = {
   request_id: 'request_id',
   owner_id: 'owner_id',
+  admin_id: 'admin_id',
+  worker_id: 'worker_id',
+  applicant_name: 'applicant_name',
+  applicant_phone: 'applicant_phone',
+  proposed_worker_type: 'proposed_worker_type',
+  status: 'status',
+  remarks: 'remarks',
+  submitted_at: 'submitted_at',
+  reviewed_at: 'reviewed_at',
   worker_name: 'worker_name',
   phone: 'phone',
   address: 'address',
@@ -276,10 +285,7 @@ export const Worker_registration_requestScalarFieldEnum = {
   start_time: 'start_time',
   end_time: 'end_time',
   working_hours: 'working_hours',
-  notes: 'notes',
-  status: 'status',
-  submitted_at: 'submitted_at',
-  reviewed_at: 'reviewed_at'
+  notes: 'notes'
 } as const
 
 export type Worker_registration_requestScalarFieldEnum = (typeof Worker_registration_requestScalarFieldEnum)[keyof typeof Worker_registration_requestScalarFieldEnum]

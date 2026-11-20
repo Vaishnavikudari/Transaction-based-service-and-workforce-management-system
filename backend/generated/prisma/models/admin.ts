@@ -175,6 +175,7 @@ export type adminWhereInput = {
   email?: Prisma.StringFilter<"admin"> | string
   password_hash?: Prisma.StringFilter<"admin"> | string
   service_owner?: Prisma.Service_ownerListRelationFilter
+  worker_registration_request?: Prisma.Worker_registration_requestListRelationFilter
 }
 
 export type adminOrderByWithRelationInput = {
@@ -183,6 +184,7 @@ export type adminOrderByWithRelationInput = {
   email?: Prisma.SortOrder
   password_hash?: Prisma.SortOrder
   service_owner?: Prisma.service_ownerOrderByRelationAggregateInput
+  worker_registration_request?: Prisma.worker_registration_requestOrderByRelationAggregateInput
 }
 
 export type adminWhereUniqueInput = Prisma.AtLeast<{
@@ -194,6 +196,7 @@ export type adminWhereUniqueInput = Prisma.AtLeast<{
   name?: Prisma.StringFilter<"admin"> | string
   password_hash?: Prisma.StringFilter<"admin"> | string
   service_owner?: Prisma.Service_ownerListRelationFilter
+  worker_registration_request?: Prisma.Worker_registration_requestListRelationFilter
 }, "admin_id" | "email">
 
 export type adminOrderByWithAggregationInput = {
@@ -222,6 +225,7 @@ export type adminCreateInput = {
   email: string
   password_hash: string
   service_owner?: Prisma.service_ownerCreateNestedManyWithoutAdminInput
+  worker_registration_request?: Prisma.worker_registration_requestCreateNestedManyWithoutAdminInput
 }
 
 export type adminUncheckedCreateInput = {
@@ -230,6 +234,7 @@ export type adminUncheckedCreateInput = {
   email: string
   password_hash: string
   service_owner?: Prisma.service_ownerUncheckedCreateNestedManyWithoutAdminInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedCreateNestedManyWithoutAdminInput
 }
 
 export type adminUpdateInput = {
@@ -238,6 +243,7 @@ export type adminUpdateInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password_hash?: Prisma.StringFieldUpdateOperationsInput | string
   service_owner?: Prisma.service_ownerUpdateManyWithoutAdminNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUpdateManyWithoutAdminNestedInput
 }
 
 export type adminUncheckedUpdateInput = {
@@ -246,6 +252,7 @@ export type adminUncheckedUpdateInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password_hash?: Prisma.StringFieldUpdateOperationsInput | string
   service_owner?: Prisma.service_ownerUncheckedUpdateManyWithoutAdminNestedInput
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedUpdateManyWithoutAdminNestedInput
 }
 
 export type adminCreateManyInput = {
@@ -313,11 +320,26 @@ export type adminUpdateOneRequiredWithoutService_ownerNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.adminUpdateToOneWithWhereWithoutService_ownerInput, Prisma.adminUpdateWithoutService_ownerInput>, Prisma.adminUncheckedUpdateWithoutService_ownerInput>
 }
 
+export type adminCreateNestedOneWithoutWorker_registration_requestInput = {
+  create?: Prisma.XOR<Prisma.adminCreateWithoutWorker_registration_requestInput, Prisma.adminUncheckedCreateWithoutWorker_registration_requestInput>
+  connectOrCreate?: Prisma.adminCreateOrConnectWithoutWorker_registration_requestInput
+  connect?: Prisma.adminWhereUniqueInput
+}
+
+export type adminUpdateOneRequiredWithoutWorker_registration_requestNestedInput = {
+  create?: Prisma.XOR<Prisma.adminCreateWithoutWorker_registration_requestInput, Prisma.adminUncheckedCreateWithoutWorker_registration_requestInput>
+  connectOrCreate?: Prisma.adminCreateOrConnectWithoutWorker_registration_requestInput
+  upsert?: Prisma.adminUpsertWithoutWorker_registration_requestInput
+  connect?: Prisma.adminWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.adminUpdateToOneWithWhereWithoutWorker_registration_requestInput, Prisma.adminUpdateWithoutWorker_registration_requestInput>, Prisma.adminUncheckedUpdateWithoutWorker_registration_requestInput>
+}
+
 export type adminCreateWithoutService_ownerInput = {
   admin_id: string
   name: string
   email: string
   password_hash: string
+  worker_registration_request?: Prisma.worker_registration_requestCreateNestedManyWithoutAdminInput
 }
 
 export type adminUncheckedCreateWithoutService_ownerInput = {
@@ -325,6 +347,7 @@ export type adminUncheckedCreateWithoutService_ownerInput = {
   name: string
   email: string
   password_hash: string
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedCreateNestedManyWithoutAdminInput
 }
 
 export type adminCreateOrConnectWithoutService_ownerInput = {
@@ -348,6 +371,7 @@ export type adminUpdateWithoutService_ownerInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password_hash?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_registration_request?: Prisma.worker_registration_requestUpdateManyWithoutAdminNestedInput
 }
 
 export type adminUncheckedUpdateWithoutService_ownerInput = {
@@ -355,6 +379,55 @@ export type adminUncheckedUpdateWithoutService_ownerInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   password_hash?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_registration_request?: Prisma.worker_registration_requestUncheckedUpdateManyWithoutAdminNestedInput
+}
+
+export type adminCreateWithoutWorker_registration_requestInput = {
+  admin_id: string
+  name: string
+  email: string
+  password_hash: string
+  service_owner?: Prisma.service_ownerCreateNestedManyWithoutAdminInput
+}
+
+export type adminUncheckedCreateWithoutWorker_registration_requestInput = {
+  admin_id: string
+  name: string
+  email: string
+  password_hash: string
+  service_owner?: Prisma.service_ownerUncheckedCreateNestedManyWithoutAdminInput
+}
+
+export type adminCreateOrConnectWithoutWorker_registration_requestInput = {
+  where: Prisma.adminWhereUniqueInput
+  create: Prisma.XOR<Prisma.adminCreateWithoutWorker_registration_requestInput, Prisma.adminUncheckedCreateWithoutWorker_registration_requestInput>
+}
+
+export type adminUpsertWithoutWorker_registration_requestInput = {
+  update: Prisma.XOR<Prisma.adminUpdateWithoutWorker_registration_requestInput, Prisma.adminUncheckedUpdateWithoutWorker_registration_requestInput>
+  create: Prisma.XOR<Prisma.adminCreateWithoutWorker_registration_requestInput, Prisma.adminUncheckedCreateWithoutWorker_registration_requestInput>
+  where?: Prisma.adminWhereInput
+}
+
+export type adminUpdateToOneWithWhereWithoutWorker_registration_requestInput = {
+  where?: Prisma.adminWhereInput
+  data: Prisma.XOR<Prisma.adminUpdateWithoutWorker_registration_requestInput, Prisma.adminUncheckedUpdateWithoutWorker_registration_requestInput>
+}
+
+export type adminUpdateWithoutWorker_registration_requestInput = {
+  admin_id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password_hash?: Prisma.StringFieldUpdateOperationsInput | string
+  service_owner?: Prisma.service_ownerUpdateManyWithoutAdminNestedInput
+}
+
+export type adminUncheckedUpdateWithoutWorker_registration_requestInput = {
+  admin_id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password_hash?: Prisma.StringFieldUpdateOperationsInput | string
+  service_owner?: Prisma.service_ownerUncheckedUpdateManyWithoutAdminNestedInput
 }
 
 
@@ -364,10 +437,12 @@ export type adminUncheckedUpdateWithoutService_ownerInput = {
 
 export type AdminCountOutputType = {
   service_owner: number
+  worker_registration_request: number
 }
 
 export type AdminCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   service_owner?: boolean | AdminCountOutputTypeCountService_ownerArgs
+  worker_registration_request?: boolean | AdminCountOutputTypeCountWorker_registration_requestArgs
 }
 
 /**
@@ -387,6 +462,13 @@ export type AdminCountOutputTypeCountService_ownerArgs<ExtArgs extends runtime.T
   where?: Prisma.service_ownerWhereInput
 }
 
+/**
+ * AdminCountOutputType without action
+ */
+export type AdminCountOutputTypeCountWorker_registration_requestArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.worker_registration_requestWhereInput
+}
+
 
 export type adminSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   admin_id?: boolean
@@ -394,6 +476,7 @@ export type adminSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   email?: boolean
   password_hash?: boolean
   service_owner?: boolean | Prisma.admin$service_ownerArgs<ExtArgs>
+  worker_registration_request?: boolean | Prisma.admin$worker_registration_requestArgs<ExtArgs>
   _count?: boolean | Prisma.AdminCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["admin"]>
 
@@ -421,6 +504,7 @@ export type adminSelectScalar = {
 export type adminOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"admin_id" | "name" | "email" | "password_hash", ExtArgs["result"]["admin"]>
 export type adminInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   service_owner?: boolean | Prisma.admin$service_ownerArgs<ExtArgs>
+  worker_registration_request?: boolean | Prisma.admin$worker_registration_requestArgs<ExtArgs>
   _count?: boolean | Prisma.AdminCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type adminIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -430,6 +514,7 @@ export type $adminPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   name: "admin"
   objects: {
     service_owner: Prisma.$service_ownerPayload<ExtArgs>[]
+    worker_registration_request: Prisma.$worker_registration_requestPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     admin_id: string
@@ -831,6 +916,7 @@ readonly fields: adminFieldRefs;
 export interface Prisma__adminClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   service_owner<T extends Prisma.admin$service_ownerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.admin$service_ownerArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$service_ownerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  worker_registration_request<T extends Prisma.admin$worker_registration_requestArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.admin$worker_registration_requestArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$worker_registration_requestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1278,6 +1364,30 @@ export type admin$service_ownerArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   distinct?: Prisma.Service_ownerScalarFieldEnum | Prisma.Service_ownerScalarFieldEnum[]
+}
+
+/**
+ * admin.worker_registration_request
+ */
+export type admin$worker_registration_requestArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the worker_registration_request
+   */
+  select?: Prisma.worker_registration_requestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the worker_registration_request
+   */
+  omit?: Prisma.worker_registration_requestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.worker_registration_requestInclude<ExtArgs> | null
+  where?: Prisma.worker_registration_requestWhereInput
+  orderBy?: Prisma.worker_registration_requestOrderByWithRelationInput | Prisma.worker_registration_requestOrderByWithRelationInput[]
+  cursor?: Prisma.worker_registration_requestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.Worker_registration_requestScalarFieldEnum | Prisma.Worker_registration_requestScalarFieldEnum[]
 }
 
 /**

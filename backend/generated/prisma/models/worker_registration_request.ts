@@ -37,6 +37,15 @@ export type Worker_registration_requestSumAggregateOutputType = {
 export type Worker_registration_requestMinAggregateOutputType = {
   request_id: string | null
   owner_id: string | null
+  admin_id: string | null
+  worker_id: string | null
+  applicant_name: string | null
+  applicant_phone: string | null
+  proposed_worker_type: $Enums.worker_domain_enum | null
+  status: $Enums.request_status_enum | null
+  remarks: string | null
+  submitted_at: Date | null
+  reviewed_at: Date | null
   worker_name: string | null
   phone: string | null
   address: string | null
@@ -44,14 +53,20 @@ export type Worker_registration_requestMinAggregateOutputType = {
   end_time: Date | null
   working_hours: number | null
   notes: string | null
-  status: string | null
-  submitted_at: Date | null
-  reviewed_at: Date | null
 }
 
 export type Worker_registration_requestMaxAggregateOutputType = {
   request_id: string | null
   owner_id: string | null
+  admin_id: string | null
+  worker_id: string | null
+  applicant_name: string | null
+  applicant_phone: string | null
+  proposed_worker_type: $Enums.worker_domain_enum | null
+  status: $Enums.request_status_enum | null
+  remarks: string | null
+  submitted_at: Date | null
+  reviewed_at: Date | null
   worker_name: string | null
   phone: string | null
   address: string | null
@@ -59,14 +74,20 @@ export type Worker_registration_requestMaxAggregateOutputType = {
   end_time: Date | null
   working_hours: number | null
   notes: string | null
-  status: string | null
-  submitted_at: Date | null
-  reviewed_at: Date | null
 }
 
 export type Worker_registration_requestCountAggregateOutputType = {
   request_id: number
   owner_id: number
+  admin_id: number
+  worker_id: number
+  applicant_name: number
+  applicant_phone: number
+  proposed_worker_type: number
+  status: number
+  remarks: number
+  submitted_at: number
+  reviewed_at: number
   worker_name: number
   phone: number
   address: number
@@ -75,9 +96,6 @@ export type Worker_registration_requestCountAggregateOutputType = {
   end_time: number
   working_hours: number
   notes: number
-  status: number
-  submitted_at: number
-  reviewed_at: number
   _all: number
 }
 
@@ -93,6 +111,15 @@ export type Worker_registration_requestSumAggregateInputType = {
 export type Worker_registration_requestMinAggregateInputType = {
   request_id?: true
   owner_id?: true
+  admin_id?: true
+  worker_id?: true
+  applicant_name?: true
+  applicant_phone?: true
+  proposed_worker_type?: true
+  status?: true
+  remarks?: true
+  submitted_at?: true
+  reviewed_at?: true
   worker_name?: true
   phone?: true
   address?: true
@@ -100,14 +127,20 @@ export type Worker_registration_requestMinAggregateInputType = {
   end_time?: true
   working_hours?: true
   notes?: true
-  status?: true
-  submitted_at?: true
-  reviewed_at?: true
 }
 
 export type Worker_registration_requestMaxAggregateInputType = {
   request_id?: true
   owner_id?: true
+  admin_id?: true
+  worker_id?: true
+  applicant_name?: true
+  applicant_phone?: true
+  proposed_worker_type?: true
+  status?: true
+  remarks?: true
+  submitted_at?: true
+  reviewed_at?: true
   worker_name?: true
   phone?: true
   address?: true
@@ -115,14 +148,20 @@ export type Worker_registration_requestMaxAggregateInputType = {
   end_time?: true
   working_hours?: true
   notes?: true
-  status?: true
-  submitted_at?: true
-  reviewed_at?: true
 }
 
 export type Worker_registration_requestCountAggregateInputType = {
   request_id?: true
   owner_id?: true
+  admin_id?: true
+  worker_id?: true
+  applicant_name?: true
+  applicant_phone?: true
+  proposed_worker_type?: true
+  status?: true
+  remarks?: true
+  submitted_at?: true
+  reviewed_at?: true
   worker_name?: true
   phone?: true
   address?: true
@@ -131,9 +170,6 @@ export type Worker_registration_requestCountAggregateInputType = {
   end_time?: true
   working_hours?: true
   notes?: true
-  status?: true
-  submitted_at?: true
-  reviewed_at?: true
   _all?: true
 }
 
@@ -225,18 +261,24 @@ export type worker_registration_requestGroupByArgs<ExtArgs extends runtime.Types
 
 export type Worker_registration_requestGroupByOutputType = {
   request_id: string
-  owner_id: string | null
-  worker_name: string
-  phone: string
-  address: string
-  skills: string[]
-  start_time: Date
-  end_time: Date
-  working_hours: number
-  notes: string | null
-  status: string
+  owner_id: string
+  admin_id: string
+  worker_id: string | null
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status: $Enums.request_status_enum | null
+  remarks: string | null
   submitted_at: Date | null
   reviewed_at: Date | null
+  worker_name: string | null
+  phone: string | null
+  address: string | null
+  skills: string[]
+  start_time: Date | null
+  end_time: Date | null
+  working_hours: number | null
+  notes: string | null
   _count: Worker_registration_requestCountAggregateOutputType | null
   _avg: Worker_registration_requestAvgAggregateOutputType | null
   _sum: Worker_registration_requestSumAggregateOutputType | null
@@ -264,72 +306,105 @@ export type worker_registration_requestWhereInput = {
   OR?: Prisma.worker_registration_requestWhereInput[]
   NOT?: Prisma.worker_registration_requestWhereInput | Prisma.worker_registration_requestWhereInput[]
   request_id?: Prisma.StringFilter<"worker_registration_request"> | string
-  owner_id?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
-  worker_name?: Prisma.StringFilter<"worker_registration_request"> | string
-  phone?: Prisma.StringFilter<"worker_registration_request"> | string
-  address?: Prisma.StringFilter<"worker_registration_request"> | string
-  skills?: Prisma.StringNullableListFilter<"worker_registration_request">
-  start_time?: Prisma.DateTimeFilter<"worker_registration_request"> | Date | string
-  end_time?: Prisma.DateTimeFilter<"worker_registration_request"> | Date | string
-  working_hours?: Prisma.IntFilter<"worker_registration_request"> | number
-  notes?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
-  status?: Prisma.StringFilter<"worker_registration_request"> | string
+  owner_id?: Prisma.StringFilter<"worker_registration_request"> | string
+  admin_id?: Prisma.StringFilter<"worker_registration_request"> | string
+  worker_id?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  applicant_name?: Prisma.StringFilter<"worker_registration_request"> | string
+  applicant_phone?: Prisma.StringFilter<"worker_registration_request"> | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFilter<"worker_registration_request"> | $Enums.worker_domain_enum
+  status?: Prisma.Enumrequest_status_enumNullableFilter<"worker_registration_request"> | $Enums.request_status_enum | null
+  remarks?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
   submitted_at?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
   reviewed_at?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
-  service_owner?: Prisma.XOR<Prisma.Service_ownerNullableScalarRelationFilter, Prisma.service_ownerWhereInput> | null
+  worker_name?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  phone?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  address?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  skills?: Prisma.StringNullableListFilter<"worker_registration_request">
+  start_time?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
+  end_time?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
+  working_hours?: Prisma.IntNullableFilter<"worker_registration_request"> | number | null
+  notes?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  worker_document?: Prisma.Worker_documentListRelationFilter
+  admin?: Prisma.XOR<Prisma.AdminScalarRelationFilter, Prisma.adminWhereInput>
+  service_owner?: Prisma.XOR<Prisma.Service_ownerScalarRelationFilter, Prisma.service_ownerWhereInput>
+  worker?: Prisma.XOR<Prisma.WorkerNullableScalarRelationFilter, Prisma.workerWhereInput> | null
 }
 
 export type worker_registration_requestOrderByWithRelationInput = {
   request_id?: Prisma.SortOrder
-  owner_id?: Prisma.SortOrderInput | Prisma.SortOrder
-  worker_name?: Prisma.SortOrder
-  phone?: Prisma.SortOrder
-  address?: Prisma.SortOrder
-  skills?: Prisma.SortOrder
-  start_time?: Prisma.SortOrder
-  end_time?: Prisma.SortOrder
-  working_hours?: Prisma.SortOrder
-  notes?: Prisma.SortOrderInput | Prisma.SortOrder
-  status?: Prisma.SortOrder
+  owner_id?: Prisma.SortOrder
+  admin_id?: Prisma.SortOrder
+  worker_id?: Prisma.SortOrderInput | Prisma.SortOrder
+  applicant_name?: Prisma.SortOrder
+  applicant_phone?: Prisma.SortOrder
+  proposed_worker_type?: Prisma.SortOrder
+  status?: Prisma.SortOrderInput | Prisma.SortOrder
+  remarks?: Prisma.SortOrderInput | Prisma.SortOrder
   submitted_at?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewed_at?: Prisma.SortOrderInput | Prisma.SortOrder
+  worker_name?: Prisma.SortOrderInput | Prisma.SortOrder
+  phone?: Prisma.SortOrderInput | Prisma.SortOrder
+  address?: Prisma.SortOrderInput | Prisma.SortOrder
+  skills?: Prisma.SortOrder
+  start_time?: Prisma.SortOrderInput | Prisma.SortOrder
+  end_time?: Prisma.SortOrderInput | Prisma.SortOrder
+  working_hours?: Prisma.SortOrderInput | Prisma.SortOrder
+  notes?: Prisma.SortOrderInput | Prisma.SortOrder
+  worker_document?: Prisma.worker_documentOrderByRelationAggregateInput
+  admin?: Prisma.adminOrderByWithRelationInput
   service_owner?: Prisma.service_ownerOrderByWithRelationInput
+  worker?: Prisma.workerOrderByWithRelationInput
 }
 
 export type worker_registration_requestWhereUniqueInput = Prisma.AtLeast<{
   request_id?: string
+  worker_id?: string
   AND?: Prisma.worker_registration_requestWhereInput | Prisma.worker_registration_requestWhereInput[]
   OR?: Prisma.worker_registration_requestWhereInput[]
   NOT?: Prisma.worker_registration_requestWhereInput | Prisma.worker_registration_requestWhereInput[]
-  owner_id?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
-  worker_name?: Prisma.StringFilter<"worker_registration_request"> | string
-  phone?: Prisma.StringFilter<"worker_registration_request"> | string
-  address?: Prisma.StringFilter<"worker_registration_request"> | string
-  skills?: Prisma.StringNullableListFilter<"worker_registration_request">
-  start_time?: Prisma.DateTimeFilter<"worker_registration_request"> | Date | string
-  end_time?: Prisma.DateTimeFilter<"worker_registration_request"> | Date | string
-  working_hours?: Prisma.IntFilter<"worker_registration_request"> | number
-  notes?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
-  status?: Prisma.StringFilter<"worker_registration_request"> | string
+  owner_id?: Prisma.StringFilter<"worker_registration_request"> | string
+  admin_id?: Prisma.StringFilter<"worker_registration_request"> | string
+  applicant_name?: Prisma.StringFilter<"worker_registration_request"> | string
+  applicant_phone?: Prisma.StringFilter<"worker_registration_request"> | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFilter<"worker_registration_request"> | $Enums.worker_domain_enum
+  status?: Prisma.Enumrequest_status_enumNullableFilter<"worker_registration_request"> | $Enums.request_status_enum | null
+  remarks?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
   submitted_at?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
   reviewed_at?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
-  service_owner?: Prisma.XOR<Prisma.Service_ownerNullableScalarRelationFilter, Prisma.service_ownerWhereInput> | null
-}, "request_id">
+  worker_name?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  phone?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  address?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  skills?: Prisma.StringNullableListFilter<"worker_registration_request">
+  start_time?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
+  end_time?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
+  working_hours?: Prisma.IntNullableFilter<"worker_registration_request"> | number | null
+  notes?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  worker_document?: Prisma.Worker_documentListRelationFilter
+  admin?: Prisma.XOR<Prisma.AdminScalarRelationFilter, Prisma.adminWhereInput>
+  service_owner?: Prisma.XOR<Prisma.Service_ownerScalarRelationFilter, Prisma.service_ownerWhereInput>
+  worker?: Prisma.XOR<Prisma.WorkerNullableScalarRelationFilter, Prisma.workerWhereInput> | null
+}, "request_id" | "worker_id">
 
 export type worker_registration_requestOrderByWithAggregationInput = {
   request_id?: Prisma.SortOrder
-  owner_id?: Prisma.SortOrderInput | Prisma.SortOrder
-  worker_name?: Prisma.SortOrder
-  phone?: Prisma.SortOrder
-  address?: Prisma.SortOrder
-  skills?: Prisma.SortOrder
-  start_time?: Prisma.SortOrder
-  end_time?: Prisma.SortOrder
-  working_hours?: Prisma.SortOrder
-  notes?: Prisma.SortOrderInput | Prisma.SortOrder
-  status?: Prisma.SortOrder
+  owner_id?: Prisma.SortOrder
+  admin_id?: Prisma.SortOrder
+  worker_id?: Prisma.SortOrderInput | Prisma.SortOrder
+  applicant_name?: Prisma.SortOrder
+  applicant_phone?: Prisma.SortOrder
+  proposed_worker_type?: Prisma.SortOrder
+  status?: Prisma.SortOrderInput | Prisma.SortOrder
+  remarks?: Prisma.SortOrderInput | Prisma.SortOrder
   submitted_at?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewed_at?: Prisma.SortOrderInput | Prisma.SortOrder
+  worker_name?: Prisma.SortOrderInput | Prisma.SortOrder
+  phone?: Prisma.SortOrderInput | Prisma.SortOrder
+  address?: Prisma.SortOrderInput | Prisma.SortOrder
+  skills?: Prisma.SortOrder
+  start_time?: Prisma.SortOrderInput | Prisma.SortOrder
+  end_time?: Prisma.SortOrderInput | Prisma.SortOrder
+  working_hours?: Prisma.SortOrderInput | Prisma.SortOrder
+  notes?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.worker_registration_requestCountOrderByAggregateInput
   _avg?: Prisma.worker_registration_requestAvgOrderByAggregateInput
   _max?: Prisma.worker_registration_requestMaxOrderByAggregateInput
@@ -342,129 +417,179 @@ export type worker_registration_requestScalarWhereWithAggregatesInput = {
   OR?: Prisma.worker_registration_requestScalarWhereWithAggregatesInput[]
   NOT?: Prisma.worker_registration_requestScalarWhereWithAggregatesInput | Prisma.worker_registration_requestScalarWhereWithAggregatesInput[]
   request_id?: Prisma.StringWithAggregatesFilter<"worker_registration_request"> | string
-  owner_id?: Prisma.StringNullableWithAggregatesFilter<"worker_registration_request"> | string | null
-  worker_name?: Prisma.StringWithAggregatesFilter<"worker_registration_request"> | string
-  phone?: Prisma.StringWithAggregatesFilter<"worker_registration_request"> | string
-  address?: Prisma.StringWithAggregatesFilter<"worker_registration_request"> | string
-  skills?: Prisma.StringNullableListFilter<"worker_registration_request">
-  start_time?: Prisma.DateTimeWithAggregatesFilter<"worker_registration_request"> | Date | string
-  end_time?: Prisma.DateTimeWithAggregatesFilter<"worker_registration_request"> | Date | string
-  working_hours?: Prisma.IntWithAggregatesFilter<"worker_registration_request"> | number
-  notes?: Prisma.StringNullableWithAggregatesFilter<"worker_registration_request"> | string | null
-  status?: Prisma.StringWithAggregatesFilter<"worker_registration_request"> | string
+  owner_id?: Prisma.StringWithAggregatesFilter<"worker_registration_request"> | string
+  admin_id?: Prisma.StringWithAggregatesFilter<"worker_registration_request"> | string
+  worker_id?: Prisma.StringNullableWithAggregatesFilter<"worker_registration_request"> | string | null
+  applicant_name?: Prisma.StringWithAggregatesFilter<"worker_registration_request"> | string
+  applicant_phone?: Prisma.StringWithAggregatesFilter<"worker_registration_request"> | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumWithAggregatesFilter<"worker_registration_request"> | $Enums.worker_domain_enum
+  status?: Prisma.Enumrequest_status_enumNullableWithAggregatesFilter<"worker_registration_request"> | $Enums.request_status_enum | null
+  remarks?: Prisma.StringNullableWithAggregatesFilter<"worker_registration_request"> | string | null
   submitted_at?: Prisma.DateTimeNullableWithAggregatesFilter<"worker_registration_request"> | Date | string | null
   reviewed_at?: Prisma.DateTimeNullableWithAggregatesFilter<"worker_registration_request"> | Date | string | null
+  worker_name?: Prisma.StringNullableWithAggregatesFilter<"worker_registration_request"> | string | null
+  phone?: Prisma.StringNullableWithAggregatesFilter<"worker_registration_request"> | string | null
+  address?: Prisma.StringNullableWithAggregatesFilter<"worker_registration_request"> | string | null
+  skills?: Prisma.StringNullableListFilter<"worker_registration_request">
+  start_time?: Prisma.DateTimeNullableWithAggregatesFilter<"worker_registration_request"> | Date | string | null
+  end_time?: Prisma.DateTimeNullableWithAggregatesFilter<"worker_registration_request"> | Date | string | null
+  working_hours?: Prisma.IntNullableWithAggregatesFilter<"worker_registration_request"> | number | null
+  notes?: Prisma.StringNullableWithAggregatesFilter<"worker_registration_request"> | string | null
 }
 
 export type worker_registration_requestCreateInput = {
   request_id: string
-  worker_name: string
-  phone: string
-  address: string
-  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
-  start_time: Date | string
-  end_time: Date | string
-  working_hours: number
-  notes?: string | null
-  status?: string
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status?: $Enums.request_status_enum | null
+  remarks?: string | null
   submitted_at?: Date | string | null
   reviewed_at?: Date | string | null
-  service_owner?: Prisma.service_ownerCreateNestedOneWithoutWorker_registration_requestInput
+  worker_name?: string | null
+  phone?: string | null
+  address?: string | null
+  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
+  start_time?: Date | string | null
+  end_time?: Date | string | null
+  working_hours?: number | null
+  notes?: string | null
+  worker_document?: Prisma.worker_documentCreateNestedManyWithoutWorker_registration_requestInput
+  admin: Prisma.adminCreateNestedOneWithoutWorker_registration_requestInput
+  service_owner: Prisma.service_ownerCreateNestedOneWithoutWorker_registration_requestInput
+  worker?: Prisma.workerCreateNestedOneWithoutWorker_registration_requestInput
 }
 
 export type worker_registration_requestUncheckedCreateInput = {
   request_id: string
-  owner_id?: string | null
-  worker_name: string
-  phone: string
-  address: string
-  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
-  start_time: Date | string
-  end_time: Date | string
-  working_hours: number
-  notes?: string | null
-  status?: string
+  owner_id: string
+  admin_id: string
+  worker_id?: string | null
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status?: $Enums.request_status_enum | null
+  remarks?: string | null
   submitted_at?: Date | string | null
   reviewed_at?: Date | string | null
+  worker_name?: string | null
+  phone?: string | null
+  address?: string | null
+  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
+  start_time?: Date | string | null
+  end_time?: Date | string | null
+  working_hours?: number | null
+  notes?: string | null
+  worker_document?: Prisma.worker_documentUncheckedCreateNestedManyWithoutWorker_registration_requestInput
 }
 
 export type worker_registration_requestUpdateInput = {
   request_id?: Prisma.StringFieldUpdateOperationsInput | string
-  worker_name?: Prisma.StringFieldUpdateOperationsInput | string
-  phone?: Prisma.StringFieldUpdateOperationsInput | string
-  address?: Prisma.StringFieldUpdateOperationsInput | string
-  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
-  start_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  end_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  working_hours?: Prisma.IntFieldUpdateOperationsInput | number
-  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  service_owner?: Prisma.service_ownerUpdateOneWithoutWorker_registration_requestNestedInput
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  worker_document?: Prisma.worker_documentUpdateManyWithoutWorker_registration_requestNestedInput
+  admin?: Prisma.adminUpdateOneRequiredWithoutWorker_registration_requestNestedInput
+  service_owner?: Prisma.service_ownerUpdateOneRequiredWithoutWorker_registration_requestNestedInput
+  worker?: Prisma.workerUpdateOneWithoutWorker_registration_requestNestedInput
 }
 
 export type worker_registration_requestUncheckedUpdateInput = {
   request_id?: Prisma.StringFieldUpdateOperationsInput | string
-  owner_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  worker_name?: Prisma.StringFieldUpdateOperationsInput | string
-  phone?: Prisma.StringFieldUpdateOperationsInput | string
-  address?: Prisma.StringFieldUpdateOperationsInput | string
-  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
-  start_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  end_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  working_hours?: Prisma.IntFieldUpdateOperationsInput | number
-  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  owner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  admin_id?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  worker_document?: Prisma.worker_documentUncheckedUpdateManyWithoutWorker_registration_requestNestedInput
 }
 
 export type worker_registration_requestCreateManyInput = {
   request_id: string
-  owner_id?: string | null
-  worker_name: string
-  phone: string
-  address: string
-  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
-  start_time: Date | string
-  end_time: Date | string
-  working_hours: number
-  notes?: string | null
-  status?: string
+  owner_id: string
+  admin_id: string
+  worker_id?: string | null
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status?: $Enums.request_status_enum | null
+  remarks?: string | null
   submitted_at?: Date | string | null
   reviewed_at?: Date | string | null
+  worker_name?: string | null
+  phone?: string | null
+  address?: string | null
+  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
+  start_time?: Date | string | null
+  end_time?: Date | string | null
+  working_hours?: number | null
+  notes?: string | null
 }
 
 export type worker_registration_requestUpdateManyMutationInput = {
   request_id?: Prisma.StringFieldUpdateOperationsInput | string
-  worker_name?: Prisma.StringFieldUpdateOperationsInput | string
-  phone?: Prisma.StringFieldUpdateOperationsInput | string
-  address?: Prisma.StringFieldUpdateOperationsInput | string
-  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
-  start_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  end_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  working_hours?: Prisma.IntFieldUpdateOperationsInput | number
-  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type worker_registration_requestUncheckedUpdateManyInput = {
   request_id?: Prisma.StringFieldUpdateOperationsInput | string
-  owner_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  worker_name?: Prisma.StringFieldUpdateOperationsInput | string
-  phone?: Prisma.StringFieldUpdateOperationsInput | string
-  address?: Prisma.StringFieldUpdateOperationsInput | string
-  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
-  start_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  end_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  working_hours?: Prisma.IntFieldUpdateOperationsInput | number
-  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  owner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  admin_id?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type Worker_registration_requestListRelationFilter = {
@@ -475,6 +600,16 @@ export type Worker_registration_requestListRelationFilter = {
 
 export type worker_registration_requestOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type Worker_registration_requestNullableScalarRelationFilter = {
+  is?: Prisma.worker_registration_requestWhereInput | null
+  isNot?: Prisma.worker_registration_requestWhereInput | null
+}
+
+export type Worker_registration_requestScalarRelationFilter = {
+  is?: Prisma.worker_registration_requestWhereInput
+  isNot?: Prisma.worker_registration_requestWhereInput
 }
 
 export type StringNullableListFilter<$PrismaModel = never> = {
@@ -488,6 +623,15 @@ export type StringNullableListFilter<$PrismaModel = never> = {
 export type worker_registration_requestCountOrderByAggregateInput = {
   request_id?: Prisma.SortOrder
   owner_id?: Prisma.SortOrder
+  admin_id?: Prisma.SortOrder
+  worker_id?: Prisma.SortOrder
+  applicant_name?: Prisma.SortOrder
+  applicant_phone?: Prisma.SortOrder
+  proposed_worker_type?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  remarks?: Prisma.SortOrder
+  submitted_at?: Prisma.SortOrder
+  reviewed_at?: Prisma.SortOrder
   worker_name?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   address?: Prisma.SortOrder
@@ -496,9 +640,6 @@ export type worker_registration_requestCountOrderByAggregateInput = {
   end_time?: Prisma.SortOrder
   working_hours?: Prisma.SortOrder
   notes?: Prisma.SortOrder
-  status?: Prisma.SortOrder
-  submitted_at?: Prisma.SortOrder
-  reviewed_at?: Prisma.SortOrder
 }
 
 export type worker_registration_requestAvgOrderByAggregateInput = {
@@ -508,6 +649,15 @@ export type worker_registration_requestAvgOrderByAggregateInput = {
 export type worker_registration_requestMaxOrderByAggregateInput = {
   request_id?: Prisma.SortOrder
   owner_id?: Prisma.SortOrder
+  admin_id?: Prisma.SortOrder
+  worker_id?: Prisma.SortOrder
+  applicant_name?: Prisma.SortOrder
+  applicant_phone?: Prisma.SortOrder
+  proposed_worker_type?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  remarks?: Prisma.SortOrder
+  submitted_at?: Prisma.SortOrder
+  reviewed_at?: Prisma.SortOrder
   worker_name?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   address?: Prisma.SortOrder
@@ -515,14 +665,20 @@ export type worker_registration_requestMaxOrderByAggregateInput = {
   end_time?: Prisma.SortOrder
   working_hours?: Prisma.SortOrder
   notes?: Prisma.SortOrder
-  status?: Prisma.SortOrder
-  submitted_at?: Prisma.SortOrder
-  reviewed_at?: Prisma.SortOrder
 }
 
 export type worker_registration_requestMinOrderByAggregateInput = {
   request_id?: Prisma.SortOrder
   owner_id?: Prisma.SortOrder
+  admin_id?: Prisma.SortOrder
+  worker_id?: Prisma.SortOrder
+  applicant_name?: Prisma.SortOrder
+  applicant_phone?: Prisma.SortOrder
+  proposed_worker_type?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  remarks?: Prisma.SortOrder
+  submitted_at?: Prisma.SortOrder
+  reviewed_at?: Prisma.SortOrder
   worker_name?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   address?: Prisma.SortOrder
@@ -530,13 +686,52 @@ export type worker_registration_requestMinOrderByAggregateInput = {
   end_time?: Prisma.SortOrder
   working_hours?: Prisma.SortOrder
   notes?: Prisma.SortOrder
-  status?: Prisma.SortOrder
-  submitted_at?: Prisma.SortOrder
-  reviewed_at?: Prisma.SortOrder
 }
 
 export type worker_registration_requestSumOrderByAggregateInput = {
   working_hours?: Prisma.SortOrder
+}
+
+export type worker_registration_requestCreateNestedManyWithoutAdminInput = {
+  create?: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutAdminInput, Prisma.worker_registration_requestUncheckedCreateWithoutAdminInput> | Prisma.worker_registration_requestCreateWithoutAdminInput[] | Prisma.worker_registration_requestUncheckedCreateWithoutAdminInput[]
+  connectOrCreate?: Prisma.worker_registration_requestCreateOrConnectWithoutAdminInput | Prisma.worker_registration_requestCreateOrConnectWithoutAdminInput[]
+  createMany?: Prisma.worker_registration_requestCreateManyAdminInputEnvelope
+  connect?: Prisma.worker_registration_requestWhereUniqueInput | Prisma.worker_registration_requestWhereUniqueInput[]
+}
+
+export type worker_registration_requestUncheckedCreateNestedManyWithoutAdminInput = {
+  create?: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutAdminInput, Prisma.worker_registration_requestUncheckedCreateWithoutAdminInput> | Prisma.worker_registration_requestCreateWithoutAdminInput[] | Prisma.worker_registration_requestUncheckedCreateWithoutAdminInput[]
+  connectOrCreate?: Prisma.worker_registration_requestCreateOrConnectWithoutAdminInput | Prisma.worker_registration_requestCreateOrConnectWithoutAdminInput[]
+  createMany?: Prisma.worker_registration_requestCreateManyAdminInputEnvelope
+  connect?: Prisma.worker_registration_requestWhereUniqueInput | Prisma.worker_registration_requestWhereUniqueInput[]
+}
+
+export type worker_registration_requestUpdateManyWithoutAdminNestedInput = {
+  create?: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutAdminInput, Prisma.worker_registration_requestUncheckedCreateWithoutAdminInput> | Prisma.worker_registration_requestCreateWithoutAdminInput[] | Prisma.worker_registration_requestUncheckedCreateWithoutAdminInput[]
+  connectOrCreate?: Prisma.worker_registration_requestCreateOrConnectWithoutAdminInput | Prisma.worker_registration_requestCreateOrConnectWithoutAdminInput[]
+  upsert?: Prisma.worker_registration_requestUpsertWithWhereUniqueWithoutAdminInput | Prisma.worker_registration_requestUpsertWithWhereUniqueWithoutAdminInput[]
+  createMany?: Prisma.worker_registration_requestCreateManyAdminInputEnvelope
+  set?: Prisma.worker_registration_requestWhereUniqueInput | Prisma.worker_registration_requestWhereUniqueInput[]
+  disconnect?: Prisma.worker_registration_requestWhereUniqueInput | Prisma.worker_registration_requestWhereUniqueInput[]
+  delete?: Prisma.worker_registration_requestWhereUniqueInput | Prisma.worker_registration_requestWhereUniqueInput[]
+  connect?: Prisma.worker_registration_requestWhereUniqueInput | Prisma.worker_registration_requestWhereUniqueInput[]
+  update?: Prisma.worker_registration_requestUpdateWithWhereUniqueWithoutAdminInput | Prisma.worker_registration_requestUpdateWithWhereUniqueWithoutAdminInput[]
+  updateMany?: Prisma.worker_registration_requestUpdateManyWithWhereWithoutAdminInput | Prisma.worker_registration_requestUpdateManyWithWhereWithoutAdminInput[]
+  deleteMany?: Prisma.worker_registration_requestScalarWhereInput | Prisma.worker_registration_requestScalarWhereInput[]
+}
+
+export type worker_registration_requestUncheckedUpdateManyWithoutAdminNestedInput = {
+  create?: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutAdminInput, Prisma.worker_registration_requestUncheckedCreateWithoutAdminInput> | Prisma.worker_registration_requestCreateWithoutAdminInput[] | Prisma.worker_registration_requestUncheckedCreateWithoutAdminInput[]
+  connectOrCreate?: Prisma.worker_registration_requestCreateOrConnectWithoutAdminInput | Prisma.worker_registration_requestCreateOrConnectWithoutAdminInput[]
+  upsert?: Prisma.worker_registration_requestUpsertWithWhereUniqueWithoutAdminInput | Prisma.worker_registration_requestUpsertWithWhereUniqueWithoutAdminInput[]
+  createMany?: Prisma.worker_registration_requestCreateManyAdminInputEnvelope
+  set?: Prisma.worker_registration_requestWhereUniqueInput | Prisma.worker_registration_requestWhereUniqueInput[]
+  disconnect?: Prisma.worker_registration_requestWhereUniqueInput | Prisma.worker_registration_requestWhereUniqueInput[]
+  delete?: Prisma.worker_registration_requestWhereUniqueInput | Prisma.worker_registration_requestWhereUniqueInput[]
+  connect?: Prisma.worker_registration_requestWhereUniqueInput | Prisma.worker_registration_requestWhereUniqueInput[]
+  update?: Prisma.worker_registration_requestUpdateWithWhereUniqueWithoutAdminInput | Prisma.worker_registration_requestUpdateWithWhereUniqueWithoutAdminInput[]
+  updateMany?: Prisma.worker_registration_requestUpdateManyWithWhereWithoutAdminInput | Prisma.worker_registration_requestUpdateManyWithWhereWithoutAdminInput[]
+  deleteMany?: Prisma.worker_registration_requestScalarWhereInput | Prisma.worker_registration_requestScalarWhereInput[]
 }
 
 export type worker_registration_requestCreateNestedManyWithoutService_ownerInput = {
@@ -581,8 +776,58 @@ export type worker_registration_requestUncheckedUpdateManyWithoutService_ownerNe
   deleteMany?: Prisma.worker_registration_requestScalarWhereInput | Prisma.worker_registration_requestScalarWhereInput[]
 }
 
+export type worker_registration_requestCreateNestedOneWithoutWorkerInput = {
+  create?: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutWorkerInput, Prisma.worker_registration_requestUncheckedCreateWithoutWorkerInput>
+  connectOrCreate?: Prisma.worker_registration_requestCreateOrConnectWithoutWorkerInput
+  connect?: Prisma.worker_registration_requestWhereUniqueInput
+}
+
+export type worker_registration_requestUncheckedCreateNestedOneWithoutWorkerInput = {
+  create?: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutWorkerInput, Prisma.worker_registration_requestUncheckedCreateWithoutWorkerInput>
+  connectOrCreate?: Prisma.worker_registration_requestCreateOrConnectWithoutWorkerInput
+  connect?: Prisma.worker_registration_requestWhereUniqueInput
+}
+
+export type worker_registration_requestUpdateOneWithoutWorkerNestedInput = {
+  create?: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutWorkerInput, Prisma.worker_registration_requestUncheckedCreateWithoutWorkerInput>
+  connectOrCreate?: Prisma.worker_registration_requestCreateOrConnectWithoutWorkerInput
+  upsert?: Prisma.worker_registration_requestUpsertWithoutWorkerInput
+  disconnect?: Prisma.worker_registration_requestWhereInput | boolean
+  delete?: Prisma.worker_registration_requestWhereInput | boolean
+  connect?: Prisma.worker_registration_requestWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.worker_registration_requestUpdateToOneWithWhereWithoutWorkerInput, Prisma.worker_registration_requestUpdateWithoutWorkerInput>, Prisma.worker_registration_requestUncheckedUpdateWithoutWorkerInput>
+}
+
+export type worker_registration_requestUncheckedUpdateOneWithoutWorkerNestedInput = {
+  create?: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutWorkerInput, Prisma.worker_registration_requestUncheckedCreateWithoutWorkerInput>
+  connectOrCreate?: Prisma.worker_registration_requestCreateOrConnectWithoutWorkerInput
+  upsert?: Prisma.worker_registration_requestUpsertWithoutWorkerInput
+  disconnect?: Prisma.worker_registration_requestWhereInput | boolean
+  delete?: Prisma.worker_registration_requestWhereInput | boolean
+  connect?: Prisma.worker_registration_requestWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.worker_registration_requestUpdateToOneWithWhereWithoutWorkerInput, Prisma.worker_registration_requestUpdateWithoutWorkerInput>, Prisma.worker_registration_requestUncheckedUpdateWithoutWorkerInput>
+}
+
+export type worker_registration_requestCreateNestedOneWithoutWorker_documentInput = {
+  create?: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutWorker_documentInput, Prisma.worker_registration_requestUncheckedCreateWithoutWorker_documentInput>
+  connectOrCreate?: Prisma.worker_registration_requestCreateOrConnectWithoutWorker_documentInput
+  connect?: Prisma.worker_registration_requestWhereUniqueInput
+}
+
+export type worker_registration_requestUpdateOneRequiredWithoutWorker_documentNestedInput = {
+  create?: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutWorker_documentInput, Prisma.worker_registration_requestUncheckedCreateWithoutWorker_documentInput>
+  connectOrCreate?: Prisma.worker_registration_requestCreateOrConnectWithoutWorker_documentInput
+  upsert?: Prisma.worker_registration_requestUpsertWithoutWorker_documentInput
+  connect?: Prisma.worker_registration_requestWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.worker_registration_requestUpdateToOneWithWhereWithoutWorker_documentInput, Prisma.worker_registration_requestUpdateWithoutWorker_documentInput>, Prisma.worker_registration_requestUncheckedUpdateWithoutWorker_documentInput>
+}
+
 export type worker_registration_requestCreateskillsInput = {
   set: string[]
+}
+
+export type NullableEnumrequest_status_enumFieldUpdateOperationsInput = {
+  set?: $Enums.request_status_enum | null
 }
 
 export type worker_registration_requestUpdateskillsInput = {
@@ -590,34 +835,151 @@ export type worker_registration_requestUpdateskillsInput = {
   push?: string | string[]
 }
 
-export type worker_registration_requestCreateWithoutService_ownerInput = {
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
+export type worker_registration_requestCreateWithoutAdminInput = {
   request_id: string
-  worker_name: string
-  phone: string
-  address: string
-  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
-  start_time: Date | string
-  end_time: Date | string
-  working_hours: number
-  notes?: string | null
-  status?: string
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status?: $Enums.request_status_enum | null
+  remarks?: string | null
   submitted_at?: Date | string | null
   reviewed_at?: Date | string | null
+  worker_name?: string | null
+  phone?: string | null
+  address?: string | null
+  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
+  start_time?: Date | string | null
+  end_time?: Date | string | null
+  working_hours?: number | null
+  notes?: string | null
+  worker_document?: Prisma.worker_documentCreateNestedManyWithoutWorker_registration_requestInput
+  service_owner: Prisma.service_ownerCreateNestedOneWithoutWorker_registration_requestInput
+  worker?: Prisma.workerCreateNestedOneWithoutWorker_registration_requestInput
+}
+
+export type worker_registration_requestUncheckedCreateWithoutAdminInput = {
+  request_id: string
+  owner_id: string
+  worker_id?: string | null
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status?: $Enums.request_status_enum | null
+  remarks?: string | null
+  submitted_at?: Date | string | null
+  reviewed_at?: Date | string | null
+  worker_name?: string | null
+  phone?: string | null
+  address?: string | null
+  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
+  start_time?: Date | string | null
+  end_time?: Date | string | null
+  working_hours?: number | null
+  notes?: string | null
+  worker_document?: Prisma.worker_documentUncheckedCreateNestedManyWithoutWorker_registration_requestInput
+}
+
+export type worker_registration_requestCreateOrConnectWithoutAdminInput = {
+  where: Prisma.worker_registration_requestWhereUniqueInput
+  create: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutAdminInput, Prisma.worker_registration_requestUncheckedCreateWithoutAdminInput>
+}
+
+export type worker_registration_requestCreateManyAdminInputEnvelope = {
+  data: Prisma.worker_registration_requestCreateManyAdminInput | Prisma.worker_registration_requestCreateManyAdminInput[]
+  skipDuplicates?: boolean
+}
+
+export type worker_registration_requestUpsertWithWhereUniqueWithoutAdminInput = {
+  where: Prisma.worker_registration_requestWhereUniqueInput
+  update: Prisma.XOR<Prisma.worker_registration_requestUpdateWithoutAdminInput, Prisma.worker_registration_requestUncheckedUpdateWithoutAdminInput>
+  create: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutAdminInput, Prisma.worker_registration_requestUncheckedCreateWithoutAdminInput>
+}
+
+export type worker_registration_requestUpdateWithWhereUniqueWithoutAdminInput = {
+  where: Prisma.worker_registration_requestWhereUniqueInput
+  data: Prisma.XOR<Prisma.worker_registration_requestUpdateWithoutAdminInput, Prisma.worker_registration_requestUncheckedUpdateWithoutAdminInput>
+}
+
+export type worker_registration_requestUpdateManyWithWhereWithoutAdminInput = {
+  where: Prisma.worker_registration_requestScalarWhereInput
+  data: Prisma.XOR<Prisma.worker_registration_requestUpdateManyMutationInput, Prisma.worker_registration_requestUncheckedUpdateManyWithoutAdminInput>
+}
+
+export type worker_registration_requestScalarWhereInput = {
+  AND?: Prisma.worker_registration_requestScalarWhereInput | Prisma.worker_registration_requestScalarWhereInput[]
+  OR?: Prisma.worker_registration_requestScalarWhereInput[]
+  NOT?: Prisma.worker_registration_requestScalarWhereInput | Prisma.worker_registration_requestScalarWhereInput[]
+  request_id?: Prisma.StringFilter<"worker_registration_request"> | string
+  owner_id?: Prisma.StringFilter<"worker_registration_request"> | string
+  admin_id?: Prisma.StringFilter<"worker_registration_request"> | string
+  worker_id?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  applicant_name?: Prisma.StringFilter<"worker_registration_request"> | string
+  applicant_phone?: Prisma.StringFilter<"worker_registration_request"> | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFilter<"worker_registration_request"> | $Enums.worker_domain_enum
+  status?: Prisma.Enumrequest_status_enumNullableFilter<"worker_registration_request"> | $Enums.request_status_enum | null
+  remarks?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  submitted_at?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
+  reviewed_at?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
+  worker_name?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  phone?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  address?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+  skills?: Prisma.StringNullableListFilter<"worker_registration_request">
+  start_time?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
+  end_time?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
+  working_hours?: Prisma.IntNullableFilter<"worker_registration_request"> | number | null
+  notes?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
+}
+
+export type worker_registration_requestCreateWithoutService_ownerInput = {
+  request_id: string
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status?: $Enums.request_status_enum | null
+  remarks?: string | null
+  submitted_at?: Date | string | null
+  reviewed_at?: Date | string | null
+  worker_name?: string | null
+  phone?: string | null
+  address?: string | null
+  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
+  start_time?: Date | string | null
+  end_time?: Date | string | null
+  working_hours?: number | null
+  notes?: string | null
+  worker_document?: Prisma.worker_documentCreateNestedManyWithoutWorker_registration_requestInput
+  admin: Prisma.adminCreateNestedOneWithoutWorker_registration_requestInput
+  worker?: Prisma.workerCreateNestedOneWithoutWorker_registration_requestInput
 }
 
 export type worker_registration_requestUncheckedCreateWithoutService_ownerInput = {
   request_id: string
-  worker_name: string
-  phone: string
-  address: string
-  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
-  start_time: Date | string
-  end_time: Date | string
-  working_hours: number
-  notes?: string | null
-  status?: string
+  admin_id: string
+  worker_id?: string | null
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status?: $Enums.request_status_enum | null
+  remarks?: string | null
   submitted_at?: Date | string | null
   reviewed_at?: Date | string | null
+  worker_name?: string | null
+  phone?: string | null
+  address?: string | null
+  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
+  start_time?: Date | string | null
+  end_time?: Date | string | null
+  working_hours?: number | null
+  notes?: string | null
+  worker_document?: Prisma.worker_documentUncheckedCreateNestedManyWithoutWorker_registration_requestInput
 }
 
 export type worker_registration_requestCreateOrConnectWithoutService_ownerInput = {
@@ -646,90 +1008,429 @@ export type worker_registration_requestUpdateManyWithWhereWithoutService_ownerIn
   data: Prisma.XOR<Prisma.worker_registration_requestUpdateManyMutationInput, Prisma.worker_registration_requestUncheckedUpdateManyWithoutService_ownerInput>
 }
 
-export type worker_registration_requestScalarWhereInput = {
-  AND?: Prisma.worker_registration_requestScalarWhereInput | Prisma.worker_registration_requestScalarWhereInput[]
-  OR?: Prisma.worker_registration_requestScalarWhereInput[]
-  NOT?: Prisma.worker_registration_requestScalarWhereInput | Prisma.worker_registration_requestScalarWhereInput[]
-  request_id?: Prisma.StringFilter<"worker_registration_request"> | string
-  owner_id?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
-  worker_name?: Prisma.StringFilter<"worker_registration_request"> | string
-  phone?: Prisma.StringFilter<"worker_registration_request"> | string
-  address?: Prisma.StringFilter<"worker_registration_request"> | string
-  skills?: Prisma.StringNullableListFilter<"worker_registration_request">
-  start_time?: Prisma.DateTimeFilter<"worker_registration_request"> | Date | string
-  end_time?: Prisma.DateTimeFilter<"worker_registration_request"> | Date | string
-  working_hours?: Prisma.IntFilter<"worker_registration_request"> | number
-  notes?: Prisma.StringNullableFilter<"worker_registration_request"> | string | null
-  status?: Prisma.StringFilter<"worker_registration_request"> | string
-  submitted_at?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
-  reviewed_at?: Prisma.DateTimeNullableFilter<"worker_registration_request"> | Date | string | null
+export type worker_registration_requestCreateWithoutWorkerInput = {
+  request_id: string
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status?: $Enums.request_status_enum | null
+  remarks?: string | null
+  submitted_at?: Date | string | null
+  reviewed_at?: Date | string | null
+  worker_name?: string | null
+  phone?: string | null
+  address?: string | null
+  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
+  start_time?: Date | string | null
+  end_time?: Date | string | null
+  working_hours?: number | null
+  notes?: string | null
+  worker_document?: Prisma.worker_documentCreateNestedManyWithoutWorker_registration_requestInput
+  admin: Prisma.adminCreateNestedOneWithoutWorker_registration_requestInput
+  service_owner: Prisma.service_ownerCreateNestedOneWithoutWorker_registration_requestInput
+}
+
+export type worker_registration_requestUncheckedCreateWithoutWorkerInput = {
+  request_id: string
+  owner_id: string
+  admin_id: string
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status?: $Enums.request_status_enum | null
+  remarks?: string | null
+  submitted_at?: Date | string | null
+  reviewed_at?: Date | string | null
+  worker_name?: string | null
+  phone?: string | null
+  address?: string | null
+  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
+  start_time?: Date | string | null
+  end_time?: Date | string | null
+  working_hours?: number | null
+  notes?: string | null
+  worker_document?: Prisma.worker_documentUncheckedCreateNestedManyWithoutWorker_registration_requestInput
+}
+
+export type worker_registration_requestCreateOrConnectWithoutWorkerInput = {
+  where: Prisma.worker_registration_requestWhereUniqueInput
+  create: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutWorkerInput, Prisma.worker_registration_requestUncheckedCreateWithoutWorkerInput>
+}
+
+export type worker_registration_requestUpsertWithoutWorkerInput = {
+  update: Prisma.XOR<Prisma.worker_registration_requestUpdateWithoutWorkerInput, Prisma.worker_registration_requestUncheckedUpdateWithoutWorkerInput>
+  create: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutWorkerInput, Prisma.worker_registration_requestUncheckedCreateWithoutWorkerInput>
+  where?: Prisma.worker_registration_requestWhereInput
+}
+
+export type worker_registration_requestUpdateToOneWithWhereWithoutWorkerInput = {
+  where?: Prisma.worker_registration_requestWhereInput
+  data: Prisma.XOR<Prisma.worker_registration_requestUpdateWithoutWorkerInput, Prisma.worker_registration_requestUncheckedUpdateWithoutWorkerInput>
+}
+
+export type worker_registration_requestUpdateWithoutWorkerInput = {
+  request_id?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  worker_document?: Prisma.worker_documentUpdateManyWithoutWorker_registration_requestNestedInput
+  admin?: Prisma.adminUpdateOneRequiredWithoutWorker_registration_requestNestedInput
+  service_owner?: Prisma.service_ownerUpdateOneRequiredWithoutWorker_registration_requestNestedInput
+}
+
+export type worker_registration_requestUncheckedUpdateWithoutWorkerInput = {
+  request_id?: Prisma.StringFieldUpdateOperationsInput | string
+  owner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  admin_id?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  worker_document?: Prisma.worker_documentUncheckedUpdateManyWithoutWorker_registration_requestNestedInput
+}
+
+export type worker_registration_requestCreateWithoutWorker_documentInput = {
+  request_id: string
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status?: $Enums.request_status_enum | null
+  remarks?: string | null
+  submitted_at?: Date | string | null
+  reviewed_at?: Date | string | null
+  worker_name?: string | null
+  phone?: string | null
+  address?: string | null
+  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
+  start_time?: Date | string | null
+  end_time?: Date | string | null
+  working_hours?: number | null
+  notes?: string | null
+  admin: Prisma.adminCreateNestedOneWithoutWorker_registration_requestInput
+  service_owner: Prisma.service_ownerCreateNestedOneWithoutWorker_registration_requestInput
+  worker?: Prisma.workerCreateNestedOneWithoutWorker_registration_requestInput
+}
+
+export type worker_registration_requestUncheckedCreateWithoutWorker_documentInput = {
+  request_id: string
+  owner_id: string
+  admin_id: string
+  worker_id?: string | null
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status?: $Enums.request_status_enum | null
+  remarks?: string | null
+  submitted_at?: Date | string | null
+  reviewed_at?: Date | string | null
+  worker_name?: string | null
+  phone?: string | null
+  address?: string | null
+  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
+  start_time?: Date | string | null
+  end_time?: Date | string | null
+  working_hours?: number | null
+  notes?: string | null
+}
+
+export type worker_registration_requestCreateOrConnectWithoutWorker_documentInput = {
+  where: Prisma.worker_registration_requestWhereUniqueInput
+  create: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutWorker_documentInput, Prisma.worker_registration_requestUncheckedCreateWithoutWorker_documentInput>
+}
+
+export type worker_registration_requestUpsertWithoutWorker_documentInput = {
+  update: Prisma.XOR<Prisma.worker_registration_requestUpdateWithoutWorker_documentInput, Prisma.worker_registration_requestUncheckedUpdateWithoutWorker_documentInput>
+  create: Prisma.XOR<Prisma.worker_registration_requestCreateWithoutWorker_documentInput, Prisma.worker_registration_requestUncheckedCreateWithoutWorker_documentInput>
+  where?: Prisma.worker_registration_requestWhereInput
+}
+
+export type worker_registration_requestUpdateToOneWithWhereWithoutWorker_documentInput = {
+  where?: Prisma.worker_registration_requestWhereInput
+  data: Prisma.XOR<Prisma.worker_registration_requestUpdateWithoutWorker_documentInput, Prisma.worker_registration_requestUncheckedUpdateWithoutWorker_documentInput>
+}
+
+export type worker_registration_requestUpdateWithoutWorker_documentInput = {
+  request_id?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  admin?: Prisma.adminUpdateOneRequiredWithoutWorker_registration_requestNestedInput
+  service_owner?: Prisma.service_ownerUpdateOneRequiredWithoutWorker_registration_requestNestedInput
+  worker?: Prisma.workerUpdateOneWithoutWorker_registration_requestNestedInput
+}
+
+export type worker_registration_requestUncheckedUpdateWithoutWorker_documentInput = {
+  request_id?: Prisma.StringFieldUpdateOperationsInput | string
+  owner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  admin_id?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+}
+
+export type worker_registration_requestCreateManyAdminInput = {
+  request_id: string
+  owner_id: string
+  worker_id?: string | null
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status?: $Enums.request_status_enum | null
+  remarks?: string | null
+  submitted_at?: Date | string | null
+  reviewed_at?: Date | string | null
+  worker_name?: string | null
+  phone?: string | null
+  address?: string | null
+  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
+  start_time?: Date | string | null
+  end_time?: Date | string | null
+  working_hours?: number | null
+  notes?: string | null
+}
+
+export type worker_registration_requestUpdateWithoutAdminInput = {
+  request_id?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  worker_document?: Prisma.worker_documentUpdateManyWithoutWorker_registration_requestNestedInput
+  service_owner?: Prisma.service_ownerUpdateOneRequiredWithoutWorker_registration_requestNestedInput
+  worker?: Prisma.workerUpdateOneWithoutWorker_registration_requestNestedInput
+}
+
+export type worker_registration_requestUncheckedUpdateWithoutAdminInput = {
+  request_id?: Prisma.StringFieldUpdateOperationsInput | string
+  owner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  worker_document?: Prisma.worker_documentUncheckedUpdateManyWithoutWorker_registration_requestNestedInput
+}
+
+export type worker_registration_requestUncheckedUpdateManyWithoutAdminInput = {
+  request_id?: Prisma.StringFieldUpdateOperationsInput | string
+  owner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type worker_registration_requestCreateManyService_ownerInput = {
   request_id: string
-  worker_name: string
-  phone: string
-  address: string
-  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
-  start_time: Date | string
-  end_time: Date | string
-  working_hours: number
-  notes?: string | null
-  status?: string
+  admin_id: string
+  worker_id?: string | null
+  applicant_name: string
+  applicant_phone: string
+  proposed_worker_type: $Enums.worker_domain_enum
+  status?: $Enums.request_status_enum | null
+  remarks?: string | null
   submitted_at?: Date | string | null
   reviewed_at?: Date | string | null
+  worker_name?: string | null
+  phone?: string | null
+  address?: string | null
+  skills?: Prisma.worker_registration_requestCreateskillsInput | string[]
+  start_time?: Date | string | null
+  end_time?: Date | string | null
+  working_hours?: number | null
+  notes?: string | null
 }
 
 export type worker_registration_requestUpdateWithoutService_ownerInput = {
   request_id?: Prisma.StringFieldUpdateOperationsInput | string
-  worker_name?: Prisma.StringFieldUpdateOperationsInput | string
-  phone?: Prisma.StringFieldUpdateOperationsInput | string
-  address?: Prisma.StringFieldUpdateOperationsInput | string
-  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
-  start_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  end_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  working_hours?: Prisma.IntFieldUpdateOperationsInput | number
-  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  worker_document?: Prisma.worker_documentUpdateManyWithoutWorker_registration_requestNestedInput
+  admin?: Prisma.adminUpdateOneRequiredWithoutWorker_registration_requestNestedInput
+  worker?: Prisma.workerUpdateOneWithoutWorker_registration_requestNestedInput
 }
 
 export type worker_registration_requestUncheckedUpdateWithoutService_ownerInput = {
   request_id?: Prisma.StringFieldUpdateOperationsInput | string
-  worker_name?: Prisma.StringFieldUpdateOperationsInput | string
-  phone?: Prisma.StringFieldUpdateOperationsInput | string
-  address?: Prisma.StringFieldUpdateOperationsInput | string
-  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
-  start_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  end_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  working_hours?: Prisma.IntFieldUpdateOperationsInput | number
-  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  admin_id?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  worker_document?: Prisma.worker_documentUncheckedUpdateManyWithoutWorker_registration_requestNestedInput
 }
 
 export type worker_registration_requestUncheckedUpdateManyWithoutService_ownerInput = {
   request_id?: Prisma.StringFieldUpdateOperationsInput | string
-  worker_name?: Prisma.StringFieldUpdateOperationsInput | string
-  phone?: Prisma.StringFieldUpdateOperationsInput | string
-  address?: Prisma.StringFieldUpdateOperationsInput | string
-  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
-  start_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  end_time?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  working_hours?: Prisma.IntFieldUpdateOperationsInput | number
-  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  admin_id?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  applicant_name?: Prisma.StringFieldUpdateOperationsInput | string
+  applicant_phone?: Prisma.StringFieldUpdateOperationsInput | string
+  proposed_worker_type?: Prisma.Enumworker_domain_enumFieldUpdateOperationsInput | $Enums.worker_domain_enum
+  status?: Prisma.NullableEnumrequest_status_enumFieldUpdateOperationsInput | $Enums.request_status_enum | null
+  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  worker_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.worker_registration_requestUpdateskillsInput | string[]
+  start_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  end_time?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  working_hours?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
+
+/**
+ * Count Type Worker_registration_requestCountOutputType
+ */
+
+export type Worker_registration_requestCountOutputType = {
+  worker_document: number
+}
+
+export type Worker_registration_requestCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  worker_document?: boolean | Worker_registration_requestCountOutputTypeCountWorker_documentArgs
+}
+
+/**
+ * Worker_registration_requestCountOutputType without action
+ */
+export type Worker_registration_requestCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Worker_registration_requestCountOutputType
+   */
+  select?: Prisma.Worker_registration_requestCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * Worker_registration_requestCountOutputType without action
+ */
+export type Worker_registration_requestCountOutputTypeCountWorker_documentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.worker_documentWhereInput
+}
 
 
 export type worker_registration_requestSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   request_id?: boolean
   owner_id?: boolean
+  admin_id?: boolean
+  worker_id?: boolean
+  applicant_name?: boolean
+  applicant_phone?: boolean
+  proposed_worker_type?: boolean
+  status?: boolean
+  remarks?: boolean
+  submitted_at?: boolean
+  reviewed_at?: boolean
   worker_name?: boolean
   phone?: boolean
   address?: boolean
@@ -738,15 +1439,25 @@ export type worker_registration_requestSelect<ExtArgs extends runtime.Types.Exte
   end_time?: boolean
   working_hours?: boolean
   notes?: boolean
-  status?: boolean
-  submitted_at?: boolean
-  reviewed_at?: boolean
-  service_owner?: boolean | Prisma.worker_registration_request$service_ownerArgs<ExtArgs>
+  worker_document?: boolean | Prisma.worker_registration_request$worker_documentArgs<ExtArgs>
+  admin?: boolean | Prisma.adminDefaultArgs<ExtArgs>
+  service_owner?: boolean | Prisma.service_ownerDefaultArgs<ExtArgs>
+  worker?: boolean | Prisma.worker_registration_request$workerArgs<ExtArgs>
+  _count?: boolean | Prisma.Worker_registration_requestCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["worker_registration_request"]>
 
 export type worker_registration_requestSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   request_id?: boolean
   owner_id?: boolean
+  admin_id?: boolean
+  worker_id?: boolean
+  applicant_name?: boolean
+  applicant_phone?: boolean
+  proposed_worker_type?: boolean
+  status?: boolean
+  remarks?: boolean
+  submitted_at?: boolean
+  reviewed_at?: boolean
   worker_name?: boolean
   phone?: boolean
   address?: boolean
@@ -755,15 +1466,23 @@ export type worker_registration_requestSelectCreateManyAndReturn<ExtArgs extends
   end_time?: boolean
   working_hours?: boolean
   notes?: boolean
-  status?: boolean
-  submitted_at?: boolean
-  reviewed_at?: boolean
-  service_owner?: boolean | Prisma.worker_registration_request$service_ownerArgs<ExtArgs>
+  admin?: boolean | Prisma.adminDefaultArgs<ExtArgs>
+  service_owner?: boolean | Prisma.service_ownerDefaultArgs<ExtArgs>
+  worker?: boolean | Prisma.worker_registration_request$workerArgs<ExtArgs>
 }, ExtArgs["result"]["worker_registration_request"]>
 
 export type worker_registration_requestSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   request_id?: boolean
   owner_id?: boolean
+  admin_id?: boolean
+  worker_id?: boolean
+  applicant_name?: boolean
+  applicant_phone?: boolean
+  proposed_worker_type?: boolean
+  status?: boolean
+  remarks?: boolean
+  submitted_at?: boolean
+  reviewed_at?: boolean
   worker_name?: boolean
   phone?: boolean
   address?: boolean
@@ -772,15 +1491,23 @@ export type worker_registration_requestSelectUpdateManyAndReturn<ExtArgs extends
   end_time?: boolean
   working_hours?: boolean
   notes?: boolean
-  status?: boolean
-  submitted_at?: boolean
-  reviewed_at?: boolean
-  service_owner?: boolean | Prisma.worker_registration_request$service_ownerArgs<ExtArgs>
+  admin?: boolean | Prisma.adminDefaultArgs<ExtArgs>
+  service_owner?: boolean | Prisma.service_ownerDefaultArgs<ExtArgs>
+  worker?: boolean | Prisma.worker_registration_request$workerArgs<ExtArgs>
 }, ExtArgs["result"]["worker_registration_request"]>
 
 export type worker_registration_requestSelectScalar = {
   request_id?: boolean
   owner_id?: boolean
+  admin_id?: boolean
+  worker_id?: boolean
+  applicant_name?: boolean
+  applicant_phone?: boolean
+  proposed_worker_type?: boolean
+  status?: boolean
+  remarks?: boolean
+  submitted_at?: boolean
+  reviewed_at?: boolean
   worker_name?: boolean
   phone?: boolean
   address?: boolean
@@ -789,41 +1516,55 @@ export type worker_registration_requestSelectScalar = {
   end_time?: boolean
   working_hours?: boolean
   notes?: boolean
-  status?: boolean
-  submitted_at?: boolean
-  reviewed_at?: boolean
 }
 
-export type worker_registration_requestOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"request_id" | "owner_id" | "worker_name" | "phone" | "address" | "skills" | "start_time" | "end_time" | "working_hours" | "notes" | "status" | "submitted_at" | "reviewed_at", ExtArgs["result"]["worker_registration_request"]>
+export type worker_registration_requestOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"request_id" | "owner_id" | "admin_id" | "worker_id" | "applicant_name" | "applicant_phone" | "proposed_worker_type" | "status" | "remarks" | "submitted_at" | "reviewed_at" | "worker_name" | "phone" | "address" | "skills" | "start_time" | "end_time" | "working_hours" | "notes", ExtArgs["result"]["worker_registration_request"]>
 export type worker_registration_requestInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  service_owner?: boolean | Prisma.worker_registration_request$service_ownerArgs<ExtArgs>
+  worker_document?: boolean | Prisma.worker_registration_request$worker_documentArgs<ExtArgs>
+  admin?: boolean | Prisma.adminDefaultArgs<ExtArgs>
+  service_owner?: boolean | Prisma.service_ownerDefaultArgs<ExtArgs>
+  worker?: boolean | Prisma.worker_registration_request$workerArgs<ExtArgs>
+  _count?: boolean | Prisma.Worker_registration_requestCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type worker_registration_requestIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  service_owner?: boolean | Prisma.worker_registration_request$service_ownerArgs<ExtArgs>
+  admin?: boolean | Prisma.adminDefaultArgs<ExtArgs>
+  service_owner?: boolean | Prisma.service_ownerDefaultArgs<ExtArgs>
+  worker?: boolean | Prisma.worker_registration_request$workerArgs<ExtArgs>
 }
 export type worker_registration_requestIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  service_owner?: boolean | Prisma.worker_registration_request$service_ownerArgs<ExtArgs>
+  admin?: boolean | Prisma.adminDefaultArgs<ExtArgs>
+  service_owner?: boolean | Prisma.service_ownerDefaultArgs<ExtArgs>
+  worker?: boolean | Prisma.worker_registration_request$workerArgs<ExtArgs>
 }
 
 export type $worker_registration_requestPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "worker_registration_request"
   objects: {
-    service_owner: Prisma.$service_ownerPayload<ExtArgs> | null
+    worker_document: Prisma.$worker_documentPayload<ExtArgs>[]
+    admin: Prisma.$adminPayload<ExtArgs>
+    service_owner: Prisma.$service_ownerPayload<ExtArgs>
+    worker: Prisma.$workerPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     request_id: string
-    owner_id: string | null
-    worker_name: string
-    phone: string
-    address: string
-    skills: string[]
-    start_time: Date
-    end_time: Date
-    working_hours: number
-    notes: string | null
-    status: string
+    owner_id: string
+    admin_id: string
+    worker_id: string | null
+    applicant_name: string
+    applicant_phone: string
+    proposed_worker_type: $Enums.worker_domain_enum
+    status: $Enums.request_status_enum | null
+    remarks: string | null
     submitted_at: Date | null
     reviewed_at: Date | null
+    worker_name: string | null
+    phone: string | null
+    address: string | null
+    skills: string[]
+    start_time: Date | null
+    end_time: Date | null
+    working_hours: number | null
+    notes: string | null
   }, ExtArgs["result"]["worker_registration_request"]>
   composites: {}
 }
@@ -1218,7 +1959,10 @@ readonly fields: worker_registration_requestFieldRefs;
  */
 export interface Prisma__worker_registration_requestClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  service_owner<T extends Prisma.worker_registration_request$service_ownerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.worker_registration_request$service_ownerArgs<ExtArgs>>): Prisma.Prisma__service_ownerClient<runtime.Types.Result.GetResult<Prisma.$service_ownerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  worker_document<T extends Prisma.worker_registration_request$worker_documentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.worker_registration_request$worker_documentArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$worker_documentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  admin<T extends Prisma.adminDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.adminDefaultArgs<ExtArgs>>): Prisma.Prisma__adminClient<runtime.Types.Result.GetResult<Prisma.$adminPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  service_owner<T extends Prisma.service_ownerDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.service_ownerDefaultArgs<ExtArgs>>): Prisma.Prisma__service_ownerClient<runtime.Types.Result.GetResult<Prisma.$service_ownerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  worker<T extends Prisma.worker_registration_request$workerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.worker_registration_request$workerArgs<ExtArgs>>): Prisma.Prisma__workerClient<runtime.Types.Result.GetResult<Prisma.$workerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1250,6 +1994,15 @@ export interface Prisma__worker_registration_requestClient<T, Null = never, ExtA
 export interface worker_registration_requestFieldRefs {
   readonly request_id: Prisma.FieldRef<"worker_registration_request", 'String'>
   readonly owner_id: Prisma.FieldRef<"worker_registration_request", 'String'>
+  readonly admin_id: Prisma.FieldRef<"worker_registration_request", 'String'>
+  readonly worker_id: Prisma.FieldRef<"worker_registration_request", 'String'>
+  readonly applicant_name: Prisma.FieldRef<"worker_registration_request", 'String'>
+  readonly applicant_phone: Prisma.FieldRef<"worker_registration_request", 'String'>
+  readonly proposed_worker_type: Prisma.FieldRef<"worker_registration_request", 'worker_domain_enum'>
+  readonly status: Prisma.FieldRef<"worker_registration_request", 'request_status_enum'>
+  readonly remarks: Prisma.FieldRef<"worker_registration_request", 'String'>
+  readonly submitted_at: Prisma.FieldRef<"worker_registration_request", 'DateTime'>
+  readonly reviewed_at: Prisma.FieldRef<"worker_registration_request", 'DateTime'>
   readonly worker_name: Prisma.FieldRef<"worker_registration_request", 'String'>
   readonly phone: Prisma.FieldRef<"worker_registration_request", 'String'>
   readonly address: Prisma.FieldRef<"worker_registration_request", 'String'>
@@ -1258,9 +2011,6 @@ export interface worker_registration_requestFieldRefs {
   readonly end_time: Prisma.FieldRef<"worker_registration_request", 'DateTime'>
   readonly working_hours: Prisma.FieldRef<"worker_registration_request", 'Int'>
   readonly notes: Prisma.FieldRef<"worker_registration_request", 'String'>
-  readonly status: Prisma.FieldRef<"worker_registration_request", 'String'>
-  readonly submitted_at: Prisma.FieldRef<"worker_registration_request", 'DateTime'>
-  readonly reviewed_at: Prisma.FieldRef<"worker_registration_request", 'DateTime'>
 }
     
 
@@ -1662,22 +2412,46 @@ export type worker_registration_requestDeleteManyArgs<ExtArgs extends runtime.Ty
 }
 
 /**
- * worker_registration_request.service_owner
+ * worker_registration_request.worker_document
  */
-export type worker_registration_request$service_ownerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+export type worker_registration_request$worker_documentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   /**
-   * Select specific fields to fetch from the service_owner
+   * Select specific fields to fetch from the worker_document
    */
-  select?: Prisma.service_ownerSelect<ExtArgs> | null
+  select?: Prisma.worker_documentSelect<ExtArgs> | null
   /**
-   * Omit specific fields from the service_owner
+   * Omit specific fields from the worker_document
    */
-  omit?: Prisma.service_ownerOmit<ExtArgs> | null
+  omit?: Prisma.worker_documentOmit<ExtArgs> | null
   /**
    * Choose, which related nodes to fetch as well
    */
-  include?: Prisma.service_ownerInclude<ExtArgs> | null
-  where?: Prisma.service_ownerWhereInput
+  include?: Prisma.worker_documentInclude<ExtArgs> | null
+  where?: Prisma.worker_documentWhereInput
+  orderBy?: Prisma.worker_documentOrderByWithRelationInput | Prisma.worker_documentOrderByWithRelationInput[]
+  cursor?: Prisma.worker_documentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.Worker_documentScalarFieldEnum | Prisma.Worker_documentScalarFieldEnum[]
+}
+
+/**
+ * worker_registration_request.worker
+ */
+export type worker_registration_request$workerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the worker
+   */
+  select?: Prisma.workerSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the worker
+   */
+  omit?: Prisma.workerOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.workerInclude<ExtArgs> | null
+  where?: Prisma.workerWhereInput
 }
 
 /**

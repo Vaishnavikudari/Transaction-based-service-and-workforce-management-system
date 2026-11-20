@@ -26,76 +26,100 @@ export type AggregateWorker_document = {
 
 export type Worker_documentMinAggregateOutputType = {
   document_id: string | null
+  request_id: string | null
   worker_id: string | null
+  document_type: $Enums.doc_type_enum | null
+  document_number: string | null
+  file_url: string | null
+  verification_status: $Enums.doc_status_enum | null
+  uploaded_at: Date | null
   doc_type: string | null
   file_name: string | null
-  file_url: string | null
   status: string | null
-  admin_remarks: string | null
   submitted_at: Date | null
-  updated_at: Date | null
+  admin_remarks: string | null
 }
 
 export type Worker_documentMaxAggregateOutputType = {
   document_id: string | null
+  request_id: string | null
   worker_id: string | null
+  document_type: $Enums.doc_type_enum | null
+  document_number: string | null
+  file_url: string | null
+  verification_status: $Enums.doc_status_enum | null
+  uploaded_at: Date | null
   doc_type: string | null
   file_name: string | null
-  file_url: string | null
   status: string | null
-  admin_remarks: string | null
   submitted_at: Date | null
-  updated_at: Date | null
+  admin_remarks: string | null
 }
 
 export type Worker_documentCountAggregateOutputType = {
   document_id: number
+  request_id: number
   worker_id: number
+  document_type: number
+  document_number: number
+  file_url: number
+  verification_status: number
+  uploaded_at: number
   doc_type: number
   file_name: number
-  file_url: number
   status: number
-  admin_remarks: number
   submitted_at: number
-  updated_at: number
+  admin_remarks: number
   _all: number
 }
 
 
 export type Worker_documentMinAggregateInputType = {
   document_id?: true
+  request_id?: true
   worker_id?: true
+  document_type?: true
+  document_number?: true
+  file_url?: true
+  verification_status?: true
+  uploaded_at?: true
   doc_type?: true
   file_name?: true
-  file_url?: true
   status?: true
-  admin_remarks?: true
   submitted_at?: true
-  updated_at?: true
+  admin_remarks?: true
 }
 
 export type Worker_documentMaxAggregateInputType = {
   document_id?: true
+  request_id?: true
   worker_id?: true
+  document_type?: true
+  document_number?: true
+  file_url?: true
+  verification_status?: true
+  uploaded_at?: true
   doc_type?: true
   file_name?: true
-  file_url?: true
   status?: true
-  admin_remarks?: true
   submitted_at?: true
-  updated_at?: true
+  admin_remarks?: true
 }
 
 export type Worker_documentCountAggregateInputType = {
   document_id?: true
+  request_id?: true
   worker_id?: true
+  document_type?: true
+  document_number?: true
+  file_url?: true
+  verification_status?: true
+  uploaded_at?: true
   doc_type?: true
   file_name?: true
-  file_url?: true
   status?: true
-  admin_remarks?: true
   submitted_at?: true
-  updated_at?: true
+  admin_remarks?: true
   _all?: true
 }
 
@@ -173,14 +197,18 @@ export type worker_documentGroupByArgs<ExtArgs extends runtime.Types.Extensions.
 
 export type Worker_documentGroupByOutputType = {
   document_id: string
+  request_id: string
   worker_id: string | null
-  doc_type: string
+  document_type: $Enums.doc_type_enum
+  document_number: string
+  file_url: string
+  verification_status: $Enums.doc_status_enum | null
+  uploaded_at: Date | null
+  doc_type: string | null
   file_name: string | null
-  file_url: string | null
-  status: string
-  admin_remarks: string | null
+  status: string | null
   submitted_at: Date | null
-  updated_at: Date | null
+  admin_remarks: string | null
   _count: Worker_documentCountAggregateOutputType | null
   _min: Worker_documentMinAggregateOutputType | null
   _max: Worker_documentMaxAggregateOutputType | null
@@ -206,27 +234,37 @@ export type worker_documentWhereInput = {
   OR?: Prisma.worker_documentWhereInput[]
   NOT?: Prisma.worker_documentWhereInput | Prisma.worker_documentWhereInput[]
   document_id?: Prisma.StringFilter<"worker_document"> | string
+  request_id?: Prisma.StringFilter<"worker_document"> | string
   worker_id?: Prisma.StringNullableFilter<"worker_document"> | string | null
-  doc_type?: Prisma.StringFilter<"worker_document"> | string
+  document_type?: Prisma.Enumdoc_type_enumFilter<"worker_document"> | $Enums.doc_type_enum
+  document_number?: Prisma.StringFilter<"worker_document"> | string
+  file_url?: Prisma.StringFilter<"worker_document"> | string
+  verification_status?: Prisma.Enumdoc_status_enumNullableFilter<"worker_document"> | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.DateTimeNullableFilter<"worker_document"> | Date | string | null
+  doc_type?: Prisma.StringNullableFilter<"worker_document"> | string | null
   file_name?: Prisma.StringNullableFilter<"worker_document"> | string | null
-  file_url?: Prisma.StringNullableFilter<"worker_document"> | string | null
-  status?: Prisma.StringFilter<"worker_document"> | string
-  admin_remarks?: Prisma.StringNullableFilter<"worker_document"> | string | null
+  status?: Prisma.StringNullableFilter<"worker_document"> | string | null
   submitted_at?: Prisma.DateTimeNullableFilter<"worker_document"> | Date | string | null
-  updated_at?: Prisma.DateTimeNullableFilter<"worker_document"> | Date | string | null
+  admin_remarks?: Prisma.StringNullableFilter<"worker_document"> | string | null
+  worker_registration_request?: Prisma.XOR<Prisma.Worker_registration_requestScalarRelationFilter, Prisma.worker_registration_requestWhereInput>
   worker?: Prisma.XOR<Prisma.WorkerNullableScalarRelationFilter, Prisma.workerWhereInput> | null
 }
 
 export type worker_documentOrderByWithRelationInput = {
   document_id?: Prisma.SortOrder
+  request_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrderInput | Prisma.SortOrder
-  doc_type?: Prisma.SortOrder
+  document_type?: Prisma.SortOrder
+  document_number?: Prisma.SortOrder
+  file_url?: Prisma.SortOrder
+  verification_status?: Prisma.SortOrderInput | Prisma.SortOrder
+  uploaded_at?: Prisma.SortOrderInput | Prisma.SortOrder
+  doc_type?: Prisma.SortOrderInput | Prisma.SortOrder
   file_name?: Prisma.SortOrderInput | Prisma.SortOrder
-  file_url?: Prisma.SortOrderInput | Prisma.SortOrder
-  status?: Prisma.SortOrder
-  admin_remarks?: Prisma.SortOrderInput | Prisma.SortOrder
+  status?: Prisma.SortOrderInput | Prisma.SortOrder
   submitted_at?: Prisma.SortOrderInput | Prisma.SortOrder
-  updated_at?: Prisma.SortOrderInput | Prisma.SortOrder
+  admin_remarks?: Prisma.SortOrderInput | Prisma.SortOrder
+  worker_registration_request?: Prisma.worker_registration_requestOrderByWithRelationInput
   worker?: Prisma.workerOrderByWithRelationInput
 }
 
@@ -235,27 +273,36 @@ export type worker_documentWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.worker_documentWhereInput | Prisma.worker_documentWhereInput[]
   OR?: Prisma.worker_documentWhereInput[]
   NOT?: Prisma.worker_documentWhereInput | Prisma.worker_documentWhereInput[]
+  request_id?: Prisma.StringFilter<"worker_document"> | string
   worker_id?: Prisma.StringNullableFilter<"worker_document"> | string | null
-  doc_type?: Prisma.StringFilter<"worker_document"> | string
+  document_type?: Prisma.Enumdoc_type_enumFilter<"worker_document"> | $Enums.doc_type_enum
+  document_number?: Prisma.StringFilter<"worker_document"> | string
+  file_url?: Prisma.StringFilter<"worker_document"> | string
+  verification_status?: Prisma.Enumdoc_status_enumNullableFilter<"worker_document"> | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.DateTimeNullableFilter<"worker_document"> | Date | string | null
+  doc_type?: Prisma.StringNullableFilter<"worker_document"> | string | null
   file_name?: Prisma.StringNullableFilter<"worker_document"> | string | null
-  file_url?: Prisma.StringNullableFilter<"worker_document"> | string | null
-  status?: Prisma.StringFilter<"worker_document"> | string
-  admin_remarks?: Prisma.StringNullableFilter<"worker_document"> | string | null
+  status?: Prisma.StringNullableFilter<"worker_document"> | string | null
   submitted_at?: Prisma.DateTimeNullableFilter<"worker_document"> | Date | string | null
-  updated_at?: Prisma.DateTimeNullableFilter<"worker_document"> | Date | string | null
+  admin_remarks?: Prisma.StringNullableFilter<"worker_document"> | string | null
+  worker_registration_request?: Prisma.XOR<Prisma.Worker_registration_requestScalarRelationFilter, Prisma.worker_registration_requestWhereInput>
   worker?: Prisma.XOR<Prisma.WorkerNullableScalarRelationFilter, Prisma.workerWhereInput> | null
 }, "document_id">
 
 export type worker_documentOrderByWithAggregationInput = {
   document_id?: Prisma.SortOrder
+  request_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrderInput | Prisma.SortOrder
-  doc_type?: Prisma.SortOrder
+  document_type?: Prisma.SortOrder
+  document_number?: Prisma.SortOrder
+  file_url?: Prisma.SortOrder
+  verification_status?: Prisma.SortOrderInput | Prisma.SortOrder
+  uploaded_at?: Prisma.SortOrderInput | Prisma.SortOrder
+  doc_type?: Prisma.SortOrderInput | Prisma.SortOrder
   file_name?: Prisma.SortOrderInput | Prisma.SortOrder
-  file_url?: Prisma.SortOrderInput | Prisma.SortOrder
-  status?: Prisma.SortOrder
-  admin_remarks?: Prisma.SortOrderInput | Prisma.SortOrder
+  status?: Prisma.SortOrderInput | Prisma.SortOrder
   submitted_at?: Prisma.SortOrderInput | Prisma.SortOrder
-  updated_at?: Prisma.SortOrderInput | Prisma.SortOrder
+  admin_remarks?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.worker_documentCountOrderByAggregateInput
   _max?: Prisma.worker_documentMaxOrderByAggregateInput
   _min?: Prisma.worker_documentMinOrderByAggregateInput
@@ -266,97 +313,128 @@ export type worker_documentScalarWhereWithAggregatesInput = {
   OR?: Prisma.worker_documentScalarWhereWithAggregatesInput[]
   NOT?: Prisma.worker_documentScalarWhereWithAggregatesInput | Prisma.worker_documentScalarWhereWithAggregatesInput[]
   document_id?: Prisma.StringWithAggregatesFilter<"worker_document"> | string
+  request_id?: Prisma.StringWithAggregatesFilter<"worker_document"> | string
   worker_id?: Prisma.StringNullableWithAggregatesFilter<"worker_document"> | string | null
-  doc_type?: Prisma.StringWithAggregatesFilter<"worker_document"> | string
+  document_type?: Prisma.Enumdoc_type_enumWithAggregatesFilter<"worker_document"> | $Enums.doc_type_enum
+  document_number?: Prisma.StringWithAggregatesFilter<"worker_document"> | string
+  file_url?: Prisma.StringWithAggregatesFilter<"worker_document"> | string
+  verification_status?: Prisma.Enumdoc_status_enumNullableWithAggregatesFilter<"worker_document"> | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.DateTimeNullableWithAggregatesFilter<"worker_document"> | Date | string | null
+  doc_type?: Prisma.StringNullableWithAggregatesFilter<"worker_document"> | string | null
   file_name?: Prisma.StringNullableWithAggregatesFilter<"worker_document"> | string | null
-  file_url?: Prisma.StringNullableWithAggregatesFilter<"worker_document"> | string | null
-  status?: Prisma.StringWithAggregatesFilter<"worker_document"> | string
-  admin_remarks?: Prisma.StringNullableWithAggregatesFilter<"worker_document"> | string | null
+  status?: Prisma.StringNullableWithAggregatesFilter<"worker_document"> | string | null
   submitted_at?: Prisma.DateTimeNullableWithAggregatesFilter<"worker_document"> | Date | string | null
-  updated_at?: Prisma.DateTimeNullableWithAggregatesFilter<"worker_document"> | Date | string | null
+  admin_remarks?: Prisma.StringNullableWithAggregatesFilter<"worker_document"> | string | null
 }
 
 export type worker_documentCreateInput = {
   document_id: string
-  doc_type: string
+  document_type: $Enums.doc_type_enum
+  document_number: string
+  file_url: string
+  verification_status?: $Enums.doc_status_enum | null
+  uploaded_at?: Date | string | null
+  doc_type?: string | null
   file_name?: string | null
-  file_url?: string | null
-  status?: string
-  admin_remarks?: string | null
+  status?: string | null
   submitted_at?: Date | string | null
-  updated_at?: Date | string | null
+  admin_remarks?: string | null
+  worker_registration_request: Prisma.worker_registration_requestCreateNestedOneWithoutWorker_documentInput
   worker?: Prisma.workerCreateNestedOneWithoutWorker_documentInput
 }
 
 export type worker_documentUncheckedCreateInput = {
   document_id: string
+  request_id: string
   worker_id?: string | null
-  doc_type: string
+  document_type: $Enums.doc_type_enum
+  document_number: string
+  file_url: string
+  verification_status?: $Enums.doc_status_enum | null
+  uploaded_at?: Date | string | null
+  doc_type?: string | null
   file_name?: string | null
-  file_url?: string | null
-  status?: string
-  admin_remarks?: string | null
+  status?: string | null
   submitted_at?: Date | string | null
-  updated_at?: Date | string | null
+  admin_remarks?: string | null
 }
 
 export type worker_documentUpdateInput = {
   document_id?: Prisma.StringFieldUpdateOperationsInput | string
-  doc_type?: Prisma.StringFieldUpdateOperationsInput | string
+  document_type?: Prisma.Enumdoc_type_enumFieldUpdateOperationsInput | $Enums.doc_type_enum
+  document_number?: Prisma.StringFieldUpdateOperationsInput | string
+  file_url?: Prisma.StringFieldUpdateOperationsInput | string
+  verification_status?: Prisma.NullableEnumdoc_status_enumFieldUpdateOperationsInput | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  doc_type?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   file_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  file_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
-  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  worker_registration_request?: Prisma.worker_registration_requestUpdateOneRequiredWithoutWorker_documentNestedInput
   worker?: Prisma.workerUpdateOneWithoutWorker_documentNestedInput
 }
 
 export type worker_documentUncheckedUpdateInput = {
   document_id?: Prisma.StringFieldUpdateOperationsInput | string
+  request_id?: Prisma.StringFieldUpdateOperationsInput | string
   worker_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  doc_type?: Prisma.StringFieldUpdateOperationsInput | string
+  document_type?: Prisma.Enumdoc_type_enumFieldUpdateOperationsInput | $Enums.doc_type_enum
+  document_number?: Prisma.StringFieldUpdateOperationsInput | string
+  file_url?: Prisma.StringFieldUpdateOperationsInput | string
+  verification_status?: Prisma.NullableEnumdoc_status_enumFieldUpdateOperationsInput | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  doc_type?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   file_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  file_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
-  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type worker_documentCreateManyInput = {
   document_id: string
+  request_id: string
   worker_id?: string | null
-  doc_type: string
+  document_type: $Enums.doc_type_enum
+  document_number: string
+  file_url: string
+  verification_status?: $Enums.doc_status_enum | null
+  uploaded_at?: Date | string | null
+  doc_type?: string | null
   file_name?: string | null
-  file_url?: string | null
-  status?: string
-  admin_remarks?: string | null
+  status?: string | null
   submitted_at?: Date | string | null
-  updated_at?: Date | string | null
+  admin_remarks?: string | null
 }
 
 export type worker_documentUpdateManyMutationInput = {
   document_id?: Prisma.StringFieldUpdateOperationsInput | string
-  doc_type?: Prisma.StringFieldUpdateOperationsInput | string
+  document_type?: Prisma.Enumdoc_type_enumFieldUpdateOperationsInput | $Enums.doc_type_enum
+  document_number?: Prisma.StringFieldUpdateOperationsInput | string
+  file_url?: Prisma.StringFieldUpdateOperationsInput | string
+  verification_status?: Prisma.NullableEnumdoc_status_enumFieldUpdateOperationsInput | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  doc_type?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   file_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  file_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
-  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type worker_documentUncheckedUpdateManyInput = {
   document_id?: Prisma.StringFieldUpdateOperationsInput | string
+  request_id?: Prisma.StringFieldUpdateOperationsInput | string
   worker_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  doc_type?: Prisma.StringFieldUpdateOperationsInput | string
+  document_type?: Prisma.Enumdoc_type_enumFieldUpdateOperationsInput | $Enums.doc_type_enum
+  document_number?: Prisma.StringFieldUpdateOperationsInput | string
+  file_url?: Prisma.StringFieldUpdateOperationsInput | string
+  verification_status?: Prisma.NullableEnumdoc_status_enumFieldUpdateOperationsInput | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  doc_type?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   file_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  file_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
-  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type Worker_documentListRelationFilter = {
@@ -371,38 +449,50 @@ export type worker_documentOrderByRelationAggregateInput = {
 
 export type worker_documentCountOrderByAggregateInput = {
   document_id?: Prisma.SortOrder
+  request_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
+  document_type?: Prisma.SortOrder
+  document_number?: Prisma.SortOrder
+  file_url?: Prisma.SortOrder
+  verification_status?: Prisma.SortOrder
+  uploaded_at?: Prisma.SortOrder
   doc_type?: Prisma.SortOrder
   file_name?: Prisma.SortOrder
-  file_url?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  admin_remarks?: Prisma.SortOrder
   submitted_at?: Prisma.SortOrder
-  updated_at?: Prisma.SortOrder
+  admin_remarks?: Prisma.SortOrder
 }
 
 export type worker_documentMaxOrderByAggregateInput = {
   document_id?: Prisma.SortOrder
+  request_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
+  document_type?: Prisma.SortOrder
+  document_number?: Prisma.SortOrder
+  file_url?: Prisma.SortOrder
+  verification_status?: Prisma.SortOrder
+  uploaded_at?: Prisma.SortOrder
   doc_type?: Prisma.SortOrder
   file_name?: Prisma.SortOrder
-  file_url?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  admin_remarks?: Prisma.SortOrder
   submitted_at?: Prisma.SortOrder
-  updated_at?: Prisma.SortOrder
+  admin_remarks?: Prisma.SortOrder
 }
 
 export type worker_documentMinOrderByAggregateInput = {
   document_id?: Prisma.SortOrder
+  request_id?: Prisma.SortOrder
   worker_id?: Prisma.SortOrder
+  document_type?: Prisma.SortOrder
+  document_number?: Prisma.SortOrder
+  file_url?: Prisma.SortOrder
+  verification_status?: Prisma.SortOrder
+  uploaded_at?: Prisma.SortOrder
   doc_type?: Prisma.SortOrder
   file_name?: Prisma.SortOrder
-  file_url?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  admin_remarks?: Prisma.SortOrder
   submitted_at?: Prisma.SortOrder
-  updated_at?: Prisma.SortOrder
+  admin_remarks?: Prisma.SortOrder
 }
 
 export type worker_documentCreateNestedManyWithoutWorkerInput = {
@@ -447,26 +537,84 @@ export type worker_documentUncheckedUpdateManyWithoutWorkerNestedInput = {
   deleteMany?: Prisma.worker_documentScalarWhereInput | Prisma.worker_documentScalarWhereInput[]
 }
 
+export type Enumdoc_type_enumFieldUpdateOperationsInput = {
+  set?: $Enums.doc_type_enum
+}
+
+export type NullableEnumdoc_status_enumFieldUpdateOperationsInput = {
+  set?: $Enums.doc_status_enum | null
+}
+
+export type worker_documentCreateNestedManyWithoutWorker_registration_requestInput = {
+  create?: Prisma.XOR<Prisma.worker_documentCreateWithoutWorker_registration_requestInput, Prisma.worker_documentUncheckedCreateWithoutWorker_registration_requestInput> | Prisma.worker_documentCreateWithoutWorker_registration_requestInput[] | Prisma.worker_documentUncheckedCreateWithoutWorker_registration_requestInput[]
+  connectOrCreate?: Prisma.worker_documentCreateOrConnectWithoutWorker_registration_requestInput | Prisma.worker_documentCreateOrConnectWithoutWorker_registration_requestInput[]
+  createMany?: Prisma.worker_documentCreateManyWorker_registration_requestInputEnvelope
+  connect?: Prisma.worker_documentWhereUniqueInput | Prisma.worker_documentWhereUniqueInput[]
+}
+
+export type worker_documentUncheckedCreateNestedManyWithoutWorker_registration_requestInput = {
+  create?: Prisma.XOR<Prisma.worker_documentCreateWithoutWorker_registration_requestInput, Prisma.worker_documentUncheckedCreateWithoutWorker_registration_requestInput> | Prisma.worker_documentCreateWithoutWorker_registration_requestInput[] | Prisma.worker_documentUncheckedCreateWithoutWorker_registration_requestInput[]
+  connectOrCreate?: Prisma.worker_documentCreateOrConnectWithoutWorker_registration_requestInput | Prisma.worker_documentCreateOrConnectWithoutWorker_registration_requestInput[]
+  createMany?: Prisma.worker_documentCreateManyWorker_registration_requestInputEnvelope
+  connect?: Prisma.worker_documentWhereUniqueInput | Prisma.worker_documentWhereUniqueInput[]
+}
+
+export type worker_documentUpdateManyWithoutWorker_registration_requestNestedInput = {
+  create?: Prisma.XOR<Prisma.worker_documentCreateWithoutWorker_registration_requestInput, Prisma.worker_documentUncheckedCreateWithoutWorker_registration_requestInput> | Prisma.worker_documentCreateWithoutWorker_registration_requestInput[] | Prisma.worker_documentUncheckedCreateWithoutWorker_registration_requestInput[]
+  connectOrCreate?: Prisma.worker_documentCreateOrConnectWithoutWorker_registration_requestInput | Prisma.worker_documentCreateOrConnectWithoutWorker_registration_requestInput[]
+  upsert?: Prisma.worker_documentUpsertWithWhereUniqueWithoutWorker_registration_requestInput | Prisma.worker_documentUpsertWithWhereUniqueWithoutWorker_registration_requestInput[]
+  createMany?: Prisma.worker_documentCreateManyWorker_registration_requestInputEnvelope
+  set?: Prisma.worker_documentWhereUniqueInput | Prisma.worker_documentWhereUniqueInput[]
+  disconnect?: Prisma.worker_documentWhereUniqueInput | Prisma.worker_documentWhereUniqueInput[]
+  delete?: Prisma.worker_documentWhereUniqueInput | Prisma.worker_documentWhereUniqueInput[]
+  connect?: Prisma.worker_documentWhereUniqueInput | Prisma.worker_documentWhereUniqueInput[]
+  update?: Prisma.worker_documentUpdateWithWhereUniqueWithoutWorker_registration_requestInput | Prisma.worker_documentUpdateWithWhereUniqueWithoutWorker_registration_requestInput[]
+  updateMany?: Prisma.worker_documentUpdateManyWithWhereWithoutWorker_registration_requestInput | Prisma.worker_documentUpdateManyWithWhereWithoutWorker_registration_requestInput[]
+  deleteMany?: Prisma.worker_documentScalarWhereInput | Prisma.worker_documentScalarWhereInput[]
+}
+
+export type worker_documentUncheckedUpdateManyWithoutWorker_registration_requestNestedInput = {
+  create?: Prisma.XOR<Prisma.worker_documentCreateWithoutWorker_registration_requestInput, Prisma.worker_documentUncheckedCreateWithoutWorker_registration_requestInput> | Prisma.worker_documentCreateWithoutWorker_registration_requestInput[] | Prisma.worker_documentUncheckedCreateWithoutWorker_registration_requestInput[]
+  connectOrCreate?: Prisma.worker_documentCreateOrConnectWithoutWorker_registration_requestInput | Prisma.worker_documentCreateOrConnectWithoutWorker_registration_requestInput[]
+  upsert?: Prisma.worker_documentUpsertWithWhereUniqueWithoutWorker_registration_requestInput | Prisma.worker_documentUpsertWithWhereUniqueWithoutWorker_registration_requestInput[]
+  createMany?: Prisma.worker_documentCreateManyWorker_registration_requestInputEnvelope
+  set?: Prisma.worker_documentWhereUniqueInput | Prisma.worker_documentWhereUniqueInput[]
+  disconnect?: Prisma.worker_documentWhereUniqueInput | Prisma.worker_documentWhereUniqueInput[]
+  delete?: Prisma.worker_documentWhereUniqueInput | Prisma.worker_documentWhereUniqueInput[]
+  connect?: Prisma.worker_documentWhereUniqueInput | Prisma.worker_documentWhereUniqueInput[]
+  update?: Prisma.worker_documentUpdateWithWhereUniqueWithoutWorker_registration_requestInput | Prisma.worker_documentUpdateWithWhereUniqueWithoutWorker_registration_requestInput[]
+  updateMany?: Prisma.worker_documentUpdateManyWithWhereWithoutWorker_registration_requestInput | Prisma.worker_documentUpdateManyWithWhereWithoutWorker_registration_requestInput[]
+  deleteMany?: Prisma.worker_documentScalarWhereInput | Prisma.worker_documentScalarWhereInput[]
+}
+
 export type worker_documentCreateWithoutWorkerInput = {
   document_id: string
-  doc_type: string
+  document_type: $Enums.doc_type_enum
+  document_number: string
+  file_url: string
+  verification_status?: $Enums.doc_status_enum | null
+  uploaded_at?: Date | string | null
+  doc_type?: string | null
   file_name?: string | null
-  file_url?: string | null
-  status?: string
-  admin_remarks?: string | null
+  status?: string | null
   submitted_at?: Date | string | null
-  updated_at?: Date | string | null
+  admin_remarks?: string | null
+  worker_registration_request: Prisma.worker_registration_requestCreateNestedOneWithoutWorker_documentInput
 }
 
 export type worker_documentUncheckedCreateWithoutWorkerInput = {
   document_id: string
-  doc_type: string
+  request_id: string
+  document_type: $Enums.doc_type_enum
+  document_number: string
+  file_url: string
+  verification_status?: $Enums.doc_status_enum | null
+  uploaded_at?: Date | string | null
+  doc_type?: string | null
   file_name?: string | null
-  file_url?: string | null
-  status?: string
-  admin_remarks?: string | null
+  status?: string | null
   submitted_at?: Date | string | null
-  updated_at?: Date | string | null
+  admin_remarks?: string | null
 }
 
 export type worker_documentCreateOrConnectWithoutWorkerInput = {
@@ -500,139 +648,302 @@ export type worker_documentScalarWhereInput = {
   OR?: Prisma.worker_documentScalarWhereInput[]
   NOT?: Prisma.worker_documentScalarWhereInput | Prisma.worker_documentScalarWhereInput[]
   document_id?: Prisma.StringFilter<"worker_document"> | string
+  request_id?: Prisma.StringFilter<"worker_document"> | string
   worker_id?: Prisma.StringNullableFilter<"worker_document"> | string | null
-  doc_type?: Prisma.StringFilter<"worker_document"> | string
+  document_type?: Prisma.Enumdoc_type_enumFilter<"worker_document"> | $Enums.doc_type_enum
+  document_number?: Prisma.StringFilter<"worker_document"> | string
+  file_url?: Prisma.StringFilter<"worker_document"> | string
+  verification_status?: Prisma.Enumdoc_status_enumNullableFilter<"worker_document"> | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.DateTimeNullableFilter<"worker_document"> | Date | string | null
+  doc_type?: Prisma.StringNullableFilter<"worker_document"> | string | null
   file_name?: Prisma.StringNullableFilter<"worker_document"> | string | null
-  file_url?: Prisma.StringNullableFilter<"worker_document"> | string | null
-  status?: Prisma.StringFilter<"worker_document"> | string
-  admin_remarks?: Prisma.StringNullableFilter<"worker_document"> | string | null
+  status?: Prisma.StringNullableFilter<"worker_document"> | string | null
   submitted_at?: Prisma.DateTimeNullableFilter<"worker_document"> | Date | string | null
-  updated_at?: Prisma.DateTimeNullableFilter<"worker_document"> | Date | string | null
+  admin_remarks?: Prisma.StringNullableFilter<"worker_document"> | string | null
+}
+
+export type worker_documentCreateWithoutWorker_registration_requestInput = {
+  document_id: string
+  document_type: $Enums.doc_type_enum
+  document_number: string
+  file_url: string
+  verification_status?: $Enums.doc_status_enum | null
+  uploaded_at?: Date | string | null
+  doc_type?: string | null
+  file_name?: string | null
+  status?: string | null
+  submitted_at?: Date | string | null
+  admin_remarks?: string | null
+  worker?: Prisma.workerCreateNestedOneWithoutWorker_documentInput
+}
+
+export type worker_documentUncheckedCreateWithoutWorker_registration_requestInput = {
+  document_id: string
+  worker_id?: string | null
+  document_type: $Enums.doc_type_enum
+  document_number: string
+  file_url: string
+  verification_status?: $Enums.doc_status_enum | null
+  uploaded_at?: Date | string | null
+  doc_type?: string | null
+  file_name?: string | null
+  status?: string | null
+  submitted_at?: Date | string | null
+  admin_remarks?: string | null
+}
+
+export type worker_documentCreateOrConnectWithoutWorker_registration_requestInput = {
+  where: Prisma.worker_documentWhereUniqueInput
+  create: Prisma.XOR<Prisma.worker_documentCreateWithoutWorker_registration_requestInput, Prisma.worker_documentUncheckedCreateWithoutWorker_registration_requestInput>
+}
+
+export type worker_documentCreateManyWorker_registration_requestInputEnvelope = {
+  data: Prisma.worker_documentCreateManyWorker_registration_requestInput | Prisma.worker_documentCreateManyWorker_registration_requestInput[]
+  skipDuplicates?: boolean
+}
+
+export type worker_documentUpsertWithWhereUniqueWithoutWorker_registration_requestInput = {
+  where: Prisma.worker_documentWhereUniqueInput
+  update: Prisma.XOR<Prisma.worker_documentUpdateWithoutWorker_registration_requestInput, Prisma.worker_documentUncheckedUpdateWithoutWorker_registration_requestInput>
+  create: Prisma.XOR<Prisma.worker_documentCreateWithoutWorker_registration_requestInput, Prisma.worker_documentUncheckedCreateWithoutWorker_registration_requestInput>
+}
+
+export type worker_documentUpdateWithWhereUniqueWithoutWorker_registration_requestInput = {
+  where: Prisma.worker_documentWhereUniqueInput
+  data: Prisma.XOR<Prisma.worker_documentUpdateWithoutWorker_registration_requestInput, Prisma.worker_documentUncheckedUpdateWithoutWorker_registration_requestInput>
+}
+
+export type worker_documentUpdateManyWithWhereWithoutWorker_registration_requestInput = {
+  where: Prisma.worker_documentScalarWhereInput
+  data: Prisma.XOR<Prisma.worker_documentUpdateManyMutationInput, Prisma.worker_documentUncheckedUpdateManyWithoutWorker_registration_requestInput>
 }
 
 export type worker_documentCreateManyWorkerInput = {
   document_id: string
-  doc_type: string
+  request_id: string
+  document_type: $Enums.doc_type_enum
+  document_number: string
+  file_url: string
+  verification_status?: $Enums.doc_status_enum | null
+  uploaded_at?: Date | string | null
+  doc_type?: string | null
   file_name?: string | null
-  file_url?: string | null
-  status?: string
-  admin_remarks?: string | null
+  status?: string | null
   submitted_at?: Date | string | null
-  updated_at?: Date | string | null
+  admin_remarks?: string | null
 }
 
 export type worker_documentUpdateWithoutWorkerInput = {
   document_id?: Prisma.StringFieldUpdateOperationsInput | string
-  doc_type?: Prisma.StringFieldUpdateOperationsInput | string
+  document_type?: Prisma.Enumdoc_type_enumFieldUpdateOperationsInput | $Enums.doc_type_enum
+  document_number?: Prisma.StringFieldUpdateOperationsInput | string
+  file_url?: Prisma.StringFieldUpdateOperationsInput | string
+  verification_status?: Prisma.NullableEnumdoc_status_enumFieldUpdateOperationsInput | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  doc_type?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   file_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  file_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
-  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  worker_registration_request?: Prisma.worker_registration_requestUpdateOneRequiredWithoutWorker_documentNestedInput
 }
 
 export type worker_documentUncheckedUpdateWithoutWorkerInput = {
   document_id?: Prisma.StringFieldUpdateOperationsInput | string
-  doc_type?: Prisma.StringFieldUpdateOperationsInput | string
+  request_id?: Prisma.StringFieldUpdateOperationsInput | string
+  document_type?: Prisma.Enumdoc_type_enumFieldUpdateOperationsInput | $Enums.doc_type_enum
+  document_number?: Prisma.StringFieldUpdateOperationsInput | string
+  file_url?: Prisma.StringFieldUpdateOperationsInput | string
+  verification_status?: Prisma.NullableEnumdoc_status_enumFieldUpdateOperationsInput | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  doc_type?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   file_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  file_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
-  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type worker_documentUncheckedUpdateManyWithoutWorkerInput = {
   document_id?: Prisma.StringFieldUpdateOperationsInput | string
-  doc_type?: Prisma.StringFieldUpdateOperationsInput | string
+  request_id?: Prisma.StringFieldUpdateOperationsInput | string
+  document_type?: Prisma.Enumdoc_type_enumFieldUpdateOperationsInput | $Enums.doc_type_enum
+  document_number?: Prisma.StringFieldUpdateOperationsInput | string
+  file_url?: Prisma.StringFieldUpdateOperationsInput | string
+  verification_status?: Prisma.NullableEnumdoc_status_enumFieldUpdateOperationsInput | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  doc_type?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   file_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  file_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  status?: Prisma.StringFieldUpdateOperationsInput | string
-  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updated_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+}
+
+export type worker_documentCreateManyWorker_registration_requestInput = {
+  document_id: string
+  worker_id?: string | null
+  document_type: $Enums.doc_type_enum
+  document_number: string
+  file_url: string
+  verification_status?: $Enums.doc_status_enum | null
+  uploaded_at?: Date | string | null
+  doc_type?: string | null
+  file_name?: string | null
+  status?: string | null
+  submitted_at?: Date | string | null
+  admin_remarks?: string | null
+}
+
+export type worker_documentUpdateWithoutWorker_registration_requestInput = {
+  document_id?: Prisma.StringFieldUpdateOperationsInput | string
+  document_type?: Prisma.Enumdoc_type_enumFieldUpdateOperationsInput | $Enums.doc_type_enum
+  document_number?: Prisma.StringFieldUpdateOperationsInput | string
+  file_url?: Prisma.StringFieldUpdateOperationsInput | string
+  verification_status?: Prisma.NullableEnumdoc_status_enumFieldUpdateOperationsInput | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  doc_type?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  file_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  worker?: Prisma.workerUpdateOneWithoutWorker_documentNestedInput
+}
+
+export type worker_documentUncheckedUpdateWithoutWorker_registration_requestInput = {
+  document_id?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  document_type?: Prisma.Enumdoc_type_enumFieldUpdateOperationsInput | $Enums.doc_type_enum
+  document_number?: Prisma.StringFieldUpdateOperationsInput | string
+  file_url?: Prisma.StringFieldUpdateOperationsInput | string
+  verification_status?: Prisma.NullableEnumdoc_status_enumFieldUpdateOperationsInput | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  doc_type?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  file_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+}
+
+export type worker_documentUncheckedUpdateManyWithoutWorker_registration_requestInput = {
+  document_id?: Prisma.StringFieldUpdateOperationsInput | string
+  worker_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  document_type?: Prisma.Enumdoc_type_enumFieldUpdateOperationsInput | $Enums.doc_type_enum
+  document_number?: Prisma.StringFieldUpdateOperationsInput | string
+  file_url?: Prisma.StringFieldUpdateOperationsInput | string
+  verification_status?: Prisma.NullableEnumdoc_status_enumFieldUpdateOperationsInput | $Enums.doc_status_enum | null
+  uploaded_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  doc_type?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  file_name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  submitted_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  admin_remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
 
 export type worker_documentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   document_id?: boolean
+  request_id?: boolean
   worker_id?: boolean
+  document_type?: boolean
+  document_number?: boolean
+  file_url?: boolean
+  verification_status?: boolean
+  uploaded_at?: boolean
   doc_type?: boolean
   file_name?: boolean
-  file_url?: boolean
   status?: boolean
-  admin_remarks?: boolean
   submitted_at?: boolean
-  updated_at?: boolean
+  admin_remarks?: boolean
+  worker_registration_request?: boolean | Prisma.worker_registration_requestDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.worker_document$workerArgs<ExtArgs>
 }, ExtArgs["result"]["worker_document"]>
 
 export type worker_documentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   document_id?: boolean
+  request_id?: boolean
   worker_id?: boolean
+  document_type?: boolean
+  document_number?: boolean
+  file_url?: boolean
+  verification_status?: boolean
+  uploaded_at?: boolean
   doc_type?: boolean
   file_name?: boolean
-  file_url?: boolean
   status?: boolean
-  admin_remarks?: boolean
   submitted_at?: boolean
-  updated_at?: boolean
+  admin_remarks?: boolean
+  worker_registration_request?: boolean | Prisma.worker_registration_requestDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.worker_document$workerArgs<ExtArgs>
 }, ExtArgs["result"]["worker_document"]>
 
 export type worker_documentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   document_id?: boolean
+  request_id?: boolean
   worker_id?: boolean
+  document_type?: boolean
+  document_number?: boolean
+  file_url?: boolean
+  verification_status?: boolean
+  uploaded_at?: boolean
   doc_type?: boolean
   file_name?: boolean
-  file_url?: boolean
   status?: boolean
-  admin_remarks?: boolean
   submitted_at?: boolean
-  updated_at?: boolean
+  admin_remarks?: boolean
+  worker_registration_request?: boolean | Prisma.worker_registration_requestDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.worker_document$workerArgs<ExtArgs>
 }, ExtArgs["result"]["worker_document"]>
 
 export type worker_documentSelectScalar = {
   document_id?: boolean
+  request_id?: boolean
   worker_id?: boolean
+  document_type?: boolean
+  document_number?: boolean
+  file_url?: boolean
+  verification_status?: boolean
+  uploaded_at?: boolean
   doc_type?: boolean
   file_name?: boolean
-  file_url?: boolean
   status?: boolean
-  admin_remarks?: boolean
   submitted_at?: boolean
-  updated_at?: boolean
+  admin_remarks?: boolean
 }
 
-export type worker_documentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"document_id" | "worker_id" | "doc_type" | "file_name" | "file_url" | "status" | "admin_remarks" | "submitted_at" | "updated_at", ExtArgs["result"]["worker_document"]>
+export type worker_documentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"document_id" | "request_id" | "worker_id" | "document_type" | "document_number" | "file_url" | "verification_status" | "uploaded_at" | "doc_type" | "file_name" | "status" | "submitted_at" | "admin_remarks", ExtArgs["result"]["worker_document"]>
 export type worker_documentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  worker_registration_request?: boolean | Prisma.worker_registration_requestDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.worker_document$workerArgs<ExtArgs>
 }
 export type worker_documentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  worker_registration_request?: boolean | Prisma.worker_registration_requestDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.worker_document$workerArgs<ExtArgs>
 }
 export type worker_documentIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  worker_registration_request?: boolean | Prisma.worker_registration_requestDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.worker_document$workerArgs<ExtArgs>
 }
 
 export type $worker_documentPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "worker_document"
   objects: {
+    worker_registration_request: Prisma.$worker_registration_requestPayload<ExtArgs>
     worker: Prisma.$workerPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     document_id: string
+    request_id: string
     worker_id: string | null
-    doc_type: string
+    document_type: $Enums.doc_type_enum
+    document_number: string
+    file_url: string
+    verification_status: $Enums.doc_status_enum | null
+    uploaded_at: Date | null
+    doc_type: string | null
     file_name: string | null
-    file_url: string | null
-    status: string
-    admin_remarks: string | null
+    status: string | null
     submitted_at: Date | null
-    updated_at: Date | null
+    admin_remarks: string | null
   }, ExtArgs["result"]["worker_document"]>
   composites: {}
 }
@@ -1027,6 +1338,7 @@ readonly fields: worker_documentFieldRefs;
  */
 export interface Prisma__worker_documentClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  worker_registration_request<T extends Prisma.worker_registration_requestDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.worker_registration_requestDefaultArgs<ExtArgs>>): Prisma.Prisma__worker_registration_requestClient<runtime.Types.Result.GetResult<Prisma.$worker_registration_requestPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   worker<T extends Prisma.worker_document$workerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.worker_document$workerArgs<ExtArgs>>): Prisma.Prisma__workerClient<runtime.Types.Result.GetResult<Prisma.$workerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1058,14 +1370,18 @@ export interface Prisma__worker_documentClient<T, Null = never, ExtArgs extends 
  */
 export interface worker_documentFieldRefs {
   readonly document_id: Prisma.FieldRef<"worker_document", 'String'>
+  readonly request_id: Prisma.FieldRef<"worker_document", 'String'>
   readonly worker_id: Prisma.FieldRef<"worker_document", 'String'>
+  readonly document_type: Prisma.FieldRef<"worker_document", 'doc_type_enum'>
+  readonly document_number: Prisma.FieldRef<"worker_document", 'String'>
+  readonly file_url: Prisma.FieldRef<"worker_document", 'String'>
+  readonly verification_status: Prisma.FieldRef<"worker_document", 'doc_status_enum'>
+  readonly uploaded_at: Prisma.FieldRef<"worker_document", 'DateTime'>
   readonly doc_type: Prisma.FieldRef<"worker_document", 'String'>
   readonly file_name: Prisma.FieldRef<"worker_document", 'String'>
-  readonly file_url: Prisma.FieldRef<"worker_document", 'String'>
   readonly status: Prisma.FieldRef<"worker_document", 'String'>
-  readonly admin_remarks: Prisma.FieldRef<"worker_document", 'String'>
   readonly submitted_at: Prisma.FieldRef<"worker_document", 'DateTime'>
-  readonly updated_at: Prisma.FieldRef<"worker_document", 'DateTime'>
+  readonly admin_remarks: Prisma.FieldRef<"worker_document", 'String'>
 }
     
 
