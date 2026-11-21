@@ -597,26 +597,31 @@ router.post("/requests/:booking_id/assign", async (req: Request, res: Response) 
     const assignmentId = existingAssignment ? existingAssignment.assignment_id : `ASG-${Date.now().toString().slice(-6)}`;
 
     // Upsert assignment in database
-    await prisma.assignment.upsert({
-      where: { booking_id: bookingId },
-      create: {
-        assignment_id: assignmentId,
-        booking_id: bookingId,
-        worker_id: worker_id,
-        work_status: "Scheduled"
-      },
-      update: {
-        worker_id: worker_id,
-        work_status: "Scheduled",
-        assigned_at: new Date()
-      }
+
+    // Execute assignment and booking update atomically
+    await prisma.$transaction(async (tx) => {
+      await tx.assignment.upsert({
+        where: { booking_id: bookingId },
+        create: {
+          assignment_id: assignmentId,
+          booking_id: bookingId,
+          worker_id: worker_id,
+          work_status: "Scheduled"
+        },
+        update: {
+          worker_id: worker_id,
+          work_status: "Scheduled",
+          assigned_at: new Date()
+        }
+      });
+
+      // Automatically update Booking status to Assigned
+      await tx.booking.update({
+        where: { booking_id: bookingId },
+        data: { status: "Assigned" }
+      });
     });
 
-    // Automatically update Booking status to Assigned
-    await prisma.booking.update({
-      where: { booking_id: bookingId },
-      data: { status: "Assigned" }
-    });
 
     res.json({
       success: true,
