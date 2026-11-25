@@ -1,0 +1,385 @@
+/* =========================================
+   CANDIDATE SEARCH VIEW
+   Service & Workforce Management
+   White & Maroon Theme
+   ========================================= */
+
+.candidate-search-view {
+  padding: 8px 0 24px;
+  color: var(--text-primary);
+}
+
+/* Page Header */
+.cs-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  gap: 16px;
+}
+
+.cs-page-header h2 {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--primary-maroon);
+}
+
+.cs-page-header p {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+/* Search Panel */
+.cs-search-panel {
+  background: #ffffff;
+  border: 1px solid #eadede;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 18px rgba(112, 17, 17, 0.05);
+  margin-bottom: 28px;
+}
+
+.cs-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.cs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cs-field label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #501010;
+}
+
+/* Form Controls: Inputs and Dropdowns */
+.cs-field input,
+.cs-field select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid #dfcccc;
+  border-radius: 9px;
+  background: #fff;
+  color: #292323;
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.cs-field input:focus,
+.cs-field select:focus {
+  border-color: #701111;
+  box-shadow: 0 0 0 3px rgba(112, 17, 17, 0.1);
+}
+
+.cs-field input::placeholder {
+  color: #a99a9a;
+}
+
+.cs-field-full {
+  grid-column: 1 / -1;
+}
+
+/* Search Button */
+.cs-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.cs-search-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 9px;
+  background: #701111;
+  color: #ffffff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.cs-search-btn:hover {
+  background: #520b0b;
+  transform: translateY(-1px);
+}
+
+.cs-search-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Results Section */
+#cs-results {
+  min-height: 100px;
+}
+
+.cs-results-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.cs-results-heading h3 {
+  margin: 0;
+  color: #501010;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.cs-result-count {
+  padding: 6px 12px;
+  background: #f8eeee;
+  border: 1px solid #ead6d6;
+  border-radius: 999px;
+  color: #701111;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Worker Cards */
+.cs-candidates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.cs-candidate-card {
+  background: #ffffff;
+  border: 1px solid #eadede;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 3px 12px rgba(112, 17, 17, 0.04);
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.cs-candidate-card:hover {
+  box-shadow: 0 8px 20px rgba(112, 17, 17, 0.09);
+  transform: translateY(-2px);
+}
+
+.cs-candidate-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cs-avatar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  background: #f7eaea;
+  border-radius: 12px;
+  font-size: 1.3rem;
+}
+
+.cs-candidate-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.cs-candidate-info h3 {
+  margin: 0;
+  color: #501010;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.cs-category {
+  display: inline-block;
+  margin-top: 5px;
+  color: #887777;
+  font-size: 0.78rem;
+}
+
+.cs-available-badge {
+  padding: 5px 9px;
+  background: #eaf6ed;
+  color: #28763a;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cs-skills-section {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #f0e7e7;
+}
+
+.cs-skills-section>strong {
+  display: block;
+  margin-bottom: 10px;
+  color: #6c5555;
+  font-size: 0.78rem;
+}
+
+.cs-skills-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.cs-skill {
+  display: inline-flex;
+  padding: 6px 9px;
+  background: #f8f1f1;
+  border: 1px solid #eddddd;
+  border-radius: 7px;
+  color: #701111;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.cs-muted {
+  color: #999;
+  font-size: 0.8rem;
+}
+
+/* Placeholder */
+.cs-placeholder,
+.cs-empty,
+.cs-error {
+  padding: 36px 20px;
+  background: #ffffff;
+  border: 1px dashed #dfcccc;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.cs-placeholder-icon,
+.cs-empty-icon {
+  margin-bottom: 12px;
+  font-size: 2rem;
+}
+
+.cs-placeholder h3,
+.cs-empty h3,
+.cs-error h3 {
+  margin: 0 0 8px;
+  color: #501010;
+  font-size: 1.05rem;
+}
+
+.cs-placeholder p,
+.cs-empty p,
+.cs-error p {
+  margin: 0;
+  color: #887777;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.cs-error {
+  border-color: #e6bebe;
+  background: #fffafa;
+}
+
+/* Loading */
+.cs-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 20px;
+  color: #701111;
+}
+
+.cs-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #ead6d6;
+  border-top-color: #701111;
+  border-radius: 50%;
+  animation: cs-spin 0.8s linear infinite;
+}
+
+.cs-loading p {
+  margin-top: 14px;
+  color: #887777;
+  font-size: 0.85rem;
+}
+
+@keyframes cs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Responsive */
+@media (max-width: 700px) {
+  .cs-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cs-field-full,
+  .cs-form-actions {
+    grid-column: auto;
+  }
+
+  .cs-search-panel {
+    padding: 17px;
+  }
+
+  .cs-page-header h2 {
+    font-size: 1.35rem;
+  }
+
+  .cs-candidates-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cs-results-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+
+/* Phase 4: Candidate Rank & Workload */
+.cs-rank-workload {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+
+.cs-rank-badge,
+.cs-workload-badge {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: #f8f1f1;
+  color: #800000;
+  border: 1px solid #eadada;
+  font-size: 12px;
+  font-weight: 700;
+}

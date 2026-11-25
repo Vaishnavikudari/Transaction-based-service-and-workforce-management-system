@@ -199,3 +199,37 @@ export async function ownerApiGetPayments(ownerId) {
   }
   return null;
 }
+
+
+// Phase 2: Candidate Search API
+export async function ownerApiSearchCandidates(data) {
+  try {
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/candidates/search`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(data)
+    });
+
+    const json = await res.json();
+
+    if (!res.ok) {
+      return {
+        success: false,
+        message: json.message || 'Candidate search failed.',
+        candidates: []
+      };
+    }
+
+    return json;
+  } catch (e) {
+    console.error('ownerApiSearchCandidates error:', e);
+
+    return {
+      success: false,
+      message: 'Cannot connect to backend. Please check that the backend server is running.',
+      candidates: []
+    };
+  }
+}

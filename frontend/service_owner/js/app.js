@@ -1,6 +1,7 @@
+
 /**
  * Service Owner Dashboard Application Orchestrator & Router
- * Manages 5-card navigation grid, session guard, view switching, and reactive store updates.
+ * Manages 6-card navigation grid, session guard, view switching, and reactive store updates.
  */
 
 import { ownerStore, getOwnerSession, clearOwnerSession } from './store.js';
@@ -10,12 +11,14 @@ import { renderAttendanceView } from './views/attendanceView.js';
 import { renderRequestsView } from './views/requestsView.js';
 import { renderRegistrationView } from './views/registrationView.js';
 import { renderPaymentsView } from './views/paymentsView.js';
+import { renderCandidateSearchView } from './views/candidateSearchView.js';
 import { initModalListeners } from './modal.js';
 import { showToast } from './toast.js';
 
 class ServiceOwnerApp {
   constructor() {
-    this.activeTab = 'workers'; // 'workers', 'attendance', 'requests', 'verification', 'payments'
+    this.activeTab = 'workers';
+    // workers, attendance, requests, verification, payments, candidate-search
     this._navInitialized = false;
     this.init();
   }
@@ -45,6 +48,7 @@ class ServiceOwnerApp {
 
     if (header) header.style.display = 'none';
     if (mainContent) mainContent.style.display = 'none';
+
     if (loginContainer) {
       loginContainer.style.display = 'block';
       renderOwnerLoginView(loginContainer, async (session) => {
@@ -62,17 +66,25 @@ class ServiceOwnerApp {
       loginContainer.style.display = 'none';
       loginContainer.innerHTML = '';
     }
+
     if (header) header.style.display = 'block';
     if (mainContent) mainContent.style.display = 'block';
 
     // Populate header profile
     const enterpriseNameEl = document.getElementById('header-enterprise-name');
     const ownerAreaEl = document.getElementById('header-owner-area');
-    if (enterpriseNameEl) enterpriseNameEl.textContent = session.business_name || 'Enterprise Owner';
-    if (ownerAreaEl) ownerAreaEl.textContent = `${session.owner_id} • ${session.operating_area || 'Hubballi'}`;
+
+    if (enterpriseNameEl) {
+      enterpriseNameEl.textContent = session.business_name || 'Enterprise Owner';
+    }
+
+    if (ownerAreaEl) {
+      ownerAreaEl.textContent = `${session.owner_id} • ${session.operating_area || 'Hubballi'}`;
+    }
 
     // Logout button listener
     const logoutBtn = document.getElementById('header-logout-btn');
+
     if (logoutBtn) {
       logoutBtn.onclick = () => {
         clearOwnerSession();
@@ -81,7 +93,7 @@ class ServiceOwnerApp {
       };
     }
 
-    // Setup 5-card navigation grid
+    // Setup navigation grid (6 cards)
     this.setupNavGrid();
 
     // Immediate initial render
@@ -91,12 +103,13 @@ class ServiceOwnerApp {
     // Sync live database data
     try {
       const synced = await ownerStore.syncWithDatabase();
+
       if (synced) {
         this.updateNavCounters();
         this.refreshCurrentView();
       }
     } catch (e) {
-      console.warn("Sync error:", e);
+      console.warn('Sync error:', e);
     }
   }
 
@@ -105,9 +118,11 @@ class ServiceOwnerApp {
     this._navInitialized = true;
 
     const navCards = document.querySelectorAll('.nav-card');
+
     navCards.forEach(card => {
       card.addEventListener('click', () => {
         const tab = card.getAttribute('data-tab');
+
         if (tab && tab !== this.activeTab) {
           this.switchTab(tab);
         }
@@ -117,27 +132,36 @@ class ServiceOwnerApp {
 
   updateNavCounters() {
     const metrics = ownerStore.getMetrics();
-    const state = ownerStore.getState();
 
     // 1. Worker Management counter
     const workersCounter = document.getElementById('nav-counter-workers');
-    if (workersCounter) workersCounter.textContent = metrics.totalWorkers;
+    if (workersCounter) {
+      workersCounter.textContent = metrics.totalWorkers;
+    }
 
     // 2. Attendance counter
     const attendanceCounter = document.getElementById('nav-counter-attendance');
-    if (attendanceCounter) attendanceCounter.textContent = `${metrics.presentAttendance}/${metrics.totalAttendance || metrics.totalWorkers}`;
+    if (attendanceCounter) {
+      attendanceCounter.textContent = `${metrics.presentAttendance}/${metrics.totalAttendance || metrics.totalWorkers}`;
+    }
 
     // 3. Customer Requests counter
     const requestsCounter = document.getElementById('nav-counter-requests');
-    if (requestsCounter) requestsCounter.textContent = metrics.pendingRequests;
+    if (requestsCounter) {
+      requestsCounter.textContent = metrics.pendingRequests;
+    }
 
-    // 4. Worker Registration counter (capacity)
+    // 4. Worker Registration counter
     const capacityCounter = document.getElementById('nav-counter-verification');
-    if (capacityCounter) capacityCounter.textContent = `${metrics.totalWorkers}/6`;
+    if (capacityCounter) {
+      capacityCounter.textContent = `${metrics.totalWorkers}/6`;
+    }
 
-    // 5. Payments counter (today revenue)
+    // 5. Payments counter
     const paymentsCounter = document.getElementById('nav-counter-payments');
-    if (paymentsCounter) paymentsCounter.textContent = `₹${metrics.todayRevenue.toLocaleString()}`;
+    if (paymentsCounter) {
+      paymentsCounter.textContent = `₹${metrics.todayRevenue.toLocaleString()}`;
+    }
   }
 
   switchTab(tabId) {
@@ -164,18 +188,27 @@ class ServiceOwnerApp {
       case 'workers':
         renderWorkersView(container);
         break;
+
       case 'attendance':
         renderAttendanceView(container);
         break;
+
       case 'requests':
         renderRequestsView(container);
         break;
+
       case 'verification':
         renderRegistrationView(container);
         break;
+
       case 'payments':
         renderPaymentsView(container);
         break;
+
+      case 'candidate-search':
+        renderCandidateSearchView(container);
+        break;
+
       default:
         renderWorkersView(container);
     }
