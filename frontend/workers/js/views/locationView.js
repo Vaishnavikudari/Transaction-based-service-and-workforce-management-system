@@ -26,7 +26,7 @@ export function renderLocationView(container) {
   async function loadData() {
     isLoading = true;
     try {
-      const data = await workerApiGetAssignments(workerStore.getWorkerId());
+      const data = await workerApiGetAssignments();
       activeAssignments = data?.active_assignments || [];
 
       // Find currently selected booking or pick first active
@@ -171,7 +171,7 @@ export function renderLocationView(container) {
                   </button>
                 ` : ''}
 
-                ${isTracking ? `
+                ${selectedAssignment && selectedAssignment.assignment_status !== 'Completed' ? `
                   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
                     <button id="set-travelling-btn" class="btn ${selectedAssignment?.assignment_status === 'Travelling' ? 'btn-primary' : 'btn-outline'}" style="padding: 0.65rem;">
                       1. Travelling to Client
@@ -362,31 +362,38 @@ export function renderLocationView(container) {
         startBtn.disabled = true;
         startBtn.textContent = 'Acquiring GPS Signal...';
 
-        const workerId = workerStore.getWorkerId();
         const bookingId = selectedAssignment.booking_id;
 
-        // Start Geolocation watch
+        // Start Geolocation watch (never fabricates coordinates on error)
         const started = locationTracker.startTracking(
           bookingId,
-          workerId,
           (coords) => {
             updateMapPosition(coords.lat, coords.lng);
           },
-          (err) => {
-            console.warn("Tracker callback error:", err);
+          (_err, userMsg) => {
+            const statusEl = document.getElementById('telemetry-status');
+            if (statusEl) {
+              statusEl.textContent = userMsg || 'Location Unavailable';
+              statusEl.style.color = '#b71c1c';
+            }
           }
         );
 
-        if (started) {
-          // Update status to Travelling
-          await workerApiUpdateStatus(bookingId, 'Travelling', workerId);
+        const res = await workerApiUpdateStatus(bookingId, 'Travelling');
+        if (res && res.success) {
           selectedAssignment.assignment_status = 'Travelling';
-
-          showToast('Live GPS broadcasting started. Location is now visible to Customer, Service Owner & Admin.', 'success', 'Location Sharing Active');
+          showToast(
+            started
+              ? 'Service started. Live GPS broadcasting active.'
+              : 'Status updated to Travelling. Live GPS unavailable.',
+            started ? 'success' : 'info',
+            started ? 'Location Sharing Active' : 'Status Updated'
+          );
           render();
         } else {
           startBtn.disabled = false;
           startBtn.textContent = 'START SERVICE / SHARE LOCATION';
+          showToast(res?.message || 'Failed to update work status.', 'error', 'Update Rejected');
         }
       });
     }
@@ -396,10 +403,16 @@ export function renderLocationView(container) {
     if (travBtn) {
       travBtn.addEventListener('click', async () => {
         if (!selectedAssignment) return;
-        await workerApiUpdateStatus(selectedAssignment.booking_id, 'Travelling', workerStore.getWorkerId());
-        selectedAssignment.assignment_status = 'Travelling';
-        showToast('Work status updated to Travelling.', 'info', 'Status Updated');
-        render();
+        travBtn.disabled = true;
+        const res = await workerApiUpdateStatus(selectedAssignment.booking_id, 'Travelling');
+        if (res && res.success) {
+          selectedAssignment.assignment_status = 'Travelling';
+          showToast('Work status updated to Travelling.', 'info', 'Status Updated');
+          render();
+        } else {
+          travBtn.disabled = false;
+          showToast(res?.message || 'Cannot update status to Travelling.', 'error', 'Update Rejected');
+        }
       });
     }
 
@@ -408,10 +421,16 @@ export function renderLocationView(container) {
     if (progBtn) {
       progBtn.addEventListener('click', async () => {
         if (!selectedAssignment) return;
-        await workerApiUpdateStatus(selectedAssignment.booking_id, 'Work In Progress', workerStore.getWorkerId());
-        selectedAssignment.assignment_status = 'Work In Progress';
-        showToast('Arrived at customer premises. Work status is now Work In Progress.', 'success', 'Service Commenced');
-        render();
+        progBtn.disabled = true;
+        const res = await workerApiUpdateStatus(selectedAssignment.booking_id, 'Work In Progress');
+        if (res && res.success) {
+          selectedAssignment.assignment_status = 'Work In Progress';
+          showToast('Arrived at customer premises. Work status is now Work In Progress.', 'success', 'Service Commenced');
+          render();
+        } else {
+          progBtn.disabled = false;
+          showToast(res?.message || 'Cannot update status to Work In Progress.', 'error', 'Update Rejected');
+        }
       });
     }
 
@@ -464,7 +483,7 @@ export function renderLocationView(container) {
             locationTracker.stopTracking();
 
             // 2. Call backend status endpoint to finalize completion
-            const res = await workerApiUpdateStatus(assignment.booking_id, 'Completed', workerStore.getWorkerId());
+            const res = await workerApiUpdateStatus(assignment.booking_id, 'Completed');
 
             if (res && res.success) {
               showToast(

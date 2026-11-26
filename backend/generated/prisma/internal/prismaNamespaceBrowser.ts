@@ -175,7 +175,8 @@ export const Service_ownerScalarFieldEnum = {
   email: 'email',
   phone: 'phone',
   operating_area: 'operating_area',
-  is_verified: 'is_verified'
+  is_verified: 'is_verified',
+  password_hash: 'password_hash'
 } as const
 
 export type Service_ownerScalarFieldEnum = (typeof Service_ownerScalarFieldEnum)[keyof typeof Service_ownerScalarFieldEnum]

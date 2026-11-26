@@ -23,6 +23,8 @@ export function renderAttendanceView(container) {
       const res = await ownerApiGetAttendance(ownerStore.getOwnerId(), selectedDate);
       if (res && res.success) {
         attendanceData = res;
+      } else if (res && res.message) {
+        showToast(res.message, 'error', 'Attendance Error');
       }
     } catch (e) {
       console.error("Attendance fetch error:", e);
@@ -235,6 +237,10 @@ export function renderAttendanceView(container) {
         return `<span class="badge badge-pending" style="color: var(--primary-maroon); font-weight: 700; border-color: var(--primary-maroon);">In Progress</span>`;
       case 'Absent':
         return `<span class="badge badge-rejected" style="font-weight: 700;">Absent</span>`;
+      case 'On Leave':
+        return `<span class="badge badge-pending" style="font-weight: 700;">On Leave</span>`;
+      case 'Inactive':
+        return `<span class="badge badge-neutral" style="opacity: 0.75;">Inactive</span>`;
       case 'Not Marked':
       default:
         return `<span class="badge badge-neutral">Not Marked</span>`;

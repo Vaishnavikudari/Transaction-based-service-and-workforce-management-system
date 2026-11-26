@@ -35,7 +35,9 @@ export function renderRequestsView(container) {
   function render() {
     const filtered = requests.filter(r => {
       if (filterStatus === 'all') return true;
-      return r.status.toLowerCase() === filterStatus.toLowerCase();
+      const st = r.status.toLowerCase();
+      if (filterStatus === 'Accepted') return st === 'accepted' || st === 'assigned';
+      return st === filterStatus.toLowerCase();
     });
 
     const pendingCount = requests.filter(r => r.status.toLowerCase() === 'pending').length;
@@ -122,6 +124,9 @@ export function renderRequestsView(container) {
                   </td>
                   <td>
                     ${renderRequestStatusBadge(r.status)}
+                    ${r.review ? `
+                      <div style="margin-top: 4px; font-size: 0.76rem; color: #854d0e; font-weight: 700;">★ ${r.review.rating.toFixed(1)}/5</div>
+                    ` : ''}
                   </td>
                   <td>
                     ${r.assigned_worker ? `
@@ -183,6 +188,7 @@ export function renderRequestsView(container) {
       case 'Accepted':
       case 'Assigned':
         return `<span class="badge badge-approved" style="font-weight: 700;">Accepted</span>`;
+      case 'In-Progress':
       case 'In Progress':
         return `<span class="badge badge-pending" style="color: var(--primary-maroon); border-color: var(--primary-maroon);">In Progress</span>`;
       case 'Completed':
@@ -222,7 +228,9 @@ export function renderRequestsView(container) {
     const eligibleWorkers = await ownerApiGetEligibleWorkers(
       ownerStore.getOwnerId(),
       request.service_name,
-      request.preferred_time_slot
+      request.preferred_time_slot,
+      request.preferred_date || '',
+      request.booking_id || ''
     );
 
     // Update modal content with ranked workers and selection buttons
@@ -436,6 +444,18 @@ export function renderRequestsView(container) {
           <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.25rem;">Fixed Price Tariff</div>
           <div class="font-mono" style="font-size: 1.2rem; font-weight: 800; color: var(--primary-maroon);">₹${req.price} Fixed Tariff</div>
         </div>
+
+        ${req.review ? `
+          <div class="card" style="padding: 1rem; background: #fefce8; border: 1px solid #fde047; margin-top: 1rem;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: #854d0e; font-weight: 700; margin-bottom: 0.25rem;">
+              Customer Rating & Feedback
+            </div>
+            <div style="font-weight: 800; color: #854d0e; font-size: 0.95rem;">★ ${req.review.rating.toFixed(1)} / 5.0</div>
+            <div style="font-size: 0.88rem; color: var(--text-secondary); font-style: italic; margin-top: 0.25rem;">
+              "${req.review.comment || 'No comment provided.'}"
+            </div>
+          </div>
+        ` : ''}
       </div>
     `;
 

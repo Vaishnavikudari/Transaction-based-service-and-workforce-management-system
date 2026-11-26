@@ -1,6 +1,9 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../config/prisma";
 import { getSingleParam } from "../utils/routeParams";
+import bcrypt from "bcrypt";
+import { generateToken } from "../utils/jwt";
+import { authenticateToken, requireRole } from "../middleware/auth.middleware";
 const router = Router();
 
 // Helper to determine trade domain from name and skills
@@ -28,7 +31,7 @@ function formatSlotTime(date: Date | string): string {
 }
 
 // 1. GET /api/admin/metrics
-router.get("/metrics", async (_req: Request, res: Response) => {
+router.get("/metrics", authenticateToken, requireRole("ADMIN"), async (_req: Request, res: Response) => {
   try {
     const totalOwners = await prisma.service_owner.count();
     const verifiedOwners = await prisma.service_owner.count({ where: { is_verified: true } });
@@ -69,7 +72,7 @@ router.get("/metrics", async (_req: Request, res: Response) => {
 });
 
 // 2. GET /api/admin/owners
-router.get("/owners", async (_req: Request, res: Response) => {
+router.get("/owners", authenticateToken, requireRole("ADMIN"), async (_req: Request, res: Response) => {
   try {
     const rawOwners = await prisma.service_owner.findMany({
       include: {
@@ -127,7 +130,7 @@ router.get("/owners", async (_req: Request, res: Response) => {
 // 3. GET /api/admin/owners/:id
 
 // 3. GET /api/admin/owners/:id
-router.get("/owners/:id", async (req: Request, res: Response) => {
+router.get("/owners/:id", authenticateToken, requireRole("ADMIN"), async (req: Request, res: Response) => {
   try {
     const id = getSingleParam(req.params.id);
 
@@ -217,7 +220,7 @@ router.get("/owners/:id", async (req: Request, res: Response) => {
 
 
 // 4. GET /api/admin/workers
-router.get("/workers", async (_req: Request, res: Response) => {
+router.get("/workers", authenticateToken, requireRole("ADMIN"), async (_req: Request, res: Response) => {
   try {
     const rawWorkers = await prisma.worker.findMany({
       where: { is_active: true },
@@ -272,7 +275,7 @@ router.get("/workers", async (_req: Request, res: Response) => {
 });
 
 // 5. POST /api/admin/workers/:id/decommission
-router.post("/workers/:id/decommission", async (req: Request, res: Response) => {
+router.post("/workers/:id/decommission", authenticateToken, requireRole("ADMIN"), async (req: Request, res: Response) => {
   try {
     const id = getSingleParam(req.params.id);
     const { reason } = req.body;
@@ -309,7 +312,7 @@ router.post("/workers/:id/decommission", async (req: Request, res: Response) => 
 });
 
 // 6. GET /api/admin/services
-router.get("/services", async (_req: Request, res: Response) => {
+router.get("/services", authenticateToken, requireRole("ADMIN"), async (_req: Request, res: Response) => {
   try {
     const rawServices = await prisma.service.findMany({
       include: {
@@ -362,12 +365,65 @@ router.get("/services", async (_req: Request, res: Response) => {
 });
 
 // 7. POST /api/admin/services
-router.post("/services", async (req: Request, res: Response) => {
+router.post("/services", authenticateToken, requireRole("ADMIN"), async (req: Request, res: Response) => {
   try {
     const { service_name, owner_id, category, price, duration_min, description } = req.body;
 
-    if (!service_name || !owner_id || !category || !price || !duration_min) {
-      return res.status(400).json({ success: false, message: "All fields are required" });
+    if (
+      typeof service_name !== "string" ||
+      typeof owner_id !== "string" ||
+      typeof category !== "string" ||
+      service_name.trim().length === 0 ||
+      owner_id.trim().length === 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid service name, owner ID, and category are required."
+      });
+    }
+
+    const validCategories = ["Electrician", "Technician", "Plumber"];
+
+    if (!validCategories.includes(category)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid service category."
+      });
+    }
+
+    const numericPrice = Number(price);
+    const numericDuration = Number(duration_min);
+
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Price must be a valid positive number."
+      });
+    }
+
+    if (
+      !Number.isInteger(numericDuration) ||
+      numericDuration <= 0 ||
+      numericDuration > 1440
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Duration must be a positive whole number up to 1440 minutes."
+      });
+    }
+
+    if (description !== undefined && typeof description !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Description must be text."
+      });
+    }
+
+    if (typeof description === "string" && description.length > 2000) {
+      return res.status(400).json({
+        success: false,
+        message: "Description is too long."
+      });
     }
 
     const owner = await prisma.service_owner.findUnique({
@@ -423,8 +479,8 @@ router.post("/services", async (req: Request, res: Response) => {
         owner_id,
         service_category: cat,
         service_name: service_name.trim(),
-        price: price,
-        duration_min: Number(duration_min),
+        price: numericPrice,
+        duration_min: numericDuration,
         description: description?.trim() || "Standard certified field service."
       }
     });
@@ -441,7 +497,7 @@ router.post("/services", async (req: Request, res: Response) => {
 });
 
 // 8. GET /api/admin/requests
-router.get("/requests", async (_req: Request, res: Response) => {
+router.get("/requests", authenticateToken, requireRole("ADMIN"), async (_req: Request, res: Response) => {
   try {
     // Unverified owners from DB
     const unverifiedOwners = await prisma.service_owner.findMany({
@@ -558,7 +614,7 @@ router.get("/requests", async (_req: Request, res: Response) => {
 });
 
 // 9. POST /api/admin/requests/:id/accept
-router.post("/requests/:id/accept", async (req: Request, res: Response) => {
+router.post("/requests/:id/accept", authenticateToken, requireRole("ADMIN"), async (req: Request, res: Response) => {
   try {
     const id = getSingleParam(req.params.id);
 
@@ -619,7 +675,7 @@ router.post("/requests/:id/accept", async (req: Request, res: Response) => {
 });
 
 // 10. POST /api/admin/requests/:id/reject
-router.post("/requests/:id/reject", async (req: Request, res: Response) => {
+router.post("/requests/:id/reject", authenticateToken, requireRole("ADMIN"), async (req: Request, res: Response) => {
   try {
     const id = getSingleParam(req.params.id);
 
@@ -645,54 +701,83 @@ router.post("/requests/:id/reject", async (req: Request, res: Response) => {
   }
 });
 
-// 11. POST /api/auth/login
+// 11. POST /api/admin/auth/login
 router.post("/auth/login", async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
-      return res.status(400).json({ success: false, message: "Email and password are required" });
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and password are required"
+      });
     }
 
-    // Check admin table in Neon PostgreSQL
-    const admin = await prisma.admin.findFirst({
-      where: { email: email.trim().toLowerCase() }
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const admin = await prisma.admin.findUnique({
+      where: { email: normalizedEmail }
     });
 
-    if (admin) {
-      return res.json({
-        success: true,
-        message: "Administrator authenticated via Neon PostgreSQL",
-        data: {
-          admin_id: admin.admin_id,
-          name: admin.name,
-          email: admin.email,
-          role: "System Administrator",
-          token: "neon_auth_" + Date.now()
-        }
+    // Generic rejection for unknown accounts or invalid credentials
+    if (!admin) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid credentials"
       });
     }
 
-    // Default admin fallback
-    if (email.toLowerCase() === "admin@portal.com" || email.toLowerCase() === "admin@kle.edu") {
-      return res.json({
-        success: true,
-        message: "Administrator authenticated successfully",
-        data: {
-          admin_id: "ADM-001",
-          name: "System Administrator",
-          email: email,
-          role: "System Administrator",
-          token: "neon_auth_" + Date.now()
-        }
+    // Reject placeholder or malformed password hashes
+    const isBcryptHash =
+      /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(admin.password_hash);
+
+    if (!isBcryptHash) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid credentials"
       });
     }
 
-    res.status(401).json({ success: false, message: "Invalid credentials" });
+    const passwordMatches = await bcrypt.compare(
+      password,
+      admin.password_hash
+    );
+
+    if (!passwordMatches) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid credentials"
+      });
+    }
+
+    const token = generateToken({
+      sub: admin.admin_id,
+      role: "ADMIN"
+    });
+
+    return res.json({
+      success: true,
+      message: "Administrator authenticated successfully",
+      data: {
+        admin_id: admin.admin_id,
+        name: admin.name,
+        email: admin.email,
+        role: "System Administrator",
+        token
+      }
+    });
   } catch (err: any) {
-    console.error("Login error:", err);
-    res.status(500).json({ success: false, message: "Authentication service error", error: err.message });
+    console.error("Admin login error:", err);
+
+    return res.status(500).json({
+      success: false,
+      message: "Authentication service error"
+    });
   }
 });
-
 export default router;

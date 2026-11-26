@@ -20,7 +20,7 @@ export function renderPaymentsView(container) {
     isLoading = true;
     render();
     try {
-      const data = await workerApiGetPayments(workerStore.getWorkerId());
+      const data = await workerApiGetPayments();
       paymentItems = data || [];
       if (paymentItems.length > 0 && !selectedBookingId) {
         selectedBookingId = paymentItems[0].booking_id;

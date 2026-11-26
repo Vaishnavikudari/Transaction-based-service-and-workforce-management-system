@@ -36,14 +36,7 @@ class OwnerStore {
   constructor() {
     this.listeners = new Set();
     this.state = {
-      owner: getOwnerSession() || {
-        owner_id: 'SO-101',
-        business_name: 'Apex Electrical & Engineering Solutions',
-        email: 'apex.electricals@hubballi.in',
-        phone: '+91 98450 12345',
-        operating_area: 'Vidyanagar & Unkal, Hubballi',
-        role: 'SERVICE_OWNER'
-      },
+      owner: getOwnerSession() || null,
       workers: [],
       requests: [],
       attendance: null,
@@ -74,7 +67,7 @@ class OwnerStore {
   }
 
   getOwnerId() {
-    return this.state.owner?.owner_id || 'SO-101';
+    return this.state.owner?.owner_id || null;
   }
 
   setOwner(ownerData) {

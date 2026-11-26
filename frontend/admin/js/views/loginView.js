@@ -117,43 +117,19 @@ export function renderLoginView(container, onLoginSuccess) {
     submitBtn.disabled = true;
     submitBtn.textContent = 'Verifying with Database...';
 
-    // Attempt backend DB login first
+    // Attempt backend DB login
     const dbAuth = await apiLogin(email, password);
 
-    if (dbAuth && dbAuth.success && dbAuth.data) {
+    if (dbAuth && dbAuth.success && dbAuth.data && dbAuth.data.token) {
       const sessionData = {
         name: dbAuth.data.name || 'Administrator',
         email: dbAuth.data.email || email,
         role: dbAuth.data.role || 'System Administrator',
-        token: dbAuth.data.token || 'auth_' + Date.now(),
+        token: dbAuth.data.token,
         timestamp: new Date().toISOString()
       };
       setSession(sessionData);
-      showToast('Authenticated via Neon PostgreSQL.', 'success', 'Session Established');
-      if (onLoginSuccess) {
-        try {
-          await onLoginSuccess(sessionData);
-        } catch (err) {
-          console.error("Dashboard launch error:", err);
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'Authenticate Administrator';
-          showToast('Failed to display dashboard: ' + err.message, 'error', 'UI Error');
-        }
-      }
-      return;
-    }
-
-    // Local administrator fallback
-    if ((email.toLowerCase() === 'admin@portal.com' && password === 'admin123') || (email.toLowerCase() === 'admin@kle.edu')) {
-      const sessionData = {
-        name: 'Administrator',
-        email: email,
-        role: 'System Administrator',
-        token: 'auth_' + Date.now(),
-        timestamp: new Date().toISOString()
-      };
-      setSession(sessionData);
-      showToast('Administrator authenticated successfully.', 'success', 'Session Established');
+      showToast('Authenticated via PostgreSQL.', 'success', 'Session Established');
       if (onLoginSuccess) {
         try {
           await onLoginSuccess(sessionData);
@@ -169,6 +145,6 @@ export function renderLoginView(container, onLoginSuccess) {
 
     submitBtn.disabled = false;
     submitBtn.textContent = 'Authenticate Administrator';
-    showToast('Invalid administrator credentials provided.', 'error', 'Authentication Denied');
+    showToast(dbAuth?.message || 'Invalid administrator credentials provided.', 'error', 'Authentication Denied');
   });
 }

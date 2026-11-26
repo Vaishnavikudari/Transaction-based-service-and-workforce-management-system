@@ -22,15 +22,27 @@ class WorkerApp {
   async init() {
     initModalListeners();
 
-    // Subscribe to store updates to keep nav counters in sync
-    workerStore.subscribe(() => {
-      this.updateNavCounters();
-      this.refreshCurrentView();
+    // Listen for unauthorized events (401 from API) — force logout
+    window.addEventListener('worker:unauthorized', () => {
+      if (locationTracker.isTracking()) {
+        locationTracker.stopTracking();
+      }
+      clearWorkerSession();
+      showToast('Session expired or unauthorized. Please log in again.', 'warning', 'Session Expired');
+      this.showLogin();
     });
 
-    // Check for authenticated session
+    // Subscribe to store updates to keep nav counters in sync
+    workerStore.subscribe((_state, eventType) => {
+      this.updateNavCounters();
+      if (eventType === 'data') {
+        this.refreshCurrentView();
+      }
+    });
+
+    // Check for authenticated session — require valid token
     const session = getWorkerSession();
-    if (!session || session.role !== 'WORKER') {
+    if (!session || session.role !== 'WORKER' || !session.token) {
       this.showLogin();
     } else {
       await this.showDashboard(session);
@@ -90,7 +102,7 @@ class WorkerApp {
     this.updateNavCounters();
     this.switchTab(this.activeTab);
 
-    // Sync with live Neon PostgreSQL database
+    // Sync with live PostgreSQL database
     try {
       const synced = await workerStore.syncWithDatabase();
       if (synced) {

@@ -6,7 +6,7 @@
 
 import { showToast } from '../toast.js';
 import { workerApiLogin, workerApiGetWorkerList } from '../api.js';
-import { setWorkerSession } from '../store.js';
+import { setWorkerSession, workerStore } from '../store.js';
 
 export function renderWorkerLoginView(container, onLoginSuccess) {
   container.innerHTML = `
@@ -89,8 +89,9 @@ export function renderWorkerLoginView(container, onLoginSuccess) {
         phoneInput.value = opt.getAttribute('data-phone') || '';
       });
     } else {
-      selectEl.innerHTML = `<option value="WK-201" data-phone="+91 94480 67890">Santosh Kumar (WK-201 • Apex Electrical)</option>`;
-      phoneInput.value = '+91 94480 67890';
+      selectEl.innerHTML = `<option value="" disabled selected>No active verified workers found in database</option>`;
+      phoneInput.value = '';
+      submitBtn.disabled = true;
     }
   });
 
@@ -108,6 +109,7 @@ export function renderWorkerLoginView(container, onLoginSuccess) {
 
       if (authRes && authRes.success && authRes.data) {
         setWorkerSession(authRes.data);
+        workerStore.setWorker(authRes.data);
         showToast(`Authenticated as ${authRes.data.name}`, 'success', 'Session Established');
         if (onLoginSuccess) {
           await onLoginSuccess(authRes.data);

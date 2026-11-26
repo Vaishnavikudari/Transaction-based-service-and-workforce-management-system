@@ -32,6 +32,7 @@ export type Service_ownerMinAggregateOutputType = {
   phone: string | null
   operating_area: string | null
   is_verified: boolean | null
+  password_hash: string | null
 }
 
 export type Service_ownerMaxAggregateOutputType = {
@@ -42,6 +43,7 @@ export type Service_ownerMaxAggregateOutputType = {
   phone: string | null
   operating_area: string | null
   is_verified: boolean | null
+  password_hash: string | null
 }
 
 export type Service_ownerCountAggregateOutputType = {
@@ -52,6 +54,7 @@ export type Service_ownerCountAggregateOutputType = {
   phone: number
   operating_area: number
   is_verified: number
+  password_hash: number
   _all: number
 }
 
@@ -64,6 +67,7 @@ export type Service_ownerMinAggregateInputType = {
   phone?: true
   operating_area?: true
   is_verified?: true
+  password_hash?: true
 }
 
 export type Service_ownerMaxAggregateInputType = {
@@ -74,6 +78,7 @@ export type Service_ownerMaxAggregateInputType = {
   phone?: true
   operating_area?: true
   is_verified?: true
+  password_hash?: true
 }
 
 export type Service_ownerCountAggregateInputType = {
@@ -84,6 +89,7 @@ export type Service_ownerCountAggregateInputType = {
   phone?: true
   operating_area?: true
   is_verified?: true
+  password_hash?: true
   _all?: true
 }
 
@@ -167,6 +173,7 @@ export type Service_ownerGroupByOutputType = {
   phone: string
   operating_area: string
   is_verified: boolean | null
+  password_hash: string | null
   _count: Service_ownerCountAggregateOutputType | null
   _min: Service_ownerMinAggregateOutputType | null
   _max: Service_ownerMaxAggregateOutputType | null
@@ -198,6 +205,7 @@ export type service_ownerWhereInput = {
   phone?: Prisma.StringFilter<"service_owner"> | string
   operating_area?: Prisma.StringFilter<"service_owner"> | string
   is_verified?: Prisma.BoolNullableFilter<"service_owner"> | boolean | null
+  password_hash?: Prisma.StringNullableFilter<"service_owner"> | string | null
   booking?: Prisma.BookingListRelationFilter
   service?: Prisma.ServiceListRelationFilter
   admin?: Prisma.XOR<Prisma.AdminScalarRelationFilter, Prisma.adminWhereInput>
@@ -213,6 +221,7 @@ export type service_ownerOrderByWithRelationInput = {
   phone?: Prisma.SortOrder
   operating_area?: Prisma.SortOrder
   is_verified?: Prisma.SortOrderInput | Prisma.SortOrder
+  password_hash?: Prisma.SortOrderInput | Prisma.SortOrder
   booking?: Prisma.bookingOrderByRelationAggregateInput
   service?: Prisma.serviceOrderByRelationAggregateInput
   admin?: Prisma.adminOrderByWithRelationInput
@@ -231,6 +240,7 @@ export type service_ownerWhereUniqueInput = Prisma.AtLeast<{
   phone?: Prisma.StringFilter<"service_owner"> | string
   operating_area?: Prisma.StringFilter<"service_owner"> | string
   is_verified?: Prisma.BoolNullableFilter<"service_owner"> | boolean | null
+  password_hash?: Prisma.StringNullableFilter<"service_owner"> | string | null
   booking?: Prisma.BookingListRelationFilter
   service?: Prisma.ServiceListRelationFilter
   admin?: Prisma.XOR<Prisma.AdminScalarRelationFilter, Prisma.adminWhereInput>
@@ -246,6 +256,7 @@ export type service_ownerOrderByWithAggregationInput = {
   phone?: Prisma.SortOrder
   operating_area?: Prisma.SortOrder
   is_verified?: Prisma.SortOrderInput | Prisma.SortOrder
+  password_hash?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.service_ownerCountOrderByAggregateInput
   _max?: Prisma.service_ownerMaxOrderByAggregateInput
   _min?: Prisma.service_ownerMinOrderByAggregateInput
@@ -262,6 +273,7 @@ export type service_ownerScalarWhereWithAggregatesInput = {
   phone?: Prisma.StringWithAggregatesFilter<"service_owner"> | string
   operating_area?: Prisma.StringWithAggregatesFilter<"service_owner"> | string
   is_verified?: Prisma.BoolNullableWithAggregatesFilter<"service_owner"> | boolean | null
+  password_hash?: Prisma.StringNullableWithAggregatesFilter<"service_owner"> | string | null
 }
 
 export type service_ownerCreateInput = {
@@ -271,6 +283,7 @@ export type service_ownerCreateInput = {
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
   booking?: Prisma.bookingCreateNestedManyWithoutService_ownerInput
   service?: Prisma.serviceCreateNestedManyWithoutService_ownerInput
   admin: Prisma.adminCreateNestedOneWithoutService_ownerInput
@@ -286,6 +299,7 @@ export type service_ownerUncheckedCreateInput = {
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
   booking?: Prisma.bookingUncheckedCreateNestedManyWithoutService_ownerInput
   service?: Prisma.serviceUncheckedCreateNestedManyWithoutService_ownerInput
   worker?: Prisma.workerUncheckedCreateNestedManyWithoutService_ownerInput
@@ -299,6 +313,7 @@ export type service_ownerUpdateInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   booking?: Prisma.bookingUpdateManyWithoutService_ownerNestedInput
   service?: Prisma.serviceUpdateManyWithoutService_ownerNestedInput
   admin?: Prisma.adminUpdateOneRequiredWithoutService_ownerNestedInput
@@ -314,6 +329,7 @@ export type service_ownerUncheckedUpdateInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   booking?: Prisma.bookingUncheckedUpdateManyWithoutService_ownerNestedInput
   service?: Prisma.serviceUncheckedUpdateManyWithoutService_ownerNestedInput
   worker?: Prisma.workerUncheckedUpdateManyWithoutService_ownerNestedInput
@@ -328,6 +344,7 @@ export type service_ownerCreateManyInput = {
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
 }
 
 export type service_ownerUpdateManyMutationInput = {
@@ -337,6 +354,7 @@ export type service_ownerUpdateManyMutationInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type service_ownerUncheckedUpdateManyInput = {
@@ -347,6 +365,7 @@ export type service_ownerUncheckedUpdateManyInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type Service_ownerListRelationFilter = {
@@ -372,6 +391,7 @@ export type service_ownerCountOrderByAggregateInput = {
   phone?: Prisma.SortOrder
   operating_area?: Prisma.SortOrder
   is_verified?: Prisma.SortOrder
+  password_hash?: Prisma.SortOrder
 }
 
 export type service_ownerMaxOrderByAggregateInput = {
@@ -382,6 +402,7 @@ export type service_ownerMaxOrderByAggregateInput = {
   phone?: Prisma.SortOrder
   operating_area?: Prisma.SortOrder
   is_verified?: Prisma.SortOrder
+  password_hash?: Prisma.SortOrder
 }
 
 export type service_ownerMinOrderByAggregateInput = {
@@ -392,6 +413,7 @@ export type service_ownerMinOrderByAggregateInput = {
   phone?: Prisma.SortOrder
   operating_area?: Prisma.SortOrder
   is_verified?: Prisma.SortOrder
+  password_hash?: Prisma.SortOrder
 }
 
 export type service_ownerCreateNestedManyWithoutAdminInput = {
@@ -503,6 +525,7 @@ export type service_ownerCreateWithoutAdminInput = {
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
   booking?: Prisma.bookingCreateNestedManyWithoutService_ownerInput
   service?: Prisma.serviceCreateNestedManyWithoutService_ownerInput
   worker?: Prisma.workerCreateNestedManyWithoutService_ownerInput
@@ -516,6 +539,7 @@ export type service_ownerUncheckedCreateWithoutAdminInput = {
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
   booking?: Prisma.bookingUncheckedCreateNestedManyWithoutService_ownerInput
   service?: Prisma.serviceUncheckedCreateNestedManyWithoutService_ownerInput
   worker?: Prisma.workerUncheckedCreateNestedManyWithoutService_ownerInput
@@ -559,6 +583,7 @@ export type service_ownerScalarWhereInput = {
   phone?: Prisma.StringFilter<"service_owner"> | string
   operating_area?: Prisma.StringFilter<"service_owner"> | string
   is_verified?: Prisma.BoolNullableFilter<"service_owner"> | boolean | null
+  password_hash?: Prisma.StringNullableFilter<"service_owner"> | string | null
 }
 
 export type service_ownerCreateWithoutBookingInput = {
@@ -568,6 +593,7 @@ export type service_ownerCreateWithoutBookingInput = {
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
   service?: Prisma.serviceCreateNestedManyWithoutService_ownerInput
   admin: Prisma.adminCreateNestedOneWithoutService_ownerInput
   worker?: Prisma.workerCreateNestedManyWithoutService_ownerInput
@@ -582,6 +608,7 @@ export type service_ownerUncheckedCreateWithoutBookingInput = {
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
   service?: Prisma.serviceUncheckedCreateNestedManyWithoutService_ownerInput
   worker?: Prisma.workerUncheckedCreateNestedManyWithoutService_ownerInput
   worker_registration_request?: Prisma.worker_registration_requestUncheckedCreateNestedManyWithoutService_ownerInput
@@ -610,6 +637,7 @@ export type service_ownerUpdateWithoutBookingInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   service?: Prisma.serviceUpdateManyWithoutService_ownerNestedInput
   admin?: Prisma.adminUpdateOneRequiredWithoutService_ownerNestedInput
   worker?: Prisma.workerUpdateManyWithoutService_ownerNestedInput
@@ -624,6 +652,7 @@ export type service_ownerUncheckedUpdateWithoutBookingInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   service?: Prisma.serviceUncheckedUpdateManyWithoutService_ownerNestedInput
   worker?: Prisma.workerUncheckedUpdateManyWithoutService_ownerNestedInput
   worker_registration_request?: Prisma.worker_registration_requestUncheckedUpdateManyWithoutService_ownerNestedInput
@@ -636,6 +665,7 @@ export type service_ownerCreateWithoutServiceInput = {
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
   booking?: Prisma.bookingCreateNestedManyWithoutService_ownerInput
   admin: Prisma.adminCreateNestedOneWithoutService_ownerInput
   worker?: Prisma.workerCreateNestedManyWithoutService_ownerInput
@@ -650,6 +680,7 @@ export type service_ownerUncheckedCreateWithoutServiceInput = {
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
   booking?: Prisma.bookingUncheckedCreateNestedManyWithoutService_ownerInput
   worker?: Prisma.workerUncheckedCreateNestedManyWithoutService_ownerInput
   worker_registration_request?: Prisma.worker_registration_requestUncheckedCreateNestedManyWithoutService_ownerInput
@@ -678,6 +709,7 @@ export type service_ownerUpdateWithoutServiceInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   booking?: Prisma.bookingUpdateManyWithoutService_ownerNestedInput
   admin?: Prisma.adminUpdateOneRequiredWithoutService_ownerNestedInput
   worker?: Prisma.workerUpdateManyWithoutService_ownerNestedInput
@@ -692,6 +724,7 @@ export type service_ownerUncheckedUpdateWithoutServiceInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   booking?: Prisma.bookingUncheckedUpdateManyWithoutService_ownerNestedInput
   worker?: Prisma.workerUncheckedUpdateManyWithoutService_ownerNestedInput
   worker_registration_request?: Prisma.worker_registration_requestUncheckedUpdateManyWithoutService_ownerNestedInput
@@ -704,6 +737,7 @@ export type service_ownerCreateWithoutWorkerInput = {
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
   booking?: Prisma.bookingCreateNestedManyWithoutService_ownerInput
   service?: Prisma.serviceCreateNestedManyWithoutService_ownerInput
   admin: Prisma.adminCreateNestedOneWithoutService_ownerInput
@@ -718,6 +752,7 @@ export type service_ownerUncheckedCreateWithoutWorkerInput = {
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
   booking?: Prisma.bookingUncheckedCreateNestedManyWithoutService_ownerInput
   service?: Prisma.serviceUncheckedCreateNestedManyWithoutService_ownerInput
   worker_registration_request?: Prisma.worker_registration_requestUncheckedCreateNestedManyWithoutService_ownerInput
@@ -746,6 +781,7 @@ export type service_ownerUpdateWithoutWorkerInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   booking?: Prisma.bookingUpdateManyWithoutService_ownerNestedInput
   service?: Prisma.serviceUpdateManyWithoutService_ownerNestedInput
   admin?: Prisma.adminUpdateOneRequiredWithoutService_ownerNestedInput
@@ -760,6 +796,7 @@ export type service_ownerUncheckedUpdateWithoutWorkerInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   booking?: Prisma.bookingUncheckedUpdateManyWithoutService_ownerNestedInput
   service?: Prisma.serviceUncheckedUpdateManyWithoutService_ownerNestedInput
   worker_registration_request?: Prisma.worker_registration_requestUncheckedUpdateManyWithoutService_ownerNestedInput
@@ -772,6 +809,7 @@ export type service_ownerCreateWithoutWorker_registration_requestInput = {
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
   booking?: Prisma.bookingCreateNestedManyWithoutService_ownerInput
   service?: Prisma.serviceCreateNestedManyWithoutService_ownerInput
   admin: Prisma.adminCreateNestedOneWithoutService_ownerInput
@@ -786,6 +824,7 @@ export type service_ownerUncheckedCreateWithoutWorker_registration_requestInput 
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
   booking?: Prisma.bookingUncheckedCreateNestedManyWithoutService_ownerInput
   service?: Prisma.serviceUncheckedCreateNestedManyWithoutService_ownerInput
   worker?: Prisma.workerUncheckedCreateNestedManyWithoutService_ownerInput
@@ -814,6 +853,7 @@ export type service_ownerUpdateWithoutWorker_registration_requestInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   booking?: Prisma.bookingUpdateManyWithoutService_ownerNestedInput
   service?: Prisma.serviceUpdateManyWithoutService_ownerNestedInput
   admin?: Prisma.adminUpdateOneRequiredWithoutService_ownerNestedInput
@@ -828,6 +868,7 @@ export type service_ownerUncheckedUpdateWithoutWorker_registration_requestInput 
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   booking?: Prisma.bookingUncheckedUpdateManyWithoutService_ownerNestedInput
   service?: Prisma.serviceUncheckedUpdateManyWithoutService_ownerNestedInput
   worker?: Prisma.workerUncheckedUpdateManyWithoutService_ownerNestedInput
@@ -840,6 +881,7 @@ export type service_ownerCreateManyAdminInput = {
   phone: string
   operating_area: string
   is_verified?: boolean | null
+  password_hash?: string | null
 }
 
 export type service_ownerUpdateWithoutAdminInput = {
@@ -849,6 +891,7 @@ export type service_ownerUpdateWithoutAdminInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   booking?: Prisma.bookingUpdateManyWithoutService_ownerNestedInput
   service?: Prisma.serviceUpdateManyWithoutService_ownerNestedInput
   worker?: Prisma.workerUpdateManyWithoutService_ownerNestedInput
@@ -862,6 +905,7 @@ export type service_ownerUncheckedUpdateWithoutAdminInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   booking?: Prisma.bookingUncheckedUpdateManyWithoutService_ownerNestedInput
   service?: Prisma.serviceUncheckedUpdateManyWithoutService_ownerNestedInput
   worker?: Prisma.workerUncheckedUpdateManyWithoutService_ownerNestedInput
@@ -875,6 +919,7 @@ export type service_ownerUncheckedUpdateManyWithoutAdminInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   operating_area?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  password_hash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -943,6 +988,7 @@ export type service_ownerSelect<ExtArgs extends runtime.Types.Extensions.Interna
   phone?: boolean
   operating_area?: boolean
   is_verified?: boolean
+  password_hash?: boolean
   booking?: boolean | Prisma.service_owner$bookingArgs<ExtArgs>
   service?: boolean | Prisma.service_owner$serviceArgs<ExtArgs>
   admin?: boolean | Prisma.adminDefaultArgs<ExtArgs>
@@ -959,6 +1005,7 @@ export type service_ownerSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   phone?: boolean
   operating_area?: boolean
   is_verified?: boolean
+  password_hash?: boolean
   admin?: boolean | Prisma.adminDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["service_owner"]>
 
@@ -970,6 +1017,7 @@ export type service_ownerSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   phone?: boolean
   operating_area?: boolean
   is_verified?: boolean
+  password_hash?: boolean
   admin?: boolean | Prisma.adminDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["service_owner"]>
 
@@ -981,9 +1029,10 @@ export type service_ownerSelectScalar = {
   phone?: boolean
   operating_area?: boolean
   is_verified?: boolean
+  password_hash?: boolean
 }
 
-export type service_ownerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"owner_id" | "admin_id" | "business_name" | "email" | "phone" | "operating_area" | "is_verified", ExtArgs["result"]["service_owner"]>
+export type service_ownerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"owner_id" | "admin_id" | "business_name" | "email" | "phone" | "operating_area" | "is_verified" | "password_hash", ExtArgs["result"]["service_owner"]>
 export type service_ownerInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   booking?: boolean | Prisma.service_owner$bookingArgs<ExtArgs>
   service?: boolean | Prisma.service_owner$serviceArgs<ExtArgs>
@@ -1016,6 +1065,7 @@ export type $service_ownerPayload<ExtArgs extends runtime.Types.Extensions.Inter
     phone: string
     operating_area: string
     is_verified: boolean | null
+    password_hash: string | null
   }, ExtArgs["result"]["service_owner"]>
   composites: {}
 }
@@ -1451,6 +1501,7 @@ export interface service_ownerFieldRefs {
   readonly phone: Prisma.FieldRef<"service_owner", 'String'>
   readonly operating_area: Prisma.FieldRef<"service_owner", 'String'>
   readonly is_verified: Prisma.FieldRef<"service_owner", 'Boolean'>
+  readonly password_hash: Prisma.FieldRef<"service_owner", 'String'>
 }
     
 

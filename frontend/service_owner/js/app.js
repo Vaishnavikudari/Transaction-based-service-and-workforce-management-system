@@ -29,9 +29,17 @@ class ServiceOwnerApp {
       this.refreshCurrentView();
     });
 
-    // Check for authenticated session
+    // Redirect to login if backend rejects token with 401
+    window.addEventListener('owner:unauthorized', () => {
+      clearOwnerSession();
+      showToast('Session expired or unauthorized. Please log in again.', 'warning', 'Authentication Required');
+      this.showLogin();
+    });
+
+    // Check for authenticated session with valid JWT token
     const session = getOwnerSession();
-    if (!session || session.role !== 'SERVICE_OWNER') {
+    if (!session || session.role !== 'SERVICE_OWNER' || !session.token) {
+      clearOwnerSession();
       this.showLogin();
     } else {
       await this.showDashboard(session);

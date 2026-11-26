@@ -19,11 +19,17 @@ if (!connectionString) {
 const cleanUrl = new URL(connectionString);
 cleanUrl.searchParams.delete("sslmode");
 
+const isLocalDatabase =
+  cleanUrl.hostname === "localhost" ||
+  cleanUrl.hostname === "127.0.0.1";
+
 export const pool = new Pool({
   connectionString: cleanUrl.toString(),
-  ssl: {
-    rejectUnauthorized: false
-  }
+  ssl: isLocalDatabase
+    ? false
+    : {
+      rejectUnauthorized: false,
+    },
 });
 
 const adapter = new PrismaPg(pool);

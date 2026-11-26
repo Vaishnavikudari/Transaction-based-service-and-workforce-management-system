@@ -39,7 +39,7 @@ export async function renderBookingsView(container) {
   }
 
   let allBookings = res.data || [];
-  store.setBookings(allBookings);
+  store.state.bookings = allBookings;
 
   function renderList(bookings) {
     if (bookings.length === 0) {
@@ -59,12 +59,22 @@ export async function renderBookingsView(container) {
     listContainer.innerHTML = `
       <div style="display: flex; flex-direction: column; gap: 16px;">
         ${bookings.map(b => {
-          const status = b.status || 'Pending';
+          const rawStatus = b.status || 'Pending';
+          let displayStatus = rawStatus;
           let badgeClass = 'badge-pending';
-          if (status === 'Accepted') badgeClass = 'badge-accepted';
-          if (status === 'In Progress') badgeClass = 'badge-inprogress';
-          if (status === 'Completed') badgeClass = 'badge-completed';
-          if (status === 'Cancelled' || status === 'Rejected') badgeClass = 'badge-cancelled';
+          if (rawStatus === 'Accepted' || rawStatus === 'Assigned') {
+            displayStatus = 'Accepted';
+            badgeClass = 'badge-accepted';
+          } else if (rawStatus === 'In Progress' || rawStatus === 'In_Progress' || rawStatus === 'In-Progress') {
+            displayStatus = 'In Progress';
+            badgeClass = 'badge-inprogress';
+          } else if (rawStatus === 'Completed') {
+            displayStatus = 'Completed';
+            badgeClass = 'badge-completed';
+          } else if (rawStatus === 'Cancelled' || rawStatus === 'Rejected') {
+            displayStatus = rawStatus;
+            badgeClass = 'badge-cancelled';
+          }
 
           return `
             <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); transition: border-color 0.2s ease;">
@@ -85,7 +95,7 @@ export async function renderBookingsView(container) {
 
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <span class="status-badge ${badgeClass}" style="padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;">
-                    ${status}
+                    ${displayStatus}
                   </span>
                 </div>
               </div>
@@ -118,20 +128,21 @@ export async function renderBookingsView(container) {
               <!-- Action / Review Area -->
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                 <div style="font-size: 0.825rem; color: #64748b;">
-                  ${status === 'Pending' ? 'Waiting for service owner to accept and assign worker.' : ''}
-                  ${status === 'Accepted' ? 'Service confirmed. Worker is preparing for scheduled visit.' : ''}
-                  ${status === 'In Progress' ? 'Worker is currently on the way or performing the service.' : ''}
-                  ${status === 'Completed' ? 'Service successfully completed!' : ''}
+                  ${displayStatus === 'Pending' ? 'Waiting for service owner to accept and assign worker.' : ''}
+                  ${displayStatus === 'Accepted' ? 'Service confirmed. Worker is preparing for scheduled visit.' : ''}
+                  ${displayStatus === 'In Progress' ? 'Worker is currently on the way or performing the service.' : ''}
+                  ${displayStatus === 'Completed' ? 'Service successfully completed!' : ''}
+                  ${displayStatus === 'Cancelled' || displayStatus === 'Rejected' ? 'This booking was cancelled or rejected.' : ''}
                 </div>
 
                 <div>
-                  ${status === 'Completed' && !b.is_reviewed ? `
+                  ${displayStatus === 'Completed' && !b.is_reviewed ? `
                     <button class="auth-btn-primary btn-rate-now" data-booking-id="${b.booking_id}" style="width: auto; padding: 7px 16px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">
                       <span>★ Rate & Review</span>
                     </button>
                   ` : ''}
 
-                  ${status === 'Completed' && b.is_reviewed ? `
+                  ${displayStatus === 'Completed' && b.is_reviewed ? `
                     <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; font-weight: 600; color: #854d0e; background: #fef9c3; padding: 4px 10px; border-radius: 6px;">
                       ★ Rated ${b.review?.rating || '5.0'} / 5.0
                     </span>
@@ -169,7 +180,7 @@ export async function renderBookingsView(container) {
       if (filter === 'all') {
         renderList(allBookings);
       } else if (filter === 'active') {
-        renderList(allBookings.filter(b => ['Pending', 'Accepted', 'In Progress'].includes(b.status)));
+        renderList(allBookings.filter(b => ['Pending', 'Accepted', 'Assigned', 'In Progress', 'In_Progress', 'In-Progress'].includes(b.status)));
       } else if (filter === 'Completed') {
         renderList(allBookings.filter(b => b.status === 'Completed'));
       }

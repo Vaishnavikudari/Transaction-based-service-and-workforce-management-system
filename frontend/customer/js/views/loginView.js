@@ -135,8 +135,9 @@ export function renderLoginView(container) {
     const email = e.target.value;
     if (email) {
       container.querySelector('#login-email').value = email;
-      container.querySelector('#login-password').value = 'customer123';
-      showToast('Pre-filled credentials for ' + email, 'info');
+      container.querySelector('#login-password').value = '';
+      container.querySelector('#login-password').focus();
+      showToast('Selected ' + email + '. Enter your password to sign in.', 'info');
     }
   });
 

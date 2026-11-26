@@ -1,15 +1,31 @@
 // Customer Portal API Client
 const API_BASE = 'http://localhost:5000/api/customer';
 
+function getCustomerToken() {
+  try {
+    const raw = localStorage.getItem('swm_customer_session');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.token || null;
+  } catch {
+    return null;
+  }
+}
+
 async function request(endpoint, options = {}) {
   const url = `${API_BASE}${endpoint}`;
+  const token = getCustomerToken();
   const headers = {
     'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {})
   };
 
   try {
     const res = await fetch(url, { ...options, headers });
+    if (res.status === 401 && !endpoint.startsWith('/login') && !endpoint.startsWith('/register')) {
+      window.dispatchEvent(new CustomEvent('customer:unauthorized'));
+    }
     const data = await res.json();
     return data;
   } catch (error) {

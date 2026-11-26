@@ -21,15 +21,22 @@ class App {
   async init() {
     initModalListeners();
 
+    window.addEventListener('admin:unauthorized', () => {
+      clearSession();
+      showToast('Session expired or unauthorized. Please log in again.', 'warning', 'Session Expired');
+      this.showLogin();
+    });
+
     // Subscribe to store updates to update nav counters reactively
     store.subscribe(() => {
       this.updateNavCounters();
       this.refreshCurrentView();
     });
 
-    // Check if session exists
+    // Check if valid authenticated session exists
     const session = getSession();
-    if (!session) {
+    if (!session || !session.token || String(session.token).startsWith('auth_')) {
+      clearSession();
       this.showLogin();
     } else {
       await this.showDashboard(session);

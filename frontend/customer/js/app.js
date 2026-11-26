@@ -111,6 +111,12 @@ document.addEventListener('DOMContentLoaded', () => {
     updateCounters(customer);
   }
 
+  // Handle unauthorized (401) responses by clearing stale session
+  window.addEventListener('customer:unauthorized', () => {
+    store.logout();
+    showToast('Session expired. Please sign in again.', 'warning');
+  });
+
   // Subscribe to reactive store
   store.subscribe(render);
 

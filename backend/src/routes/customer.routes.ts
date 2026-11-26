@@ -1,19 +1,22 @@
 import { Router, Request, Response } from "express";
 import { pool, prisma } from "../config/prisma";
 import crypto from "crypto";
+import bcrypt from "bcrypt";
+import { generateToken } from "../utils/jwt";
+import { authenticateToken, AuthenticatedRequest } from "../middleware/auth.middleware";
 
 const router = Router();
 
+// Legacy password hashing — retained temporarily for existing accounts
 function hashPassword(password: string): string {
   return crypto.createHash("sha256").update(password).digest("hex");
 }
-
 function parseSlotTimes(dateStr: string, slotStr: string): { start: Date; end: Date } {
   const defaultDate = dateStr || new Date().toISOString().split("T")[0];
   let startHour = 9, startMin = 0, endHour = 11, endMin = 0;
 
-  if (slotStr && slotStr.includes("â€“")) {
-    const parts = slotStr.split("â€“").map(s => s.trim());
+  if (slotStr) {
+    const parts = slotStr.split(/\s*[–—-]\s*/).map(s => s.trim());
 
     const parseTime = (t: string) => {
       const [timePart = "9:00", ampm] = t.trim().split(/\s+/);
@@ -50,8 +53,8 @@ function parseSlotTimes(dateStr: string, slotStr: string): { start: Date; end: D
     }
   }
 
-  const start = new Date(`${defaultDate}T${String(startHour).padStart(2, "0")}:${String(startMin).padStart(2, "0")}:00`);
-  const end = new Date(`${defaultDate}T${String(endHour).padStart(2, "0")}:${String(endMin).padStart(2, "0")}:00`);
+  const start = new Date(`${defaultDate}T${String(startHour).padStart(2, "0")}:${String(startMin).padStart(2, "0")}:00.000Z`);
+  const end = new Date(`${defaultDate}T${String(endHour).padStart(2, "0")}:${String(endMin).padStart(2, "0")}:00.000Z`);
   return { start, end };
 }
 
@@ -111,7 +114,7 @@ router.post("/register", async (req: Request, res: Response) => {
     const count = parseInt(countRes.rows[0].count, 10) + 1;
     const customerId = `CUST-${String(500 + count)}`;
 
-    const pwdHash = hashPassword(password);
+    const pwdHash = await bcrypt.hash(password, 12);
 
     await pool.query(
       `INSERT INTO customer (customer_id, name, email, phone, address, password_hash)
@@ -129,8 +132,11 @@ router.post("/register", async (req: Request, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error("Error registering customer:", error);
-    res.status(500).json({ success: false, message: error.message || "Registration failed." });
+    console.error("Error creating booking:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to submit booking. Please try again later."
+    });
   }
 });
 
@@ -139,7 +145,7 @@ router.post("/login", async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (!email || !password || typeof email !== "string" || typeof password !== "string") {
       return res.status(400).json({
         success: false,
         message: "Please provide both Email ID and Password."
@@ -147,8 +153,8 @@ router.post("/login", async (req: Request, res: Response) => {
     }
 
     const result = await pool.query(
-      `SELECT customer_id, name, email, phone, address, password_hash 
-       FROM customer 
+      `SELECT customer_id, name, email, phone, address, password_hash
+       FROM customer
        WHERE LOWER(email) = LOWER($1);`,
       [email.trim()]
     );
@@ -161,16 +167,61 @@ router.post("/login", async (req: Request, res: Response) => {
     }
 
     const customer = result.rows[0];
-    const incomingHash = hashPassword(password);
+    const storedHash = customer.password_hash;
 
-    if (customer.password_hash && customer.password_hash !== incomingHash) {
+    // Reject accounts with missing password hashes (prevents password bypass)
+    if (!storedHash || typeof storedHash !== "string") {
       return res.status(401).json({
         success: false,
         message: "Invalid Email ID or Password. Please try again."
       });
     }
 
-    res.json({
+    let passwordValid = false;
+    let needsUpgrade = false;
+
+    // Bcrypt password verification
+    if (/^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(storedHash)) {
+      passwordValid = await bcrypt.compare(password, storedHash);
+    }
+    // Legacy SHA-256 verification for existing accounts
+    else if (/^[a-fA-F0-9]{64}$/.test(storedHash)) {
+      const incomingHash = hashPassword(password);
+
+      passwordValid = crypto.timingSafeEqual(
+        Buffer.from(storedHash.toLowerCase(), "hex"),
+        Buffer.from(incomingHash.toLowerCase(), "hex")
+      );
+
+      needsUpgrade = passwordValid;
+    }
+
+    if (!passwordValid) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid Email ID or Password. Please try again."
+      });
+    }
+
+    // Upgrade legacy SHA-256 hash to bcrypt after successful authentication
+    if (needsUpgrade) {
+      const upgradedHash = await bcrypt.hash(password, 12);
+
+      await pool.query(
+        `UPDATE customer
+         SET password_hash = $1
+         WHERE customer_id = $2;`,
+        [upgradedHash, customer.customer_id]
+      );
+    }
+
+    // Issue Customer JWT
+    const token = generateToken({
+      sub: String(customer.customer_id),
+      role: "CUSTOMER"
+    });
+
+    return res.json({
       success: true,
       message: `Welcome back, ${customer.name}!`,
       data: {
@@ -178,56 +229,64 @@ router.post("/login", async (req: Request, res: Response) => {
         name: customer.name,
         email: customer.email,
         phone: customer.phone,
-        address: customer.address
+        address: customer.address,
+        token
       }
     });
   } catch (error: any) {
     console.error("Error logging in customer:", error);
-    res.status(500).json({ success: false, message: error.message || "Login failed." });
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Login failed."
+    });
   }
 });
-
-// List all registered customers (for easy testing selector)
+// Customer list — disabled to prevent public customer enumeration
 router.get("/list", async (_req: Request, res: Response) => {
-  try {
-    const result = await pool.query(
-      `SELECT customer_id, name, email, phone, address FROM customer ORDER BY customer_id ASC;`
-    );
-    res.json({ success: true, data: result.rows });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
+  return res.status(503).json({
+    success: false,
+    message: "Customer list is temporarily unavailable."
+  });
 });
 
 // -------------------------------------------------------------
 // 2. CUSTOMER PROFILE
 // -------------------------------------------------------------
 
-router.get("/profile", async (req: Request, res: Response) => {
+router.get("/profile", authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const customerId = (req.query.customer_id as string) || (req.headers["x-customer-id"] as string);
-    if (!customerId) {
-      return res.status(400).json({ success: false, message: "Customer ID is required." });
+    const customerId = req.user!.sub;
+
+    if (req.user!.role !== "CUSTOMER") {
+      return res.status(403).json({
+        success: false,
+        message: "Customer access required."
+      });
     }
 
     const result = await pool.query(
-      `SELECT customer_id, name, email, phone, address FROM customer WHERE customer_id = $1;`,
+      `SELECT customer_id, name, email, phone, address
+       FROM customer
+       WHERE customer_id = $1;`,
       [customerId]
     );
 
     if (result.rows.length === 0) {
-      return res.status(404).json({ success: false, message: "Customer not found." });
+      return res.status(404).json({
+        success: false,
+        message: "Customer not found."
+      });
     }
 
-    // Booking count & review stats
+
     const statsRes = await pool.query(`
-      SELECT 
+      SELECT
         (SELECT COUNT(*) FROM booking WHERE customer_id = $1) as total_bookings,
         (SELECT COUNT(*) FROM booking WHERE customer_id = $1 AND status = 'Completed') as completed_bookings,
         (SELECT COUNT(*) FROM review r JOIN booking b ON r.booking_id = b.booking_id WHERE b.customer_id = $1) as total_reviews
     `, [customerId]);
 
-    res.json({
+    return res.json({
       success: true,
       data: {
         ...result.rows[0],
@@ -235,33 +294,55 @@ router.get("/profile", async (req: Request, res: Response) => {
       }
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({
+      success: false,
+      message: error.message
+    });
   }
 });
 
-router.put("/profile", async (req: Request, res: Response) => {
+router.put("/profile", authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { customer_id, name, phone, address } = req.body;
-    if (!customer_id) {
-      return res.status(400).json({ success: false, message: "Customer ID is required." });
+    const customerId = req.user!.sub;
+
+    if (req.user!.role !== "CUSTOMER") {
+      return res.status(403).json({
+        success: false,
+        message: "Customer access required."
+      });
     }
 
+    const { name, phone, address } = req.body;
+
     if (!name || !phone || !address) {
-      return res.status(400).json({ success: false, message: "Name, phone, and address are required." });
+      return res.status(400).json({
+        success: false,
+        message: "Name, phone, and address are required."
+      });
     }
 
     await pool.query(
-      `UPDATE customer SET name = $1, phone = $2, address = $3 WHERE customer_id = $4;`,
-      [name.trim(), phone.trim(), address.trim(), customer_id]
+      `UPDATE customer
+       SET name = $1, phone = $2, address = $3
+       WHERE customer_id = $4;`,
+      [name.trim(), phone.trim(), address.trim(), customerId]
     );
 
-    res.json({
+    return res.json({
       success: true,
       message: "Profile updated successfully!",
-      data: { customer_id, name: name.trim(), phone: phone.trim(), address: address.trim() }
+      data: {
+        customer_id: customerId,
+        name: name.trim(),
+        phone: phone.trim(),
+        address: address.trim()
+      }
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({
+      success: false,
+      message: error.message
+    });
   }
 });
 
@@ -343,8 +424,7 @@ router.get("/available-owners", async (req: Request, res: Response) => {
       SELECT 
         so.owner_id,
         so.business_name,
-        so.phone,
-        so.email,
+
         so.operating_area,
         so.is_verified,
         COUNT(DISTINCT w.worker_id) FILTER (WHERE w.is_active = true AND w.is_verified = true) as qualified_workers,
@@ -355,7 +435,7 @@ router.get("/available-owners", async (req: Request, res: Response) => {
       LEFT JOIN booking b ON so.owner_id = b.owner_id
       LEFT JOIN review r ON b.booking_id = r.booking_id
       WHERE so.is_verified = true
-      GROUP BY so.owner_id, so.business_name, so.phone, so.email, so.operating_area, so.is_verified;
+      GROUP BY so.owner_id, so.business_name, so.operating_area, so.is_verified;
     `);
 
     let owners = ownersQuery.rows;
@@ -392,8 +472,7 @@ router.get("/available-owners", async (req: Request, res: Response) => {
         owner_id: o.owner_id,
         business_name: o.business_name,
         operating_area: o.operating_area,
-        phone: o.phone,
-        email: o.email,
+
         rating: parseFloat(o.avg_rating) || 4.8,
         review_count: parseInt(o.review_count, 10) || 3,
         available_workers: qualified,
@@ -410,7 +489,10 @@ router.get("/available-owners", async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Error finding available owners:", error);
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({
+      success: false,
+      message: "Unable to retrieve service providers at this time."
+    });
   }
 });
 
@@ -418,21 +500,70 @@ router.get("/available-owners", async (req: Request, res: Response) => {
 // 5. BOOKING SERVICE REQUESTS
 // -------------------------------------------------------------
 
-router.post("/bookings", async (req: Request, res: Response) => {
+router.post("/bookings", authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { customer_id, owner_id, service_id, service_name, category, custom_description, date, slot } = req.body;
+    const { owner_id, service_id, service_name, category, custom_description, date, slot } = req.body;
+    const customer_id = req.user!.sub;
 
-    if (!customer_id || !owner_id) {
-      return res.status(400).json({
+    if (req.user!.role !== "CUSTOMER") {
+      return res.status(403).json({
         success: false,
-        message: "Customer ID and Service Owner ID are required to send a booking request."
+        message: "Customer access required."
       });
     }
 
-    if (!date || !slot) {
+    if (!owner_id) {
       return res.status(400).json({
         success: false,
-        message: "Please select a preferred service date and time slot."
+        message: "Service Owner ID is required to send a booking request."
+      });
+    }
+
+    if (typeof date !== "string" || typeof slot !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "A valid service date and time slot are required."
+      });
+    }
+
+    const validDateFormat = /^\d{4}-\d{2}-\d{2}$/;
+    const parsedDate = new Date(`${date}T00:00:00.000Z`);
+
+    if (
+      !validDateFormat.test(date) ||
+      Number.isNaN(parsedDate.getTime()) ||
+      parsedDate.toISOString().slice(0, 10) !== date
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid service date."
+      });
+    }
+
+    const nowLocal = new Date();
+    const localTodayStr = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, "0")}-${String(nowLocal.getDate()).padStart(2, "0")}`;
+    const todayUtc = new Date(`${localTodayStr}T00:00:00.000Z`);
+
+    if (parsedDate < todayUtc) {
+      return res.status(400).json({
+        success: false,
+        message: "Service date cannot be in the past."
+      });
+    }
+
+    const normalizedSlot = slot.replace(/\s*[–—-]\s*/g, " – ").trim();
+    const validSlots = [
+      "09:00 AM – 11:00 AM",
+      "11:00 AM – 01:00 PM",
+      "01:00 PM – 03:00 PM",
+      "03:00 PM – 05:00 PM",
+      "05:00 PM – 07:00 PM"
+    ];
+
+    if (!validSlots.includes(normalizedSlot)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid service time slot."
       });
     }
 
@@ -443,53 +574,63 @@ router.post("/bookings", async (req: Request, res: Response) => {
     }
 
     // Ensure owner exists
-    const ownerRes = await pool.query(`SELECT owner_id, business_name FROM service_owner WHERE owner_id = $1;`, [owner_id]);
-    if (ownerRes.rows.length === 0) {
+    const ownerRes = await pool.query(
+      `SELECT owner_id, business_name
+   FROM service_owner
+   WHERE owner_id = $1 AND is_verified = true;`,
+      [owner_id]
+    ); if (ownerRes.rows.length === 0) {
       return res.status(404).json({ success: false, message: "Selected service owner not found." });
     }
 
-    let targetServiceId = service_id;
-    if (!targetServiceId) {
-      const srvRes = await pool.query(
-        `SELECT service_id FROM service WHERE owner_id = $1 LIMIT 1;`,
+    let targetServiceId = "";
+
+    if (typeof service_id === "string" && service_id.trim()) {
+      const serviceCheck = await pool.query(
+        `SELECT service_id FROM service WHERE service_id = $1 AND owner_id = $2;`,
+        [service_id.trim(), owner_id]
+      );
+      if (serviceCheck.rows.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid service selected for this service provider."
+        });
+      }
+      targetServiceId = serviceCheck.rows[0].service_id;
+    } else {
+      const ownerServices = await pool.query(
+        `SELECT service_id, service_name FROM service WHERE owner_id = $1 ORDER BY service_id ASC;`,
         [owner_id]
       );
-      if (srvRes.rows.length > 0) {
-        targetServiceId = srvRes.rows[0].service_id;
-      } else {
-        const newSrvId = `SRV-${Date.now().toString().slice(-4)}`;
-        let mappedCat: "Electrician" | "Technician" | "Plumber" = "Electrician";
-        const catLower = (category || "").toLowerCase();
-        if (catLower.includes("plumb")) mappedCat = "Plumber";
-        else if (catLower.includes("tech")) mappedCat = "Technician";
-        else mappedCat = "Electrician";
-
-        await pool.query(
-          `INSERT INTO service (service_id, owner_id, service_category, service_name, price, duration_min, description)
-           VALUES ($1, $2, $3, $4, 299.00, 45, $5);`,
-          [newSrvId, owner_id, mappedCat, service_name || "Custom Service Request", custom_description || "On-demand customer request"]
-        );
-        targetServiceId = newSrvId;
+      if (ownerServices.rows.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "No catalog service configured for this service provider."
+        });
       }
+      const reqName = typeof service_name === "string" ? service_name.trim().toLowerCase() : "";
+      const matched = ownerServices.rows.find(s =>
+        reqName && s.service_name.toLowerCase().includes(reqName.split(" ")[0])
+      );
+      targetServiceId = (matched || ownerServices.rows[0]).service_id;
     }
 
-    const { start, end } = parseSlotTimes(date, slot);
+    const { start, end } = parseSlotTimes(date, normalizedSlot);
 
-    const bookingId = `BK-${Math.floor(1000 + Math.random() * 9000)}`;
-
-    await pool.query(
-      `INSERT INTO booking (booking_id, customer_id, owner_id, service_id, slot_start, slot_end, status, custom_description, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, 'Pending', $7, NOW());`,
-      [
-        bookingId,
+    const bookingId = `BK-${crypto.randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
+    await prisma.booking.create({
+      data: {
+        booking_id: bookingId,
         customer_id,
         owner_id,
-        targetServiceId,
-        start,
-        end,
-        custom_description || (service_name ? `${service_name} (${category || "General"})` : "Standard Service")
-      ]
-    );
+        service_id: targetServiceId,
+        slot_start: start,
+        slot_end: end,
+        status: "Pending",
+        custom_description: custom_description || (service_name ? `${service_name} (${category || "General"})` : "Standard Service"),
+        created_at: new Date()
+      }
+    });
 
     res.status(201).json({
       success: true,
@@ -505,8 +646,11 @@ router.post("/bookings", async (req: Request, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error("Error creating booking:", error);
-    res.status(500).json({ success: false, message: error.message || "Failed to submit booking." });
+    console.error("Error retrieving customer bookings:", error);
+    res.status(500).json({
+      success: false,
+      message: "Unable to retrieve your bookings at this time."
+    });
   }
 });
 
@@ -515,8 +659,8 @@ function formatSlotString(startVal: any, endVal: any): string {
     if (!d) return "09:00 AM";
     const date = new Date(d);
     if (isNaN(date.getTime())) return String(d);
-    let hours = date.getHours();
-    const minutes = date.getMinutes();
+    let hours = date.getUTCHours();
+    const minutes = date.getUTCMinutes();
     const ampm = hours >= 12 ? "PM" : "AM";
     hours = hours % 12 || 12;
     return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")} ${ampm}`;
@@ -525,58 +669,51 @@ function formatSlotString(startVal: any, endVal: any): string {
 }
 
 // Get all bookings for authenticated customer
-router.get("/bookings", async (req: Request, res: Response) => {
+router.get("/bookings", authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const customerId = (req.query.customer_id as string) || (req.headers["x-customer-id"] as string);
-    if (!customerId) {
-      return res.status(400).json({ success: false, message: "Customer ID is required." });
+    const customerId = req.user!.sub;
+
+    if (req.user!.role !== "CUSTOMER") {
+      return res.status(403).json({
+        success: false,
+        message: "Customer access required."
+      });
     }
+    const bookings = await prisma.booking.findMany({
+      where: { customer_id: customerId },
+      include: {
+        service_owner: {
+          select: { business_name: true, operating_area: true, phone: true }
+        },
+        service: {
+          select: { service_name: true, price: true }
+        },
+        assignment: {
+          include: {
+            worker: { select: { name: true, phone: true } }
+          }
+        },
+        review: {
+          select: { review_id: true, rating: true, comment: true }
+        }
+      },
+      orderBy: { created_at: "desc" }
+    });
 
-    const result = await pool.query(
-      `SELECT 
-        b.booking_id,
-        b.customer_id,
-        b.owner_id,
-        b.service_id,
-        b.slot_start,
-        b.slot_end,
-        b.status,
-        b.custom_description,
-        b.created_at,
-        so.business_name as shop_name,
-        so.operating_area as shop_location,
-        so.phone as shop_phone,
-        s.service_name,
-        s.price,
-        a.assignment_id,
-        a.work_status,
-        w.name as worker_name,
-        w.phone as worker_phone,
-        r.review_id,
-        r.rating,
-        r.comment as review_comment
-      FROM booking b
-      JOIN service_owner so ON b.owner_id = so.owner_id
-      LEFT JOIN service s ON b.service_id = s.service_id
-      LEFT JOIN assignment a ON b.booking_id = a.booking_id
-      LEFT JOIN worker w ON a.worker_id = w.worker_id
-      LEFT JOIN review r ON b.booking_id = r.booking_id
-      WHERE b.customer_id = $1
-      ORDER BY b.created_at DESC;`,
-      [customerId]
-    );
+    const formatted = bookings.map(b => {
+      const slotDate = b.slot_start
+        ? new Date(b.slot_start).toLocaleDateString("en-IN", {
+            timeZone: "UTC",
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+          })
+        : "Scheduled Date";
 
-    const formatted = result.rows.map(row => {
-      const slotDate = row.slot_start ? new Date(row.slot_start).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-      }) : "Scheduled Date";
-
-      const slotTime = formatSlotString(row.slot_start, row.slot_end);
+      const slotTime = formatSlotString(b.slot_start, b.slot_end);
 
       let mainCategory = "Technical";
-      const sName = (row.service_name || row.custom_description || "").toLowerCase();
+      const sName = (b.service?.service_name || b.custom_description || "").toLowerCase();
       if (sName.includes("pipe") || sName.includes("plumb") || sName.includes("tap") || sName.includes("drain") || sName.includes("leak")) {
         mainCategory = "Plumbing";
       } else if (sName.includes("fan") || sName.includes("switch") || sName.includes("electr") || sName.includes("mcb") || sName.includes("wire")) {
@@ -584,28 +721,28 @@ router.get("/bookings", async (req: Request, res: Response) => {
       }
 
       return {
-        booking_id: row.booking_id,
+        booking_id: b.booking_id,
         main_service: mainCategory,
-        service_type: row.custom_description || row.service_name || "General Service",
-        service_name: row.service_name,
-        custom_description: row.custom_description,
-        owner_name: row.shop_name,
-        shop_name: row.shop_name,
-        shop_location: row.shop_location,
-        shop_phone: row.shop_phone,
+        service_type: b.custom_description || b.service?.service_name || "General Service",
+        service_name: b.service?.service_name || null,
+        custom_description: b.custom_description,
+        owner_name: b.service_owner?.business_name,
+        shop_name: b.service_owner?.business_name,
+        shop_location: b.service_owner?.operating_area,
+        shop_phone: b.service_owner?.phone,
         slot_date: slotDate,
         slot_time: slotTime,
-        status: row.status || "Pending",
-        work_status: row.work_status || null,
-        worker_name: row.worker_name || null,
-        worker_phone: row.worker_phone || null,
-        price: row.price ? `₹${parseFloat(row.price).toFixed(2)}` : "₹299.00",
-        created_at: row.created_at,
-        is_reviewed: !!row.review_id,
-        review: row.review_id ? {
-          review_id: row.review_id,
-          rating: parseFloat(row.rating),
-          comment: row.review_comment
+        status: b.status || "Pending",
+        work_status: b.assignment?.work_status || null,
+        worker_name: b.assignment?.worker?.name || null,
+        worker_phone: b.assignment?.worker?.phone || null,
+        price: b.service?.price !== undefined && b.service?.price !== null ? `₹${Number(b.service.price).toFixed(2)}` : "₹299.00",
+        created_at: b.created_at,
+        is_reviewed: !!b.review,
+        review: b.review ? {
+          review_id: b.review.review_id,
+          rating: Number(b.review.rating),
+          comment: b.review.comment
         } : null
       };
     });
@@ -626,24 +763,53 @@ router.get("/bookings", async (req: Request, res: Response) => {
 // -------------------------------------------------------------
 
 // Submit rating and review for a completed booking
-router.post("/reviews", async (req: Request, res: Response) => {
+router.post("/reviews", authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { customer_id, booking_id, rating, comment } = req.body;
+    const { booking_id, rating, comment } = req.body;
+    if (
+      comment !== undefined &&
+      comment !== null &&
+      typeof comment !== "string"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Review comment must be text."
+      });
+    }
 
-    if (!customer_id || !booking_id || rating === undefined) {
+    if (typeof comment === "string" && comment.length > 1000) {
+      return res.status(400).json({
+        success: false,
+        message: "Review comment must not exceed 1000 characters."
+      });
+    }
+    const customer_id = req.user!.sub;
+
+    if (req.user!.role !== "CUSTOMER") {
+      return res.status(403).json({
+        success: false,
+        message: "Customer access required."
+      });
+    }
+
+    if (!booking_id || rating === undefined) {
       return res.status(400).json({
         success: false,
         message: "Customer ID, Booking ID, and Rating (1-5) are required."
       });
     }
 
-    const numRating = parseFloat(rating);
-    if (isNaN(numRating) || numRating < 1 || numRating > 5) {
+    if (
+      (typeof rating !== "number" && typeof rating !== "string") ||
+      !/^[1-5]$/.test(String(rating).trim())
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Rating must be a number between 1 and 5."
+        message: "Rating must be a whole number between 1 and 5."
       });
     }
+
+    const numRating = Number(rating);
 
     // Verify booking belongs to this customer and is Completed
     const bookingRes = await pool.query(
@@ -679,8 +845,8 @@ router.post("/reviews", async (req: Request, res: Response) => {
       });
     }
 
-    // Insert review
-    const reviewId = `REV-${Date.now().toString().slice(-4)}`;
+    // Insert review (fits VARCHAR(20))
+    const reviewId = `REV-${crypto.randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
     await pool.query(
       `INSERT INTO review (review_id, booking_id, rating, comment, created_at)
        VALUES ($1, $2, $3, $4, NOW());`,
@@ -699,18 +865,23 @@ router.post("/reviews", async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Error submitting review:", error);
-    res.status(500).json({ success: false, message: error.message || "Failed to submit review." });
+    res.status(500).json({
+      success: false,
+      message: "Unable to submit your review at this time. Please try again later."
+    });
   }
 });
-
 // Get completed bookings and submitted reviews for this customer
-router.get("/reviews", async (req: Request, res: Response) => {
+router.get("/reviews", authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const customerId = (req.query.customer_id as string) || (req.headers["x-customer-id"] as string);
-    if (!customerId) {
-      return res.status(400).json({ success: false, message: "Customer ID is required." });
-    }
+    const customerId = req.user!.sub;
 
+    if (req.user!.role !== "CUSTOMER") {
+      return res.status(403).json({
+        success: false,
+        message: "Customer access required."
+      });
+    }
     const pendingReviewsRes = await pool.query(`
       SELECT 
         b.booking_id,
@@ -770,8 +941,15 @@ router.get("/reviews", async (req: Request, res: Response) => {
       }))
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error("Error retrieving customer reviews:", error);
+    res.status(500).json({
+      success: false,
+      message: "Unable to retrieve your reviews at this time."
+    });
   }
 });
 
+
+
 export default router;
+

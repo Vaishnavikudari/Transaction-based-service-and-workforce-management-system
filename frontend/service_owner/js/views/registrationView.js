@@ -214,6 +214,7 @@ export function renderRegistrationView(container) {
         return `<span class="badge badge-approved" style="font-weight: 700;">Approved</span>`;
       case 'Rejected':
         return `<span class="badge badge-rejected" style="font-weight: 700;">Rejected</span>`;
+      case 'Pending':
       case 'Pending Approval':
       default:
         return `<span class="badge badge-pending" style="color: var(--primary-maroon); font-weight: 700;">Pending Approval</span>`;
@@ -386,6 +387,7 @@ export function renderRegistrationView(container) {
         return `<span class="badge badge-approved" style="font-weight: 700;">Verified</span>`;
       case 'Rejected':
         return `<span class="badge badge-rejected" style="font-weight: 700;">Rejected</span>`;
+      case 'Pending':
       case 'Pending Verification':
       default:
         return `<span class="badge badge-pending" style="color: var(--primary-maroon); font-weight: 700;">Pending Verification</span>`;
@@ -403,18 +405,27 @@ export function renderRegistrationView(container) {
       const docType = container.querySelector('#doc-type-select').value;
       const fileInput = container.querySelector('#doc-file-input');
 
-      const fileName = fileInput.files[0] ? fileInput.files[0].name : `${docType.toLowerCase().replace(/\s+/g, '_')}.pdf`;
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        showToast('Please select a PDF, JPG, or PNG document file.', 'warning', 'File Required');
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Document file must be 5 MB or smaller.', 'warning', 'File Too Large');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('worker_id', workerId);
+      formData.append('doc_type', docType);
+      formData.append('document', file);
 
       submitBtn.disabled = true;
       submitBtn.textContent = 'Uploading Document...';
 
       try {
-        const res = await ownerApiSubmitDocument({
-          worker_id: workerId,
-          doc_type: docType,
-          file_name: fileName,
-          file_url: `/uploads/docs/${fileName}`
-        });
+        const res = await ownerApiSubmitDocument(formData);
 
         if (res && res.success) {
           showToast(`Document '${docType}' submitted to Admin.`, 'success', 'Document Uploaded');
