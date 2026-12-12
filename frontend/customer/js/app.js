@@ -8,7 +8,7 @@ import { renderBookingsView } from './views/bookingsView.js';
 import { renderReviewsView } from './views/reviewsView.js';
 import { renderProfileView } from './views/profileView.js';
 
-document.addEventListener('DOMContentLoaded', () => {
+function initCustomerApp() {
   const appHeader = document.getElementById('app-header');
   const loginContainer = document.getElementById('login-container');
   const mainContent = document.getElementById('main-content');
@@ -19,13 +19,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const headerAvatar = document.getElementById('header-avatar');
   const headerLogoutBtn = document.getElementById('header-logout-btn');
 
-  // Handle Logout
-  headerLogoutBtn.addEventListener('click', () => {
+  if (headerLogoutBtn) {
+    headerLogoutBtn.addEventListener('click', () => {
+      store.logout();
+      showToast('You have been logged out securely.', 'info');
+    });
+  }
+
+  window.addEventListener('swm_auth_expired', () => {
     store.logout();
-    showToast('You have been logged out securely.', 'info');
+    showToast('Your session has expired. Please log in again.', 'warning');
   });
 
-  // Setup Navigation Tabs
   const navCards = document.querySelectorAll('.nav-card');
   navCards.forEach(card => {
     card.addEventListener('click', () => {
@@ -58,63 +63,64 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Reactive render on state changes
   function render(state) {
     const customer = state.currentCustomer;
 
     if (!customer) {
-      // Unauthenticated state
-      appHeader.style.display = 'none';
-      mainContent.style.display = 'none';
-      loginContainer.style.display = 'block';
-      renderLoginView(loginContainer);
+      if (appHeader) appHeader.style.display = 'none';
+      if (mainContent) mainContent.style.display = 'none';
+      if (loginContainer) {
+        loginContainer.style.display = 'block';
+        renderLoginView(loginContainer);
+      }
       return;
     }
 
-    // Authenticated state
-    loginContainer.style.display = 'none';
-    appHeader.style.display = 'block';
-    mainContent.style.display = 'block';
+    if (loginContainer) loginContainer.style.display = 'none';
+    if (appHeader) appHeader.style.display = 'block';
+    if (mainContent) mainContent.style.display = 'block';
 
-    // Populate Header
-    headerCustomerName.textContent = customer.name;
-    headerCustomerId.textContent = `${customer.customer_id} • ${customer.phone || 'Customer'}`;
-    headerAvatar.textContent = customer.name ? customer.name.charAt(0).toUpperCase() : 'C';
+    if (headerCustomerName) headerCustomerName.textContent = customer.name;
+    if (headerCustomerId) headerCustomerId.textContent = `${customer.customer_id} • ${customer.phone || 'Customer'}`;
+    if (headerAvatar) headerAvatar.textContent = customer.name ? customer.name.charAt(0).toUpperCase() : 'C';
 
-    // Update active tab styling
     navCards.forEach(card => {
       const isSel = card.dataset.tab === state.activeTab;
       card.classList.toggle('active', isSel);
       card.setAttribute('aria-selected', isSel ? 'true' : 'false');
     });
 
-    // Render active tab view
-    switch (state.activeTab) {
-      case 'services':
-        renderServicesView(viewHost);
-        break;
-      case 'bookings':
-        renderBookingsView(viewHost);
-        break;
-      case 'reviews':
-        renderReviewsView(viewHost);
-        break;
-      case 'profile':
-        renderProfileView(viewHost);
-        break;
-      default:
-        renderServicesView(viewHost);
-        break;
+    if (viewHost) {
+      switch (state.activeTab) {
+        case 'services':
+          renderServicesView(viewHost);
+          break;
+        case 'bookings':
+          renderBookingsView(viewHost);
+          break;
+        case 'reviews':
+          renderReviewsView(viewHost);
+          break;
+        case 'profile':
+          renderProfileView(viewHost);
+          break;
+        default:
+          renderServicesView(viewHost);
+          break;
+      }
     }
 
-    // Refresh dynamic counters
     updateCounters(customer);
   }
 
-  // Subscribe to reactive store
   store.subscribe(render);
 
-  // Initialize store from localStorage session
   store.init();
   render(store.state);
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initCustomerApp);
+} else {
+  initCustomerApp();
+}

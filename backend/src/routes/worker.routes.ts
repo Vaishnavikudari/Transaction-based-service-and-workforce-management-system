@@ -1,29 +1,44 @@
+import { verifyPasswordWithLegacySupport } from "../utils/password";
 import { Router, Request, Response } from "express";
 import { pool, prisma } from "../config/prisma";
 import { getSingleParam } from "../utils/routeParams";
+import { authenticateToken, authorizeRoles } from "../middleware/auth.middleware";
+import { generateToken } from "../utils/jwt";
+import { runPrismaTransaction, formatDatabaseErrorResponse } from "../services/transaction.service";
+
 const router = Router();
 
-// Ensure tracking table exists
-async function ensureTrackingTable() {
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS worker_live_tracking (
-        tracking_id VARCHAR(40) PRIMARY KEY,
-        booking_id VARCHAR(20) NOT NULL REFERENCES booking(booking_id) ON DELETE CASCADE,
-        worker_id VARCHAR(20) NOT NULL REFERENCES worker(worker_id) ON DELETE CASCADE,
-        latitude DECIMAL(10, 8),
-        longitude DECIMAL(11, 8),
-        is_active BOOLEAN DEFAULT TRUE,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      );
-    `);
-  } catch (e) {
-    console.error("Tracking table check error:", e);
+function resolveWorkerId(req: Request): string {
+  if (!req.user) {
+    const error: any = new Error("Authentication required.");
+    error.statusCode = 401;
+    throw error;
   }
-}
-ensureTrackingTable();
 
-// Format time utility
+  if (req.user.role === "WORKER") {
+    if (!req.user.sub) {
+      const error: any = new Error("Invalid worker token.");
+      error.statusCode = 401;
+      throw error;
+    }
+    return req.user.sub;
+  }
+
+  if (req.user.role === "ADMIN") {
+    const specifiedWorkerId = (req.query.worker_id as string) || (req.body && req.body.worker_id);
+    if (specifiedWorkerId && typeof specifiedWorkerId === "string" && specifiedWorkerId.trim()) {
+      return specifiedWorkerId.trim();
+    }
+    const error: any = new Error("Worker ID must be specified for admin operations.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const error: any = new Error("You do not have permission to access worker resources.");
+  error.statusCode = 403;
+  throw error;
+}
+
 function formatSlotTime(date: any): string {
   if (!date) return "09:00 AM";
   const d = new Date(date);
@@ -35,11 +50,6 @@ function formatSlotTime(date: any): string {
   return `${String(h12).padStart(2, "0")}:${String(minutes).padStart(2, "0")} ${ampm}`;
 }
 
-// -------------------------------------------------------------
-// 1. AUTHENTICATION & WORKER PROFILE
-// -------------------------------------------------------------
-
-// List active workers for login selector
 router.get("/list", async (_req: Request, res: Response) => {
   try {
     const workers = await prisma.worker.findMany({
@@ -75,37 +85,93 @@ router.get("/list", async (_req: Request, res: Response) => {
   }
 });
 
-// Worker Login
 router.post("/login", async (req: Request, res: Response) => {
   try {
-    const { worker_id, phone } = req.body;
+    const { worker_id, phone, password } = req.body;
+
+    if (!worker_id && !phone) {
+      return res.status(400).json({
+        success: false,
+        message: "Worker ID or Phone number is required."
+      });
+    }
+
+    if (!password) {
+      return res.status(400).json({
+        success: false,
+        message: "Password is required."
+      });
+    }
 
     let worker = null;
+
     if (worker_id) {
       worker = await prisma.worker.findUnique({
-        where: { worker_id },
+        where: { worker_id: String(worker_id).trim() },
         include: { service_owner: true, worker_skill: true }
       });
     } else if (phone) {
       worker = await prisma.worker.findFirst({
-        where: { phone: { contains: phone.trim() } },
+        where: { phone: String(phone).trim() },
         include: { service_owner: true, worker_skill: true }
       });
     }
 
     if (!worker) {
-      // Default to first active worker
-      worker = await prisma.worker.findFirst({
-        where: { is_active: true },
-        include: { service_owner: true, worker_skill: true }
+      return res.status(401).json({
+        success: false,
+        message: "Invalid credentials."
       });
     }
 
-    if (!worker) {
-      return res.status(404).json({ success: false, message: "Worker not found in registry." });
+    const credential = await prisma.auth_credential.findUnique({
+      where: {
+        role_user_id: {
+          role: "WORKER",
+          user_id: worker.worker_id
+        }
+      }
+    });
+
+    if (!credential) {
+      return res.status(401).json({
+        success: false,
+        message: "Password setup is required for this account."
+      });
     }
 
-    res.json({
+    const verification = await verifyPasswordWithLegacySupport(
+      password,
+      credential.password_hash
+    );
+
+    if (!verification.valid) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid credentials."
+      });
+    }
+
+    if (!worker.is_active) {
+      return res.status(403).json({
+        success: false,
+        message: "Worker account is inactive or has been decommissioned."
+      });
+    }
+
+    if (!worker.is_verified) {
+      return res.status(403).json({
+        success: false,
+        message: "Worker account is pending administrator verification."
+      });
+    }
+
+    const token = generateToken({
+      sub: worker.worker_id,
+      role: "WORKER"
+    });
+
+    return res.json({
       success: true,
       message: `Welcome, ${worker.name}`,
       data: {
@@ -119,18 +185,23 @@ router.post("/login", async (req: Request, res: Response) => {
         service_owner_phone: worker.service_owner.phone,
         operating_area: worker.service_owner.operating_area,
         skills: worker.worker_skill.map(s => s.skill_name),
-        token: `worker_auth_${Date.now()}`
+        token
       }
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
   }
 });
 
-// Get current worker profile and capacity
+router.use(authenticateToken);
+router.use(authorizeRoles("WORKER", "ADMIN"));
+
 const getWorkerProfileHandler = async (req: Request, res: Response) => {
   try {
-    const workerId = (req.query.worker_id as string) || "WK-201";
+    const workerId = resolveWorkerId(req);
 
     const worker = await prisma.worker.findUnique({
       where: { worker_id: workerId },
@@ -170,17 +241,17 @@ const getWorkerProfileHandler = async (req: Request, res: Response) => {
       }
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to update work status.");
+    res.status(formatted.statusCode).json({ success: false, message: formatted.message });
   }
 };
 
 router.get("/me", getWorkerProfileHandler);
 router.get("/profile", getWorkerProfileHandler);
 
-// Get worker schedule
 router.get("/schedule", async (req: Request, res: Response) => {
   try {
-    const workerId = (req.query.worker_id as string) || "WK-201";
+    const workerId = resolveWorkerId(req);
     const schedules = await prisma.worker_schedule.findMany({
       where: { worker_id: workerId },
       orderBy: { slot_start: "asc" }
@@ -195,18 +266,14 @@ router.get("/schedule", async (req: Request, res: Response) => {
       }))
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to update work status.");
+    res.status(formatted.statusCode).json({ success: false, message: formatted.message });
   }
 });
 
-// -------------------------------------------------------------
-// 2. TAB 1: MY ASSIGNMENTS
-// -------------------------------------------------------------
-
-// Retrieve all service requests assigned to the authenticated worker
 router.get("/assignments", async (req: Request, res: Response) => {
   try {
-    const workerId = (req.query.worker_id as string) || "WK-201";
+    const workerId = resolveWorkerId(req);
 
     const assignments = await prisma.assignment.findMany({
       where: { worker_id: workerId },
@@ -223,7 +290,6 @@ router.get("/assignments", async (req: Request, res: Response) => {
       orderBy: { assigned_at: "desc" }
     });
 
-    // Check tracking table for active tracking
     const assignmentIds = assignments.map(a => a.assignment_id);
     const trackingRes = await pool.query(
       `SELECT * FROM worker_live_tracking WHERE assignment_id = ANY($1)`,
@@ -237,7 +303,6 @@ router.get("/assignments", async (req: Request, res: Response) => {
       const tracking = trackingMap.get(a.assignment_id);
       const isTrackingActive = tracking ? Boolean(tracking.is_active) : (String(a.work_status) === "In_Progress");
 
-      // Format date and slot
       const serviceDate = b.slot_start ? new Date(b.slot_start).toLocaleDateString("en-GB", {
         day: "numeric",
         month: "short",
@@ -297,15 +362,10 @@ router.get("/assignments", async (req: Request, res: Response) => {
   }
 });
 
-// -------------------------------------------------------------
-// 3. TAB 2: LOCATION & WORK STATUS MANAGEMENT
-// -------------------------------------------------------------
-
-// Update Work Status (Assigned -> Travelling -> Work In Progress -> Completed)
 router.post("/assignments/:booking_id/status", async (req: Request, res: Response) => {
   try {
     const bookingId = getSingleParam(req.params.booking_id);
-    const { status, worker_id, latitude, longitude } = req.body;
+    const { status, latitude, longitude } = req.body;
 
     if (!bookingId) {
       return res.status(400).json({
@@ -314,12 +374,13 @@ router.post("/assignments/:booking_id/status", async (req: Request, res: Respons
       });
     }
 
+    const effectiveWorkerId = resolveWorkerId(req);
+
     const validStatuses = ["Assigned", "Accepted", "Travelling", "Work In Progress", "Completed", "Cancelled"];
     if (!validStatuses.includes(status)) {
       return res.status(400).json({ success: false, message: `Invalid status '${status}'. Must be one of: ${validStatuses.join(", ")}` });
     }
 
-    // Verify assignment belongs to this worker
     const assignment = await prisma.assignment.findUnique({
       where: { booking_id: bookingId },
       include: { booking: true }
@@ -329,40 +390,61 @@ router.post("/assignments/:booking_id/status", async (req: Request, res: Respons
       return res.status(404).json({ success: false, message: "Assignment not found." });
     }
 
-    if (worker_id && assignment.worker_id !== worker_id) {
+    if (req.user?.role === "WORKER" && assignment.worker_id !== effectiveWorkerId) {
       return res.status(403).json({ success: false, message: "Unauthorized. You are not assigned to this service request." });
     }
 
-    // If status is Completed: CRITICAL REQUIREMENT -> immediately stop tracking and disable live location sharing
+    if (assignment.work_status === "Completed") {
+      return res.status(400).json({
+        success: false,
+        message: "Assignment is already completed and cannot transition to a new status."
+      });
+    }
+
+    if (assignment.booking?.status === "Cancelled") {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot update status of a cancelled booking."
+      });
+    }
+
     if (status === "Completed") {
-      // 1. Update assignment
-      await prisma.assignment.update({
-        where: { booking_id: bookingId },
-        data: {
-          work_status: "Completed"
+      await runPrismaTransaction(async (tx) => {
+        await tx.assignment.update({
+          where: { booking_id: bookingId },
+          data: {
+            work_status: "Completed"
+          }
+        });
+
+        await tx.booking.update({
+          where: { booking_id: bookingId },
+          data: { status: "Completed" }
+        });
+
+        await tx.$executeRawUnsafe(
+          `UPDATE worker_live_tracking SET is_active = FALSE, tracking_status = 'Completed', latitude = NULL, longitude = NULL, updated_at = NOW() WHERE booking_id = $1 OR assignment_id = $2`,
+          bookingId,
+          assignment.assignment_id
+        );
+
+        if (tx.payment && typeof tx.payment.updateMany === "function") {
+          await tx.payment.updateMany({
+            where: {
+              booking_id: bookingId,
+              payment_status: "Held_in_Escrow"
+            },
+            data: { payment_status: "Completed" }
+          });
         }
       });
 
-      // 2. Update booking
-      await prisma.booking.update({
-        where: { booking_id: bookingId },
-        data: { status: "Completed" }
-      });
-
-      // 3. Deactivate tracking in tracking table
-      await pool.query(
-        `UPDATE worker_live_tracking SET is_active = FALSE, tracking_status = 'Completed', latitude = NULL, longitude = NULL, updated_at = NOW() WHERE booking_id = $1 OR assignment_id = $2`,
-        [bookingId, assignment.assignment_id]
-      );
-
-      // 4. Update worker schedule availability if slot freed
       try {
         await prisma.worker_schedule.updateMany({
           where: { worker_id: assignment.worker_id, availability: "Booked" },
           data: { availability: "Available" }
         });
       } catch (e) {
-        // schedule update non-fatal
       }
 
       return res.json({
@@ -376,21 +458,19 @@ router.post("/assignments/:booking_id/status", async (req: Request, res: Respons
       });
     }
 
-    // For Travelling or Work In Progress: update status and coordinates if provided
     await prisma.assignment.update({
       where: { booking_id: bookingId },
       data: { work_status: "In_Progress" }
     });
 
-    // Keep booking status in sync
     await prisma.booking.update({
       where: { booking_id: bookingId },
       data: { status: "In_Progress" }
     });
 
-    // Update tracking table
     if (latitude && longitude) {
       const trackingStatus = status === "Travelling" ? "En_Route" : "On_Site";
+      const trackingId = `TRK-${assignment.assignment_id}`.slice(0, 20);
       await pool.query(`
         INSERT INTO worker_live_tracking (tracking_id, assignment_id, booking_id, worker_id, current_lat, current_lng, latitude, longitude, tracking_status, is_active, updated_at)
         VALUES ($1, $2, $3, $4, $5, $6, $5, $6, $7, TRUE, NOW())
@@ -402,7 +482,7 @@ router.post("/assignments/:booking_id/status", async (req: Request, res: Respons
           tracking_status = EXCLUDED.tracking_status,
           is_active = TRUE,
           updated_at = NOW();
-      `, [`TRK-${assignment.assignment_id}`, assignment.assignment_id, bookingId, assignment.worker_id, latitude, longitude, trackingStatus]);
+      `, [trackingId, assignment.assignment_id, bookingId, assignment.worker_id, latitude, longitude, trackingStatus]);
     }
 
     res.json({
@@ -415,20 +495,21 @@ router.post("/assignments/:booking_id/status", async (req: Request, res: Respons
       }
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to update work status.");
+    res.status(formatted.statusCode).json({ success: false, message: formatted.message });
   }
 });
 
-// Send live GPS location coordinates
 router.post("/location", async (req: Request, res: Response) => {
   try {
-    const { booking_id, worker_id, latitude, longitude } = req.body;
+    const { booking_id, latitude, longitude } = req.body;
 
     if (!booking_id || !latitude || !longitude) {
       return res.status(400).json({ success: false, message: "booking_id, latitude, and longitude are required." });
     }
 
-    // Validate assignment
+    const effectiveWorkerId = resolveWorkerId(req);
+
     const assignment = await prisma.assignment.findUnique({
       where: { booking_id },
       include: { booking: true }
@@ -438,7 +519,6 @@ router.post("/location", async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, message: "Assignment not found." });
     }
 
-    // REJECT location updates if assignment or booking is Completed or Cancelled!
     if (assignment.work_status === "Completed" || assignment.booking?.status === "Completed" || assignment.booking?.status === "Cancelled") {
       return res.status(400).json({
         success: false,
@@ -446,11 +526,11 @@ router.post("/location", async (req: Request, res: Response) => {
       });
     }
 
-    if (worker_id && assignment.worker_id !== worker_id) {
+    if (req.user?.role === "WORKER" && assignment.worker_id !== effectiveWorkerId) {
       return res.status(403).json({ success: false, message: "Unauthorized. Worker mismatch." });
     }
 
-    // Upsert tracking table
+    const trackingId = `TRK-${assignment.assignment_id}`.slice(0, 20);
     await pool.query(`
       INSERT INTO worker_live_tracking (tracking_id, assignment_id, booking_id, worker_id, current_lat, current_lng, latitude, longitude, tracking_status, is_active, updated_at)
       VALUES ($1, $2, $3, $4, $5, $6, $5, $6, 'En_Route', TRUE, NOW())
@@ -461,7 +541,7 @@ router.post("/location", async (req: Request, res: Response) => {
         longitude = EXCLUDED.longitude,
         is_active = TRUE,
         updated_at = NOW();
-    `, [`TRK-${assignment.assignment_id}`, assignment.assignment_id, booking_id, assignment.worker_id, latitude, longitude]);
+    `, [trackingId, assignment.assignment_id, booking_id, assignment.worker_id, latitude, longitude]);
 
     res.json({
       success: true,
@@ -474,11 +554,11 @@ router.post("/location", async (req: Request, res: Response) => {
       }
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to update work status.");
+    res.status(formatted.statusCode).json({ success: false, message: formatted.message });
   }
 });
 
-// Centralized endpoint to get live location (accessible by Customer, Service Owner, and Admin)
 router.get("/assignments/:booking_id/location", async (req: Request, res: Response) => {
   try {
     const bookingId = getSingleParam(req.params.booking_id);
@@ -540,6 +620,8 @@ router.get("/assignments/:booking_id/location", async (req: Request, res: Respon
         work_status: assignment.work_status,
         latitude: lat,
         longitude: lng,
+        current_lat: lat,
+        current_lng: lng,
         is_tracking_active: tracking ? Boolean(tracking.is_active) : (assignment.work_status === "In_Progress"),
         updated_at: tracking ? tracking.updated_at : assignment.assigned_at,
         customer_name: assignment.booking?.customer?.name,
@@ -549,18 +631,14 @@ router.get("/assignments/:booking_id/location", async (req: Request, res: Respon
       }
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to update work status.");
+    res.status(formatted.statusCode).json({ success: false, message: formatted.message });
   }
 });
 
-// -------------------------------------------------------------
-// 4. TAB 3: PAYMENTS & SERVICE OWNER QR CODE
-// -------------------------------------------------------------
-
-// Retrieve Service Owner payment details & QR code specifications for an assignment
 router.get("/payments", async (req: Request, res: Response) => {
   try {
-    const workerId = (req.query.worker_id as string) || "WK-201";
+    const workerId = resolveWorkerId(req);
 
     const assignments = await prisma.assignment.findMany({
       where: { worker_id: workerId },
@@ -582,7 +660,6 @@ router.get("/payments", async (req: Request, res: Response) => {
       const owner = b.service_owner;
       const price = b.service?.price ? Number(b.service.price) : 299;
 
-      // Clean Service Owner UPI Identifier
       const sanitizedOwner = owner.business_name.toLowerCase().replace(/[^a-z0-9]/g, "");
       const upiId = `${sanitizedOwner}@oksbi`;
       const upiPayload = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(owner.business_name)}&am=${price}&cu=INR&tn=${encodeURIComponent(`Booking_${b.booking_id}`)}`;
@@ -617,7 +694,8 @@ router.get("/payments", async (req: Request, res: Response) => {
       data: paymentItems
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to update work status.");
+    res.status(formatted.statusCode).json({ success: false, message: formatted.message });
   }
 });
 

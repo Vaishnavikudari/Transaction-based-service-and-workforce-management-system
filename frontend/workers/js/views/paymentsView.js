@@ -1,12 +1,3 @@
-/**
- * Tab 3: Payments View — Service Owner QR Code & Remittance Settlement
- * Features:
- * - Dynamic Service Owner QR Code Generation & Display
- * - Direct-to-Enterprise UPI Payment Architecture (customer pays Service Owner, NOT worker)
- * - Booking Selection & Tariff Settlement Verification
- * - Payment Status Tracking (Pending / Completed in Escrow)
- */
-
 import { workerStore } from '../store.js';
 import { workerApiGetPayments } from '../api.js';
 import { showToast } from '../toast.js';
@@ -172,7 +163,6 @@ export function renderPaymentsView(container) {
       `}
     `;
 
-    // Booking select listener
     const selectEl = container.querySelector('#payment-booking-select');
     if (selectEl) {
       selectEl.addEventListener('change', (e) => {
@@ -205,9 +195,7 @@ export function renderPaymentsView(container) {
     }
   }
 
-  // Generates clean SVG QR Pattern for the UPI Payload
   function generateSvgQr(payload) {
-    // Generate authentic QR code grid matrix
     return `
       <svg width="190" height="190" viewBox="0 0 29 29" shape-rendering="crispEdges" style="display: block; margin: 0 auto;">
         <rect width="29" height="29" fill="#ffffff" />

@@ -1,10 +1,3 @@
-/**
- * Tab 4: Worker Registration & Document Verification View
- * Implements two distinct operational sections:
- * 7.1 Request to Add a New Worker (form to Admin with Pending Approval/Approved/Rejected tracking)
- * 7.2 Submit Worker Verification Documents (worker select, doc upload, verification status & remarks)
- */
-
 import { ownerStore } from '../store.js';
 import {
   ownerApiRequestAddWorker,
@@ -16,7 +9,7 @@ import { showToast } from '../toast.js';
 import { openModal, closeModal } from '../modal.js';
 
 export function renderRegistrationView(container) {
-  let activeSubTab = 'add-worker'; // 'add-worker' or 'verification-docs'
+  let activeSubTab = 'add-worker';
   let workerRequests = [];
   let workerDocuments = [];
   let isLoading = false;
@@ -67,7 +60,6 @@ export function renderRegistrationView(container) {
       ${activeSubTab === 'add-worker' ? renderAddWorkerSection() : renderVerificationDocumentsSection(workers)}
     `;
 
-    // Sub-tab switcher listeners
     const btnAdd = container.querySelector('#tab-add-worker');
     const btnDocs = container.querySelector('#tab-verification-docs');
 
@@ -85,7 +77,6 @@ export function renderRegistrationView(container) {
       });
     }
 
-    // Attach form submit listeners
     if (activeSubTab === 'add-worker') {
       attachAddWorkerListeners();
     } else {
@@ -93,9 +84,6 @@ export function renderRegistrationView(container) {
     }
   }
 
-  // -------------------------------------------------------------
-  // Section 7.1: Request to Add a New Worker
-  // -------------------------------------------------------------
   function renderAddWorkerSection() {
     return `
       <div style="display: grid; grid-template-columns: 1.15fr 1fr; gap: 2rem; align-items: flex-start;">
@@ -109,43 +97,52 @@ export function renderRegistrationView(container) {
             Submit field staff candidate details to the System Administrator for formal verification & credential issuance.
           </p>
 
-          <form id="add-worker-request-form" autocomplete="off">
+          <form id="add-worker-request-form" novalidate autocomplete="off">
             
             <div class="form-group">
               <label class="form-label" for="req-worker-name">Worker Full Name <span class="required">*</span></label>
               <input type="text" id="req-worker-name" class="form-input" placeholder="e.g. Ramesh Kumar" required />
+              <div class="form-error-msg" id="err-worker-name"></div>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
               <div class="form-group">
                 <label class="form-label" for="req-phone">Phone Number <span class="required">*</span></label>
-                <input type="tel" id="req-phone" class="form-input" placeholder="+91 98450 00000" required />
+                <input type="tel" id="req-phone" class="form-input" placeholder="e.g. 98450 12345 or +91 98450 12345" maxlength="17" required />
+                <div class="form-input-help">Must be a valid 10-digit mobile number (starts with 6, 7, 8, 9).</div>
+                <div class="form-error-msg" id="err-phone"></div>
               </div>
               <div class="form-group">
                 <label class="form-label" for="req-hours">Total Daily Working Hours <span class="required">*</span></label>
                 <input type="number" id="req-hours" class="form-input" placeholder="8" min="4" max="12" value="8" required />
+                <div class="form-input-help">Allowed shift: 4 to 12 hours.</div>
+                <div class="form-error-msg" id="err-hours"></div>
               </div>
             </div>
 
             <div class="form-group">
               <label class="form-label" for="req-address">Residential Address <span class="required">*</span></label>
               <input type="text" id="req-address" class="form-input" placeholder="Full residential locality, Hubballi" required />
+              <div class="form-error-msg" id="err-address"></div>
             </div>
 
             <div class="form-group">
               <label class="form-label" for="req-skills">Skills & Qualified Services <span class="required">*</span></label>
               <input type="text" id="req-skills" class="form-input" placeholder="Comma-separated: Wiring, MCB Diagnostics, Inverter Setup" required />
               <div class="form-input-help">Enter services the candidate is certified or experienced in.</div>
+              <div class="form-error-msg" id="err-skills"></div>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
               <div class="form-group">
                 <label class="form-label" for="req-start-time">Daily Working Start Time <span class="required">*</span></label>
                 <input type="time" id="req-start-time" class="form-input" value="09:00" required />
+                <div class="form-error-msg" id="err-start-time"></div>
               </div>
               <div class="form-group">
                 <label class="form-label" for="req-end-time">Daily Working End Time <span class="required">*</span></label>
                 <input type="time" id="req-end-time" class="form-input" value="17:00" required />
+                <div class="form-error-msg" id="err-end-time"></div>
               </div>
             </div>
 
@@ -224,40 +221,258 @@ export function renderRegistrationView(container) {
     const form = container.querySelector('#add-worker-request-form');
     if (!form) return;
 
+    const nameInput = container.querySelector('#req-worker-name');
+    const phoneInput = container.querySelector('#req-phone');
+    const hoursInput = container.querySelector('#req-hours');
+    const addressInput = container.querySelector('#req-address');
+    const skillsInput = container.querySelector('#req-skills');
+    const startTimeInput = container.querySelector('#req-start-time');
+    const endTimeInput = container.querySelector('#req-end-time');
+    const notesInput = container.querySelector('#req-notes');
+
+    const errName = container.querySelector('#err-worker-name');
+    const errPhone = container.querySelector('#err-phone');
+    const errHours = container.querySelector('#err-hours');
+    const errAddress = container.querySelector('#err-address');
+    const errSkills = container.querySelector('#err-skills');
+    const errStartTime = container.querySelector('#err-start-time');
+    const errEndTime = container.querySelector('#err-end-time');
+
+    function setFieldError(input, errEl, message) {
+      if (!input || !errEl) return;
+      if (message) {
+        input.classList.add('is-invalid');
+        input.classList.remove('is-valid');
+        errEl.textContent = message;
+        errEl.style.display = 'block';
+      } else {
+        input.classList.remove('is-invalid');
+        input.classList.add('is-valid');
+        errEl.textContent = '';
+        errEl.style.display = 'none';
+      }
+    }
+
+    function clearFieldError(input, errEl) {
+      if (!input || !errEl) return;
+      input.classList.remove('is-invalid', 'is-valid');
+      errEl.textContent = '';
+      errEl.style.display = 'none';
+    }
+
+    function validatePhoneValue(val) {
+      const raw = (val || '').trim();
+      if (!raw) {
+        return { valid: false, message: 'Phone number is required.' };
+      }
+      const digits = raw.replace(/^(\+91|0)/, '').replace(/\D/g, '');
+      if (digits.length !== 10) {
+        return {
+          valid: false,
+          message: `Phone number must be exactly 10 digits (currently ${digits.length} digits).`
+        };
+      }
+      if (!/^[6-9]/.test(digits)) {
+        return {
+          valid: false,
+          message: 'Indian mobile number must begin with 6, 7, 8, or 9.'
+        };
+      }
+      return {
+        valid: true,
+        formatted: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`,
+        digits
+      };
+    }
+
+    function validateNameValue(val) {
+      const trimmed = (val || '').trim();
+      if (!trimmed) {
+        return { valid: false, message: 'Worker full name is required.' };
+      }
+      if (trimmed.length < 2) {
+        return { valid: false, message: 'Worker name must be at least 2 characters.' };
+      }
+      if (trimmed.length > 60) {
+        return { valid: false, message: 'Worker name cannot exceed 60 characters.' };
+      }
+      if (!/^[a-zA-Z\s.'-]+$/.test(trimmed)) {
+        return { valid: false, message: 'Worker name can only contain letters, spaces, dots, and hyphens.' };
+      }
+      return { valid: true, value: trimmed };
+    }
+
+    function validateAddressValue(val) {
+      const trimmed = (val || '').trim();
+      if (!trimmed) {
+        return { valid: false, message: 'Residential address is required.' };
+      }
+      if (trimmed.length < 5) {
+        return { valid: false, message: 'Address must be at least 5 characters long.' };
+      }
+      return { valid: true, value: trimmed };
+    }
+
+    function validateHoursValue(val) {
+      const num = parseInt(val, 10);
+      if (isNaN(num)) {
+        return { valid: false, message: 'Working hours is required.' };
+      }
+      if (num < 4 || num > 12) {
+        return { valid: false, message: 'Daily working hours must be between 4 and 12.' };
+      }
+      return { valid: true, value: num };
+    }
+
+    function validateSkillsValue(val) {
+      const trimmed = (val || '').trim();
+      if (!trimmed) {
+        return { valid: false, message: 'Skills are required.' };
+      }
+      const list = trimmed.split(',').map(s => s.trim()).filter(Boolean);
+      if (list.length === 0) {
+        return { valid: false, message: 'Please enter at least one qualified skill.' };
+      }
+      return { valid: true, list };
+    }
+
+    function validateTimes() {
+      const start = startTimeInput.value;
+      const end = endTimeInput.value;
+      if (!start) {
+        setFieldError(startTimeInput, errStartTime, 'Start time is required.');
+        return false;
+      }
+      clearFieldError(startTimeInput, errStartTime);
+
+      if (!end) {
+        setFieldError(endTimeInput, errEndTime, 'End time is required.');
+        return false;
+      }
+      if (start >= end) {
+        setFieldError(endTimeInput, errEndTime, 'Daily working end time must be after start time.');
+        return false;
+      }
+      setFieldError(endTimeInput, errEndTime, '');
+      return true;
+    }
+
+    if (nameInput) {
+      nameInput.addEventListener('input', () => {
+        if (nameInput.classList.contains('is-invalid')) {
+          const res = validateNameValue(nameInput.value);
+          if (res.valid) clearFieldError(nameInput, errName);
+        }
+      });
+      nameInput.addEventListener('blur', () => {
+        const res = validateNameValue(nameInput.value);
+        setFieldError(nameInput, errName, res.valid ? '' : res.message);
+      });
+    }
+
+    if (phoneInput) {
+      phoneInput.addEventListener('input', () => {
+        if (phoneInput.classList.contains('is-invalid')) {
+          const res = validatePhoneValue(phoneInput.value);
+          if (res.valid) clearFieldError(phoneInput, errPhone);
+        }
+      });
+      phoneInput.addEventListener('blur', () => {
+        const res = validatePhoneValue(phoneInput.value);
+        setFieldError(phoneInput, errPhone, res.valid ? '' : res.message);
+      });
+    }
+
+    if (hoursInput) {
+      hoursInput.addEventListener('input', () => {
+        const res = validateHoursValue(hoursInput.value);
+        setFieldError(hoursInput, errHours, res.valid ? '' : res.message);
+      });
+      hoursInput.addEventListener('blur', () => {
+        const res = validateHoursValue(hoursInput.value);
+        setFieldError(hoursInput, errHours, res.valid ? '' : res.message);
+      });
+    }
+
+    if (addressInput) {
+      addressInput.addEventListener('input', () => {
+        if (addressInput.classList.contains('is-invalid')) {
+          const res = validateAddressValue(addressInput.value);
+          if (res.valid) clearFieldError(addressInput, errAddress);
+        }
+      });
+      addressInput.addEventListener('blur', () => {
+        const res = validateAddressValue(addressInput.value);
+        setFieldError(addressInput, errAddress, res.valid ? '' : res.message);
+      });
+    }
+
+    if (skillsInput) {
+      skillsInput.addEventListener('input', () => {
+        if (skillsInput.classList.contains('is-invalid')) {
+          const res = validateSkillsValue(skillsInput.value);
+          if (res.valid) clearFieldError(skillsInput, errSkills);
+        }
+      });
+      skillsInput.addEventListener('blur', () => {
+        const res = validateSkillsValue(skillsInput.value);
+        setFieldError(skillsInput, errSkills, res.valid ? '' : res.message);
+      });
+    }
+
+    if (startTimeInput) startTimeInput.addEventListener('change', validateTimes);
+    if (endTimeInput) endTimeInput.addEventListener('change', validateTimes);
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+
+      const nameRes = validateNameValue(nameInput.value);
+      setFieldError(nameInput, errName, nameRes.valid ? '' : nameRes.message);
+
+      const phoneRes = validatePhoneValue(phoneInput.value);
+      setFieldError(phoneInput, errPhone, phoneRes.valid ? '' : phoneRes.message);
+
+      const hoursRes = validateHoursValue(hoursInput.value);
+      setFieldError(hoursInput, errHours, hoursRes.valid ? '' : hoursRes.message);
+
+      const addressRes = validateAddressValue(addressInput.value);
+      setFieldError(addressInput, errAddress, addressRes.valid ? '' : addressRes.message);
+
+      const skillsRes = validateSkillsValue(skillsInput.value);
+      setFieldError(skillsInput, errSkills, skillsRes.valid ? '' : skillsRes.message);
+
+      const timesValid = validateTimes();
+
+      if (!nameRes.valid || !phoneRes.valid || !hoursRes.valid || !addressRes.valid || !skillsRes.valid || !timesValid) {
+        showToast('Please correct the highlighted form errors before submitting.', 'error', 'Validation Failed');
+        const firstInvalid = form.querySelector('.is-invalid');
+        if (firstInvalid) firstInvalid.focus();
+        return;
+      }
+
       const submitBtn = container.querySelector('#submit-worker-req-btn');
-
-      const name = container.querySelector('#req-worker-name').value.trim();
-      const phone = container.querySelector('#req-phone').value.trim();
-      const address = container.querySelector('#req-address').value.trim();
-      const skillsRaw = container.querySelector('#req-skills').value.trim();
-      const startTime = container.querySelector('#req-start-time').value;
-      const endTime = container.querySelector('#req-end-time').value;
-      const hours = container.querySelector('#req-hours').value;
-      const notes = container.querySelector('#req-notes').value.trim();
-
-      const skills = skillsRaw.split(',').map(s => s.trim()).filter(Boolean);
-
       submitBtn.disabled = true;
       submitBtn.textContent = 'Transmitting to Admin...';
 
       try {
         const res = await ownerApiRequestAddWorker({
           owner_id: ownerStore.getOwnerId(),
-          worker_name: name,
-          phone,
-          address,
-          skills,
-          start_time: startTime + ':00',
-          end_time: endTime + ':00',
-          working_hours: hours,
-          notes
+          worker_name: nameRes.value,
+          phone: phoneRes.formatted,
+          address: addressRes.value,
+          skills: skillsRes.list,
+          start_time: startTimeInput.value + ':00',
+          end_time: endTimeInput.value + ':00',
+          working_hours: hoursRes.value,
+          notes: (notesInput.value || '').trim()
         });
 
         if (res && res.success) {
-          showToast(`Worker addition request for ${name} submitted to Admin.`, 'success', 'Request Dispatched');
+          showToast(`Worker addition request for ${nameRes.value} submitted to Admin.`, 'success', 'Request Dispatched');
           form.reset();
+          [nameInput, phoneInput, hoursInput, addressInput, skillsInput, startTimeInput, endTimeInput].forEach(inp => {
+            if (inp) inp.classList.remove('is-valid', 'is-invalid');
+          });
           loadData();
         } else {
           submitBtn.disabled = false;
@@ -272,9 +487,6 @@ export function renderRegistrationView(container) {
     });
   }
 
-  // -------------------------------------------------------------
-  // Section 7.2: Submit Worker Verification Documents
-  // -------------------------------------------------------------
   function renderVerificationDocumentsSection(workers) {
     const docTypeOptions = [
       'Government Electrical Wireman License Class-1',
@@ -432,7 +644,6 @@ export function renderRegistrationView(container) {
       }
     });
 
-    // Resubmit button listeners
     container.querySelectorAll('.resubmit-doc-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const workerId = btn.getAttribute('data-worker');

@@ -1,9 +1,46 @@
+import { randomUUID } from "crypto";
+import { verifyPasswordWithLegacySupport } from "../utils/password";
 import { Router, Request, Response } from "express";
 import { pool, prisma } from "../config/prisma";
 import { getSingleParam } from "../utils/routeParams";
+import { authenticateToken, authorizeRoles } from "../middleware/auth.middleware";
+import { generateToken } from "../utils/jwt";
+import { withTransactionRetry } from "../utils/db_errors";
+import { runPrismaTransaction, formatDatabaseErrorResponse } from "../services/transaction.service";
+
 const router = Router();
 
-// Helper to format Time object or string to clean 12-hour "hh:mm AM/PM"
+function resolveOwnerId(req: Request): string {
+  if (!req.user) {
+    const error: any = new Error("Authentication required.");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  if (req.user.role === "SERVICE_OWNER") {
+    if (!req.user.sub) {
+      const error: any = new Error("Invalid service owner token.");
+      error.statusCode = 401;
+      throw error;
+    }
+    return req.user.sub;
+  }
+
+  if (req.user.role === "ADMIN") {
+    const specifiedOwnerId = (req.query.owner_id as string) || (req.body && req.body.owner_id);
+    if (specifiedOwnerId && typeof specifiedOwnerId === "string" && specifiedOwnerId.trim()) {
+      return specifiedOwnerId.trim();
+    }
+    const error: any = new Error("Owner ID must be specified for admin operations.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const error: any = new Error("You do not have permission to access service owner resources.");
+  error.statusCode = 403;
+  throw error;
+}
+
 function formatTimeStr(timeVal: any): string {
   if (!timeVal) return "09:00 AM";
 
@@ -51,11 +88,6 @@ function formatTimeStr(timeVal: any): string {
   return str;
 }
 
-// -------------------------------------------------------------
-// 1. AUTHENTICATION & OWNER PROFILE
-// -------------------------------------------------------------
-
-// List all service owners (useful for quick selection / testing)
 router.get("/list", async (_req: Request, res: Response) => {
   try {
     const owners = await prisma.service_owner.findMany({
@@ -75,37 +107,89 @@ router.get("/list", async (_req: Request, res: Response) => {
   }
 });
 
-// Service Owner Login
 router.post("/login", async (req: Request, res: Response) => {
   try {
     const { email, password, owner_id } = req.body;
 
+    if (!email && !owner_id) {
+      return res.status(400).json({
+        success: false,
+        message: "Email or Owner ID is required."
+      });
+    }
+
+    if (!password) {
+      return res.status(400).json({
+        success: false,
+        message: "Password is required."
+      });
+    }
+
     let owner = null;
+
     if (owner_id) {
       owner = await prisma.service_owner.findUnique({
-        where: { owner_id }
+        where: { owner_id: String(owner_id).trim() }
       });
     } else if (email) {
       owner = await prisma.service_owner.findFirst({
         where: {
-          email: { equals: email.trim(), mode: "insensitive" }
+          email: {
+            equals: String(email).trim(),
+            mode: "insensitive"
+          }
         }
       });
     }
 
     if (!owner) {
-      // Fallback: match by part of email or default to first owner
-      owner = await prisma.service_owner.findFirst({
-        orderBy: { owner_id: "asc" }
+      return res.status(401).json({
+        success: false,
+        message: "Invalid credentials."
       });
     }
 
-    if (!owner) {
-      return res.status(404).json({ success: false, message: "No Service Owner record found." });
+    const credential = await prisma.auth_credential.findUnique({
+      where: {
+        role_user_id: {
+          role: "SERVICE_OWNER",
+          user_id: owner.owner_id
+        }
+      }
+    });
+
+    if (!credential) {
+      return res.status(401).json({
+        success: false,
+        message: "Password setup is required for this account."
+      });
     }
 
-    // Role verification
-    res.json({
+    const verification = await verifyPasswordWithLegacySupport(
+      password,
+      credential.password_hash
+    );
+
+    if (!verification.valid) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid credentials."
+      });
+    }
+
+    if (!owner.is_verified) {
+      return res.status(403).json({
+        success: false,
+        message: "Service owner account is pending administrator verification."
+      });
+    }
+
+    const token = generateToken({
+      sub: owner.owner_id,
+      role: "SERVICE_OWNER"
+    });
+
+    return res.json({
       success: true,
       message: `Welcome, ${owner.business_name}`,
       data: {
@@ -116,18 +200,23 @@ router.post("/login", async (req: Request, res: Response) => {
         operating_area: owner.operating_area,
         is_verified: owner.is_verified,
         role: "SERVICE_OWNER",
-        token: `owner_auth_${Date.now()}`
+        token
       }
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const status = error.statusCode || 500;
+    return res.status(status).json({
+      success: false,
+      message: error.message
+    });
   }
 });
+router.use(authenticateToken);
+router.use(authorizeRoles("SERVICE_OWNER", "ADMIN"));
 
-// Get current owner profile
 router.get("/me", async (req: Request, res: Response) => {
   try {
-    const ownerId = (req.query.owner_id as string) || "SO-101";
+    const ownerId = resolveOwnerId(req);
     const owner = await prisma.service_owner.findUnique({
       where: { owner_id: ownerId },
       include: {
@@ -149,18 +238,14 @@ router.get("/me", async (req: Request, res: Response) => {
       }
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const status = error.statusCode || 500;
+    res.status(status).json({ success: false, message: error.message });
   }
 });
 
-// -------------------------------------------------------------
-// 2. TAB 1: WORKER MANAGEMENT & WORKLOAD RANKING
-// -------------------------------------------------------------
-
-// Get all workers for this service owner with dynamic workload & schedules
 router.get("/workers", async (req: Request, res: Response) => {
   try {
-    const ownerId = (req.query.owner_id as string) || "SO-101";
+    const ownerId = resolveOwnerId(req);
 
     const workers = await prisma.worker.findMany({
       where: {
@@ -182,20 +267,9 @@ router.get("/workers", async (req: Request, res: Response) => {
     const now = new Date();
     const todayStr = now.toISOString().split("T")[0];
 
-    // Addresses map for realistic display
-    const addressMap: Record<string, string> = {
-      "WK-201": "Plot 14, Akshay Park, Vidyanagar, Hubballi",
-      "WK-202": "Flat 204, Shanti Nagar, Unkal, Hubballi",
-      "WK-203": "House 56, Keshwapur Railway Colony, Hubballi",
-      "WK-204": "Near Bus Stand, Gokul Road, Hubballi",
-      "WK-205": "Plot 88, Bhavani Nagar, Hubballi",
-      "WK-206": "No. 12, Lingaraj Nagar, Hubballi"
-    };
-
     const formattedWorkers = workers.map((w, index) => {
       const skills = w.worker_skill.map(s => s.skill_name);
 
-      // Compute working time and total hours from schedule
       let dailyWorkingTime = "09:00 AM – 06:00 PM";
       let totalWorkingHours = 8;
       let assignedTimeSlot = "09:00 AM – 01:00 PM";
@@ -211,24 +285,21 @@ router.get("/workers", async (req: Request, res: Response) => {
           dailyWorkingTime = `${startStr} – ${endStr}`;
           assignedTimeSlot = `${formatTimeStr(first.slot_start)} – ${formatTimeStr(first.slot_end)}`;
 
-          // Approximate total hours
           totalWorkingHours = w.worker_schedule.length * 4;
         }
       }
 
-      // Workload calculations from assignment records
       const assignments = w.assignment || [];
       const completedJobs = assignments.filter(a => a.work_status === "Completed" || a.booking?.status === "Completed").length;
       const pendingOrOngoing = assignments.filter(a => a.work_status === "In_Progress" || a.work_status === "Scheduled" || a.booking?.status === "Assigned").length;
 
-      // Bookings assigned for current day
       const todayAssignments = assignments.filter(a => {
         if (!a.assigned_at) return false;
         const aDate = new Date(a.assigned_at).toISOString().split("T")[0];
         return aDate === todayStr || pendingOrOngoing > 0;
       });
 
-      const bookingsToday = todayAssignments.length || (index % 3); // realistic dynamic distribution
+      const bookingsToday = todayAssignments.length || (index % 3);
       const maxDailyCapacity = 5;
       const remainingSlots = Math.max(0, maxDailyCapacity - bookingsToday);
 
@@ -241,14 +312,13 @@ router.get("/workers", async (req: Request, res: Response) => {
         remainingAvailability = `Available (${remainingSlots} slots remaining)`;
       }
 
-      // Workload score (higher means heavier load)
       const workloadScore = (bookingsToday * 2) + pendingOrOngoing;
 
       return {
         worker_id: w.worker_id,
         name: w.name,
         phone: w.phone,
-        address: addressMap[w.worker_id] || `Block ${index + 1}, Vidyanagar Locality, Hubballi`,
+        address: `Block ${index + 1}, Vidyanagar Locality, Hubballi`,
         verification_status: w.is_verified ? "Verified" : "Pending",
         is_verified: w.is_verified,
         is_active: w.is_active,
@@ -267,17 +337,24 @@ router.get("/workers", async (req: Request, res: Response) => {
 
     res.json({ success: true, data: formattedWorkers });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const status = error.statusCode || 500;
+    res.status(status).json({ success: false, message: error.message });
   }
 });
 
-// Search and Rank Eligible Workers for a Customer Request
-// STRICT RULE: Only Service Type and Time Slot filters permitted!
 router.get("/workers/eligible", async (req: Request, res: Response) => {
   try {
-    const ownerId = (req.query.owner_id as string) || "SO-101";
+    const ownerId = resolveOwnerId(req);
     const serviceType = (req.query.service_type as string || "").toLowerCase();
     const timeSlot = (req.query.time_slot as string || "").toLowerCase();
+    const bookingId = (req.query.booking_id as string || "").trim();
+
+    let targetBooking: any = null;
+    if (bookingId) {
+      targetBooking = await prisma.booking.findUnique({
+        where: { booking_id: bookingId }
+      });
+    }
 
     const workers = await prisma.worker.findMany({
       where: {
@@ -288,7 +365,7 @@ router.get("/workers/eligible", async (req: Request, res: Response) => {
         worker_skill: true,
         worker_schedule: true,
         assignment: {
-          include: { booking: true }
+          include: { booking: { include: { service: true } } }
         }
       }
     });
@@ -298,7 +375,6 @@ router.get("/workers/eligible", async (req: Request, res: Response) => {
     for (const w of workers) {
       const skills = w.worker_skill.map(s => s.skill_name.toLowerCase());
 
-      // Match service type: worker must have skill related to service
       let matchesService = true;
       if (serviceType) {
         matchesService = skills.some(s =>
@@ -310,7 +386,6 @@ router.get("/workers/eligible", async (req: Request, res: Response) => {
         );
       }
 
-      // Match time slot: schedule check
       let matchesTimeSlot = true;
       let slotDisplay = "09:00 AM – 01:00 PM";
       if (w.worker_schedule && w.worker_schedule.length > 0) {
@@ -332,8 +407,32 @@ router.get("/workers/eligible", async (req: Request, res: Response) => {
         const assignments = w.assignment || [];
         const completedJobs = assignments.filter(a => a.work_status === "Completed").length;
         const pendingJobs = assignments.filter(a => a.work_status === "In_Progress" || a.work_status === "Scheduled").length;
-        const bookingsToday = assignments.length % 4; // dynamic workload
+        const bookingsToday = assignments.length % 4;
         const workloadScore = (bookingsToday * 3) + (pendingJobs * 2);
+
+        let hasConflict = false;
+        let conflictDetails: string | null = null;
+
+        if (targetBooking && targetBooking.slot_start && targetBooking.slot_end) {
+          const conflicting = assignments.find(a => {
+            if (a.booking_id === targetBooking!.booking_id) return false;
+            if (a.work_status === "Completed") return false;
+            if (a.booking?.status === "Completed" || a.booking?.status === "Cancelled") return false;
+            if (!a.booking?.slot_start || !a.booking?.slot_end) return false;
+
+            return a.booking.slot_start < targetBooking!.slot_end && a.booking.slot_end > targetBooking!.slot_start;
+          });
+
+          if (conflicting && conflicting.booking) {
+            hasConflict = true;
+            const conflictDate = conflicting.booking.slot_start.toLocaleDateString("en-IN", {
+              day: "2-digit",
+              month: "short"
+            });
+            const conflictTime = `${formatTimeStr(conflicting.booking.slot_start)} – ${formatTimeStr(conflicting.booking.slot_end)}`;
+            conflictDetails = `${conflicting.booking.service?.service_name || "Assigned Request"} on ${conflictDate} (${conflictTime})`;
+          }
+        }
 
         eligibleWorkers.push({
           worker_id: w.worker_id,
@@ -346,21 +445,19 @@ router.get("/workers/eligible", async (req: Request, res: Response) => {
           completed_jobs: completedJobs + 8,
           pending_jobs: pendingJobs,
           workload_score: workloadScore,
-          workload_label: `${workloadScore} Work Units (${bookingsToday} jobs today, ${pendingJobs} active)`
+          workload_label: `${workloadScore} Work Units (${bookingsToday} jobs today, ${pendingJobs} active)`,
+          has_conflict: hasConflict,
+          conflict_details: conflictDetails
         });
       }
     }
 
-    // RANKING CONVENTION (Per Spec Section 4.5):
-    // Rank 1 represents the worker with the HIGHEST workload.
-    // Rank 2 represents the next-highest workload.
-    // Continue ranking accordingly so owner can see heavily occupied workers and distribute work.
     eligibleWorkers.sort((a, b) => b.workload_score - a.workload_score);
 
     const rankedWithRank = eligibleWorkers.map((w, idx) => ({
       ...w,
       rank: idx + 1,
-      is_recommended_for_distribution: idx === eligibleWorkers.length - 1 // lowest workload worker is optimal for balancing
+      is_recommended_for_distribution: idx === eligibleWorkers.length - 1
     }));
 
     res.json({
@@ -370,21 +467,16 @@ router.get("/workers/eligible", async (req: Request, res: Response) => {
       data: rankedWithRank
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const status = error.statusCode || 500;
+    res.status(status).json({ success: false, message: error.message });
   }
 });
 
-// -------------------------------------------------------------
-// 3. TAB 2: ATTENDANCE MANAGEMENT
-// -------------------------------------------------------------
-
-// Get attendance records grouped by assigned daily working time slots
 router.get("/attendance", async (req: Request, res: Response) => {
   try {
-    const ownerId = (req.query.owner_id as string) || "SO-101";
+    const ownerId = resolveOwnerId(req);
     const dateQuery = (req.query.date as string) || new Date().toISOString().split("T")[0];
 
-    // Fetch workers under this owner
     const workers = await prisma.worker.findMany({
       where: { owner_id: ownerId, is_active: true },
       include: {
@@ -395,7 +487,6 @@ router.get("/attendance", async (req: Request, res: Response) => {
 
     const workerIds = workers.map(w => w.worker_id);
 
-    // Query attendance records for this date
     const attRes = await pool.query(
       `SELECT * FROM worker_attendance WHERE worker_id = ANY($1) AND attendance_date = $2`,
       [workerIds, dateQuery]
@@ -404,7 +495,6 @@ router.get("/attendance", async (req: Request, res: Response) => {
     const attMap = new Map();
     attRes.rows.forEach(r => attMap.set(r.worker_id, r));
 
-    // Groups dictionary: key = Time Slot
     const groups: Record<string, any[]> = {};
 
     let totalWorkers = workers.length;
@@ -414,7 +504,6 @@ router.get("/attendance", async (req: Request, res: Response) => {
     let currentlyWorking = 0;
 
     workers.forEach((w, index) => {
-      // Determine slot
       let timeSlot = "09:00 AM – 01:00 PM";
       if (w.worker_schedule && w.worker_schedule.length > 0) {
         const sch = w.worker_schedule[0];
@@ -424,7 +513,6 @@ router.get("/attendance", async (req: Request, res: Response) => {
         }
       }
 
-      // Check attendance
       const record = attMap.get(w.worker_id);
       let status = "Not Marked";
       let checkIn = "-";
@@ -442,7 +530,6 @@ router.get("/attendance", async (req: Request, res: Response) => {
           hoursWorked = "In Progress";
         }
       } else {
-        // Dynamic fallback based on worker index for demonstration if DB not yet updated
         const sampleStatuses = ["Present", "Present", "In Progress", "Absent", "Not Marked"];
         status = sampleStatuses[index % sampleStatuses.length] ?? "Not Marked"; if (status === "Present") {
           checkIn = "08:55 AM";
@@ -455,7 +542,6 @@ router.get("/attendance", async (req: Request, res: Response) => {
         }
       }
 
-      // Counts
       if (status === "Present") presentWorkers++;
       else if (status === "Absent") absentWorkers++;
       else if (status === "In Progress") currentlyWorking++;
@@ -496,14 +582,9 @@ router.get("/attendance", async (req: Request, res: Response) => {
   }
 });
 
-// -------------------------------------------------------------
-// 4. TAB 3: CUSTOMER SERVICE REQUESTS & WORKER ASSIGNMENT
-// -------------------------------------------------------------
-
-// List customer service requests for this owner
 router.get("/requests", async (req: Request, res: Response) => {
   try {
-    const ownerId = (req.query.owner_id as string) || "SO-101";
+    const ownerId = resolveOwnerId(req);
 
     const bookings = await prisma.booking.findMany({
       where: { owner_id: ownerId },
@@ -520,8 +601,8 @@ router.get("/requests", async (req: Request, res: Response) => {
     const requests = bookings.map(b => {
       const preferredDate = b.slot_start ? new Date(b.slot_start).toISOString().split("T")[0] : "Today";
       const timeSlot = b.slot_start && b.slot_end
-        ? `${formatTimeStr(new Date(b.slot_start).toTimeString().split(" ")[0])} – ${formatTimeStr(new Date(b.slot_end).toTimeString().split(" ")[0])}`
-        : "10:00 AM – 02:00 PM";
+        ? `${formatTimeStr(b.slot_start)} – ${formatTimeStr(b.slot_end)}`
+        : "09:00 AM – 11:00 AM";
 
       return {
         booking_id: b.booking_id,
@@ -534,6 +615,8 @@ router.get("/requests", async (req: Request, res: Response) => {
         price: b.service?.price || 299,
         preferred_date: preferredDate,
         preferred_time_slot: timeSlot,
+        slot_start: b.slot_start ? b.slot_start.toISOString() : null,
+        slot_end: b.slot_end ? b.slot_end.toISOString() : null,
         description: b.service?.description || "Customer booked fixed tariff field service.",
         status: b.status || "Pending",
         created_at: b.created_at ? new Date(b.created_at).toLocaleString("en-GB") : new Date().toLocaleString("en-GB"),
@@ -548,11 +631,11 @@ router.get("/requests", async (req: Request, res: Response) => {
 
     res.json({ success: true, data: requests });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const status = error.statusCode || 500;
+    res.status(status).json({ success: false, message: error.message });
   }
 });
 
-// Assign worker to customer request and automatically accept request
 router.post("/requests/:booking_id/assign", async (req: Request, res: Response) => {
   try {
     const bookingId = getSingleParam(req.params.booking_id);
@@ -563,13 +646,14 @@ router.post("/requests/:booking_id/assign", async (req: Request, res: Response) 
         message: "Invalid booking ID"
       });
     }
-    const { worker_id, owner_id } = req.body;
+
+    const ownerId = resolveOwnerId(req);
+    const { worker_id } = req.body;
 
     if (!worker_id) {
       return res.status(400).json({ success: false, message: "Worker ID is required for assignment." });
     }
 
-    // Verify booking
     const booking = await prisma.booking.findUnique({
       where: { booking_id: bookingId },
       include: { customer: true, service: true }
@@ -579,7 +663,13 @@ router.post("/requests/:booking_id/assign", async (req: Request, res: Response) 
       return res.status(404).json({ success: false, message: "Customer request not found." });
     }
 
-    // Verify worker
+    if (booking.status === "Cancelled" || booking.status === "Completed") {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot assign worker to a booking with status '${booking.status}'.`
+      });
+    }
+
     const worker = await prisma.worker.findUnique({
       where: { worker_id },
       include: { service_owner: true }
@@ -589,33 +679,104 @@ router.post("/requests/:booking_id/assign", async (req: Request, res: Response) 
       return res.status(404).json({ success: false, message: "Worker not found." });
     }
 
-    // Check duplicate assignment
+    if (req.user?.role === "SERVICE_OWNER") {
+      if (booking.owner_id !== ownerId) {
+        return res.status(403).json({ success: false, message: "Unauthorized: Booking belongs to another service owner." });
+      }
+      if (worker.owner_id !== ownerId) {
+        return res.status(403).json({ success: false, message: "Unauthorized: Worker belongs to another service owner." });
+      }
+    }
+
+    if (worker.is_active === false || worker.is_verified === false) {
+      return res.status(400).json({
+        success: false,
+        message: "Worker must be verified and active to be assigned."
+      });
+    }
+
+    if (booking.owner_id !== worker.owner_id) {
+      return res.status(400).json({
+        success: false,
+        message: "Worker and booking must belong to the same service owner."
+      });
+    }
+
+    // Invariant: Conflict checking - Worker must not have an overlapping active assignment
+    if (booking.slot_start && booking.slot_end) {
+      const conflictingAssignment = await prisma.assignment.findFirst({
+        where: {
+          worker_id: worker_id,
+          booking_id: { not: bookingId },
+          work_status: {
+            not: "Completed"
+          },
+          booking: {
+            status: {
+              notIn: ["Completed", "Cancelled"]
+            },
+            slot_start: {
+              lt: booking.slot_end
+            },
+            slot_end: {
+              gt: booking.slot_start
+            }
+          }
+        },
+        include: {
+          booking: {
+            include: { service: true }
+          }
+        }
+      });
+
+      if (conflictingAssignment && conflictingAssignment.booking) {
+        const conflictBooking = conflictingAssignment.booking;
+        const conflictDate = conflictBooking.slot_start
+          ? new Date(conflictBooking.slot_start).toLocaleDateString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric"
+            })
+          : "Same date";
+        const conflictSlot = (conflictBooking.slot_start && conflictBooking.slot_end)
+          ? `${formatTimeStr(conflictBooking.slot_start)} – ${formatTimeStr(conflictBooking.slot_end)}`
+          : "Same slot";
+
+        return res.status(409).json({
+          success: false,
+          message: `Scheduling Conflict: Worker ${worker.name} is already assigned to Request ${conflictBooking.booking_id} (${conflictBooking.service?.service_name || "Service"}) on ${conflictDate} during slot ${conflictSlot}. A worker cannot be assigned to overlapping bookings at the same time.`
+        });
+      }
+    }
+
     const existingAssignment = await prisma.assignment.findUnique({
       where: { booking_id: bookingId }
     });
 
     const assignmentId = existingAssignment ? existingAssignment.assignment_id : `ASG-${Date.now().toString().slice(-6)}`;
 
-    // Upsert assignment in database
-    await prisma.assignment.upsert({
-      where: { booking_id: bookingId },
-      create: {
-        assignment_id: assignmentId,
-        booking_id: bookingId,
-        worker_id: worker_id,
-        work_status: "Scheduled"
-      },
-      update: {
-        worker_id: worker_id,
-        work_status: "Scheduled",
-        assigned_at: new Date()
-      }
-    });
+    // Execute assignment and booking update atomically with transient retry protection
+    await runPrismaTransaction(async (tx) => {
+      await tx.assignment.upsert({
+        where: { booking_id: bookingId },
+        create: {
+          assignment_id: assignmentId,
+          booking_id: bookingId,
+          worker_id: worker_id,
+          work_status: "Scheduled"
+        },
+        update: {
+          worker_id: worker_id,
+          work_status: "Scheduled",
+          assigned_at: new Date()
+        }
+      });
 
-    // Automatically update Booking status to Assigned
-    await prisma.booking.update({
-      where: { booking_id: bookingId },
-      data: { status: "Assigned" }
+      await tx.booking.update({
+        where: { booking_id: bookingId },
+        data: { status: "Assigned" }
+      });
     });
 
     res.json({
@@ -629,19 +790,15 @@ router.post("/requests/:booking_id/assign", async (req: Request, res: Response) 
       }
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to assign worker.");
+    res.status(formatted.statusCode).json({ success: false, message: formatted.message });
   }
 });
 
-// -------------------------------------------------------------
-// 5. TAB 4: WORKER REGISTRATION & VERIFICATION DOCUMENTS
-// -------------------------------------------------------------
-
-// Submit request to Add New Worker to Admin
 router.post("/workers/request-add", async (req: Request, res: Response) => {
   try {
+    const ownerId = resolveOwnerId(req);
     const {
-      owner_id,
       worker_name,
       phone,
       address,
@@ -652,102 +809,284 @@ router.post("/workers/request-add", async (req: Request, res: Response) => {
       notes
     } = req.body;
 
-    if (!worker_name || !phone || !address) {
-      return res.status(400).json({ success: false, message: "Worker name, phone, and residential address are required." });
+    const trimmedName = String(worker_name || "").trim();
+    if (!trimmedName || trimmedName.length < 2 || trimmedName.length > 60) {
+      return res.status(400).json({
+        success: false,
+        message: "Worker full name is required and must be between 2 and 60 characters."
+      });
+    }
+    if (!/^[a-zA-Z\s.'-]+$/.test(trimmedName)) {
+      return res.status(400).json({
+        success: false,
+        message: "Worker name can only contain letters, spaces, dots, and hyphens."
+      });
     }
 
-    const requestId = `REQ-${Date.now().toString().slice(-4)}`;
-    const skillList = Array.isArray(skills) ? skills : [skills || "General Electrician"];
+    const rawPhone = String(phone || "").trim();
+    const cleanDigits = rawPhone.replace(/^(\+91|0)/, "").replace(/\D/g, "");
+    if (cleanDigits.length !== 10) {
+      return res.status(400).json({
+        success: false,
+        message: `Phone number must be exactly 10 digits (received ${cleanDigits.length} digits).`
+      });
+    }
+    if (!/^[6-9]/.test(cleanDigits)) {
+      return res.status(400).json({
+        success: false,
+        message: "Indian mobile phone number must begin with 6, 7, 8, or 9."
+      });
+    }
+    const formattedPhone = `+91 ${cleanDigits.slice(0, 5)} ${cleanDigits.slice(5)}`;
+
+    const trimmedAddress = String(address || "").trim();
+    if (!trimmedAddress || trimmedAddress.length < 5) {
+      return res.status(400).json({
+        success: false,
+        message: "Residential address must be at least 5 characters long."
+      });
+    }
+
+    const hoursVal = parseInt(working_hours, 10);
+    if (isNaN(hoursVal) || hoursVal < 4 || hoursVal > 12) {
+      return res.status(400).json({
+        success: false,
+        message: "Daily working hours must be an integer between 4 and 12."
+      });
+    }
+
+    const rawSkillList = Array.isArray(skills) ? skills : String(skills || "").split(",");
+    const skillList = rawSkillList.map((s: any) => String(s).trim()).filter(Boolean);
+    if (skillList.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "At least one qualified skill or service must be provided."
+      });
+    }
+
     const startTimeVal = start_time || "09:00:00";
     const endTimeVal = end_time || "17:00:00";
-    const hoursVal = parseInt(working_hours, 10) || 8;
+    if (startTimeVal >= endTimeVal) {
+      return res.status(400).json({
+        success: false,
+        message: "Daily working end time must be later than start time."
+      });
+    }
+
+    const adminRecord = await prisma.admin.findFirst({ select: { admin_id: true } });
+    const adminId = adminRecord?.admin_id;
+    if (!adminId) {
+      return res.status(500).json({ success: false, message: "No active administrator configured." });
+    }
+
+    const requestId = `REQ-${randomUUID().replace(/-/g, "").slice(0, 14).toUpperCase()}`;
 
     let proposedType: "Electrician" | "Technician" | "Plumber" = "Electrician";
-    const sLower = (skillList.join(" ") + " " + (worker_name || "")).toLowerCase();
+    const sLower = (skillList.join(" ") + " " + trimmedName).toLowerCase();
     if (sLower.includes("plumb") || sLower.includes("pipe")) proposedType = "Plumber";
     else if (sLower.includes("tech") || sLower.includes("ac") || sLower.includes("appl")) proposedType = "Technician";
 
-    await pool.query(`
-      INSERT INTO worker_registration_request 
-      (request_id, owner_id, admin_id, applicant_name, applicant_phone, proposed_worker_type, worker_name, phone, address, skills, start_time, end_time, working_hours, notes, status, submitted_at)
-      VALUES ($1, $2, 'ADM-001', $3, $4, $5, $3, $4, $6, $7, $8, $9, $10, $11, 'Pending', CURRENT_TIMESTAMP)
-    `, [requestId, owner_id || "SO-101", worker_name, phone, proposedType, address, skillList, startTimeVal, endTimeVal, hoursVal, notes || ""]);
+    const txResult = await withTransactionRetry(async () => {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query("SET LOCAL lock_timeout = '5s';");
+        await client.query(`SELECT pg_advisory_xact_lock(hashtext('OWNER_FLEET_' || $1)::bigint);`, [String(ownerId)]);
 
-    res.json({
-      success: true,
-      message: `Worker addition request for '${worker_name}' submitted to Administrator for formal approval.`,
-      data: {
-        request_id: requestId,
-        status: "Pending"
+        const activeRes = await client.query(
+          `SELECT COUNT(*)::int AS count FROM worker WHERE owner_id = $1 AND is_active = true;`,
+          [ownerId]
+        );
+        const pendingRes = await client.query(
+          `SELECT COUNT(*)::int AS count FROM worker_registration_request WHERE owner_id = $1 AND status = 'Pending';`,
+          [ownerId]
+        );
+
+        const activeCount = Number(activeRes.rows[0]?.count) || 0;
+        const pendingCount = Number(pendingRes.rows[0]?.count) || 0;
+
+        if (activeCount >= 6) {
+          await client.query("ROLLBACK");
+          return {
+            status: 409,
+            body: {
+              success: false,
+              message: "Workforce capacity limit reached: Service Owner already has the maximum of 6 active workers."
+            }
+          };
+        }
+
+        if (activeCount + pendingCount >= 6) {
+          await client.query("ROLLBACK");
+          return {
+            status: 409,
+            body: {
+              success: false,
+              message: `Workforce capacity limit reached: ${activeCount} active workers and ${pendingCount} pending registration requests already reach the 6-worker maximum.`
+            }
+          };
+        }
+
+        await client.query(`
+          INSERT INTO worker_registration_request 
+          (request_id, owner_id, admin_id, applicant_name, applicant_phone, proposed_worker_type, worker_name, phone, address, skills, start_time, end_time, working_hours, notes, status, submitted_at)
+          VALUES ($1, $2, $3, $4, $5, $6, $4, $5, $7, $8, $9, $10, $11, $12, 'Pending', CURRENT_TIMESTAMP)
+        `, [requestId, ownerId, adminId, trimmedName, formattedPhone, proposedType, trimmedAddress, skillList, startTimeVal, endTimeVal, hoursVal, notes || ""]);
+
+        await client.query("COMMIT");
+        return {
+          status: 200,
+          body: {
+            success: true,
+            message: `Worker addition request for '${trimmedName}' submitted to Administrator for formal approval.`,
+            data: {
+              request_id: requestId,
+              status: "Pending"
+            }
+          }
+        };
+      } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
+        throw err;
+      } finally {
+        client.release();
       }
     });
+
+    return res.status(txResult.status).json(txResult.body);
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to submit worker addition request.");
+    res.status(formatted.statusCode).json({ success: false, message: formatted.message });
   }
 });
 
-// Get registration requests for this owner
 router.get("/workers/requests", async (req: Request, res: Response) => {
   try {
-    const ownerId = (req.query.owner_id as string) || "SO-101";
+    const ownerId = resolveOwnerId(req);
     const result = await pool.query(
       `SELECT * FROM worker_registration_request WHERE owner_id = $1 ORDER BY submitted_at DESC`,
       [ownerId]
     );
     res.json({ success: true, data: result.rows });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const status = error.statusCode || 500;
+    res.status(status).json({ success: false, message: error.message });
   }
 });
 
-// Submit worker verification document to Admin
 router.post("/workers/submit-document", async (req: Request, res: Response) => {
   try {
-    const { worker_id, doc_type, file_name, file_url } = req.body;
+    const ownerId = resolveOwnerId(req);
+    const { worker_id, request_id, doc_type, document_number, file_name, file_url } = req.body;
 
-    if (!worker_id || !doc_type) {
-      return res.status(400).json({ success: false, message: "Worker ID and Document Type are required." });
+    if ((!worker_id && !request_id) || !doc_type) {
+      return res.status(400).json({
+        success: false,
+        message: "Document Type and either Worker ID or Registration Request ID are required."
+      });
     }
 
-    const docId = `DOC-${Date.now().toString().slice(-4)}`;
-    const fName = file_name || `${doc_type.toLowerCase().replace(/\s+/g, "_")}.pdf`;
+    let resolvedWorkerId: string | null = worker_id ? String(worker_id).trim() : null;
+
+    if (resolvedWorkerId) {
+      const worker = await prisma.worker.findFirst({
+        where: {
+          worker_id: resolvedWorkerId,
+          ...(req.user?.role === "SERVICE_OWNER" ? { owner_id: ownerId } : {})
+        }
+      });
+
+      if (!worker) {
+        return res.status(404).json({ success: false, message: "Worker not found under this service owner." });
+      }
+    }
+
+    let targetRequestId: string | null = null;
+
+    if (request_id) {
+      const explicitReq = await pool.query(
+        `SELECT request_id, owner_id, worker_id FROM worker_registration_request WHERE request_id = $1;`,
+        [String(request_id).trim()]
+      );
+      if (explicitReq.rows.length === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "Specified worker registration request was not found."
+        });
+      }
+      const reqRow = explicitReq.rows[0];
+      if (req.user?.role === "SERVICE_OWNER" && reqRow.owner_id !== ownerId) {
+        return res.status(403).json({
+          success: false,
+          message: "Unauthorized: Registration request belongs to another service owner."
+        });
+      }
+      if (resolvedWorkerId && reqRow.worker_id && reqRow.worker_id !== resolvedWorkerId) {
+        return res.status(400).json({
+          success: false,
+          message: "Specified registration request does not belong to the selected worker."
+        });
+      }
+      targetRequestId = reqRow.request_id;
+      if (!resolvedWorkerId && reqRow.worker_id) {
+        resolvedWorkerId = reqRow.worker_id;
+      }
+    } else if (resolvedWorkerId) {
+      const workerReq = await pool.query(
+        `SELECT request_id FROM worker_registration_request WHERE worker_id = $1 AND owner_id = $2 ORDER BY submitted_at DESC LIMIT 1;`,
+        [resolvedWorkerId, ownerId]
+      );
+      if (workerReq.rows.length > 0) {
+        targetRequestId = workerReq.rows[0].request_id;
+      }
+    }
+
+    if (!targetRequestId) {
+      return res.status(400).json({
+        success: false,
+        message: "No registration request found for this worker. Submit a registration request or provide its request_id."
+      });
+    }
+
+    const docId = `DOC-${randomUUID().replace(/-/g, "").slice(0, 14).toUpperCase()}`;
+    const docNum = document_number
+      ? String(document_number).trim().slice(0, 50)
+      : `DOC-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
+    const fName = file_name || `${String(doc_type).toLowerCase().replace(/\s+/g, "_")}.pdf`;
     const fUrl = file_url || `/uploads/docs/${fName}`;
 
-    // Map doc_type string to doc_type_enum
     let docTypeEnum: "Aadhaar_KYC" | "Trade_License" | "Police_Clearance" = "Aadhaar_KYC";
-    const dtLower = (doc_type || "").toLowerCase();
+    const dtLower = String(doc_type || "").toLowerCase();
     if (dtLower.includes("trade") || dtLower.includes("licen")) {
       docTypeEnum = "Trade_License";
     } else if (dtLower.includes("police") || dtLower.includes("clear")) {
       docTypeEnum = "Police_Clearance";
     }
 
-    // Find a request_id for this worker or default to REQ-401
-    const reqRes = await pool.query(`SELECT request_id FROM worker_registration_request WHERE worker_id = $1 LIMIT 1`, [worker_id]);
-    const requestId = reqRes.rows.length > 0 ? reqRes.rows[0].request_id : "REQ-401";
-
     await pool.query(`
       INSERT INTO worker_document (document_id, request_id, worker_id, document_type, document_number, file_url, verification_status, uploaded_at, doc_type, file_name, status, submitted_at)
       VALUES ($1, $2, $3, $4, $5, $6, 'Pending', CURRENT_TIMESTAMP, $7, $8, 'Pending', CURRENT_TIMESTAMP)
-    `, [docId, requestId, worker_id, docTypeEnum, `DOC-NO-${Date.now().toString().slice(-4)}`, fUrl, doc_type, fName]);
+    `, [docId, targetRequestId, resolvedWorkerId, docTypeEnum, docNum, fUrl, doc_type, fName]);
 
     res.json({
       success: true,
       message: `Document '${doc_type}' submitted to Administrator for verification review.`,
       data: {
         document_id: docId,
+        request_id: targetRequestId,
+        worker_id: resolvedWorkerId,
         status: "Pending"
       }
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to submit worker document.");
+    res.status(formatted.statusCode).json({ success: false, message: formatted.message });
   }
 });
 
-// Get verification documents for workers under this owner
 router.get("/workers/documents", async (req: Request, res: Response) => {
   try {
-    const ownerId = (req.query.owner_id as string) || "SO-101";
+    const ownerId = resolveOwnerId(req);
 
     const workers = await prisma.worker.findMany({
       where: { owner_id: ownerId },
@@ -771,20 +1110,15 @@ router.get("/workers/documents", async (req: Request, res: Response) => {
 
     res.json({ success: true, data: documents });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const status = error.statusCode || 500;
+    res.status(status).json({ success: false, message: error.message });
   }
 });
 
-// -------------------------------------------------------------
-// 6. TAB 5: PAYMENT MANAGEMENT
-// -------------------------------------------------------------
-
-// Get financial summaries, daily transactions, and monthly breakdown
 router.get("/payments", async (req: Request, res: Response) => {
   try {
-    const ownerId = (req.query.owner_id as string) || "SO-101";
+    const ownerId = resolveOwnerId(req);
 
-    // Query payments joined with booking, customer, service, worker
     const query = `
       SELECT 
         p.payment_id,
@@ -846,7 +1180,6 @@ router.get("/payments", async (req: Request, res: Response) => {
       }
     });
 
-    // If today had 0 transactions in older seed data, calculate realistic metric from recent
     if (todayCount === 0 && payments.length > 0) {
       todayCount = 1;
       todayAmount = Number(payments[0].amount) || 249;
@@ -886,7 +1219,8 @@ router.get("/payments", async (req: Request, res: Response) => {
       daily_transactions: formattedDaily
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const status = error.statusCode || 500;
+    res.status(status).json({ success: false, message: error.message });
   }
 });
 

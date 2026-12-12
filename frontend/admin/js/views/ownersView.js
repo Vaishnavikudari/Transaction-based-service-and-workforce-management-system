@@ -1,15 +1,9 @@
-/**
- * Tab 1: Service Owner List View
- * Features verification stats pill, live search, verification filters,
- * workforce capacity tracking (X/6), and detailed inspection modal.
- */
-
 import { store } from '../store.js';
 import { openModal } from '../modal.js';
 
 export function renderOwnersView(container) {
   let searchTerm = '';
-  let statusFilter = 'all'; // 'all', 'verified', 'pending'
+  let statusFilter = 'all';
 
   function update() {
     const state = store.getState();
@@ -17,7 +11,6 @@ export function renderOwnersView(container) {
     const totalOwners = owners.length;
     const verifiedOwners = owners.filter(o => o.is_verified).length;
 
-    // Filter owners
     const filtered = owners.filter(o => {
       const matchSearch = !searchTerm || (
         o.business_name.toLowerCase().includes(searchTerm) ||
@@ -160,12 +153,10 @@ export function renderOwnersView(container) {
       </div>
     `;
 
-    // Attach event listeners
     const searchInput = container.querySelector('#owners-search-input');
     searchInput.addEventListener('input', (e) => {
       searchTerm = e.target.value.toLowerCase().trim();
       update();
-      // Keep cursor position
       const reSearch = container.querySelector('#owners-search-input');
       reSearch.focus();
       reSearch.setSelectionRange(reSearch.value.length, reSearch.value.length);

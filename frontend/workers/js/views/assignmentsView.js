@@ -1,12 +1,3 @@
-/**
- * Tab 1: My Assignments View
- * Features:
- * - Summary metric cards (Active Tasks, Completed History, Total)
- * - Active Assignments Table with clear status badges and actions
- * - Completed Assignment History Archive
- * - Assignment Details Modal with Customer instructions & quick switch to Location tab
- */
-
 import { workerStore } from '../store.js';
 import { workerApiGetAssignments } from '../api.js';
 import { openModal } from '../modal.js';
@@ -225,7 +216,6 @@ export function renderAssignmentsView(container, onNavigateToLocation = null) {
       </div>
     `;
 
-    // View Details button listeners
     container.querySelectorAll('.view-details-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
@@ -234,7 +224,6 @@ export function renderAssignmentsView(container, onNavigateToLocation = null) {
       });
     });
 
-    // Start Service / View Tracking button listeners
     container.querySelectorAll('.goto-location-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');

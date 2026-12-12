@@ -1,20 +1,11 @@
-/**
- * Tab 3: Services & Fixed-Price Management View
- * Features:
- * - 3 Cost Summary Metrics Cards (Total Services, Average Tariff, Tariff Range)
- * - Search, domain filter, and tariff sorting
- * - Service Cards Grid with Provider Capacity badge (X/3 Owners) & Fixed Tariff box
- * - Add Service Modal enforcing maximum 3 owners per service and domain specialization rules
- */
-
 import { store } from '../store.js';
 import { openModal, closeModal } from '../modal.js';
 import { showToast } from '../toast.js';
 
 export function renderServicesView(container) {
   let searchTerm = '';
-  let domainFilter = 'all'; // 'all', 'Electrician', 'Technician', 'Plumber'
-  let sortBy = 'default'; // 'default', 'price-asc', 'price-desc', 'duration-asc'
+  let domainFilter = 'all';
+  let sortBy = 'default';
 
   function update() {
     const state = store.getState();
@@ -22,9 +13,7 @@ export function renderServicesView(container) {
     const owners = state.service_owners;
     const metrics = store.getMetrics();
 
-    // Filter services
     let filtered = services.filter(service => {
-      // Find attached owners
       const attachedOwners = (service.owner_ids || []).map(id => owners.find(o => o.owner_id === id)).filter(Boolean);
       const ownerNames = attachedOwners.map(o => o.business_name.toLowerCase() + ' ' + o.proprietor_name.toLowerCase()).join(' ');
 
@@ -40,7 +29,6 @@ export function renderServicesView(container) {
       return matchSearch && matchDomain;
     });
 
-    // Sort services
     if (sortBy === 'price-asc') {
       filtered.sort((a, b) => a.price - b.price);
     } else if (sortBy === 'price-desc') {
@@ -182,7 +170,6 @@ export function renderServicesView(container) {
       </div>
     `;
 
-    // Attach listeners
     const searchInput = container.querySelector('#services-search-input');
     searchInput.addEventListener('input', (e) => {
       searchTerm = e.target.value.toLowerCase().trim();

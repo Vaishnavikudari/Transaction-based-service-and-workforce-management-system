@@ -1,16 +1,11 @@
-/**
- * Modal Manager Module
- * Handles opening, closing, and keyboard/focus management for all application modals.
- */
-
 export function openModal(modalId) {
   const modal = document.getElementById(modalId);
   if (!modal) return;
+  modal.style.display = 'flex';
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
 
-  // Focus first input or close button
   const focusable = modal.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
   if (focusable) {
     setTimeout(() => focusable.focus(), 50);
@@ -21,9 +16,9 @@ export function closeModal(modalId) {
   const modal = document.getElementById(modalId);
   if (!modal) return;
   modal.classList.remove('open');
+  modal.style.display = 'none';
   modal.setAttribute('aria-hidden', 'true');
-  
-  // If no other modal is open, restore overflow
+
   if (!document.querySelector('.modal-backdrop.open')) {
     document.body.style.overflow = '';
   }
@@ -33,12 +28,51 @@ export function closeAllModals() {
   const openModals = document.querySelectorAll('.modal-backdrop.open');
   openModals.forEach(modal => {
     modal.classList.remove('open');
+    modal.style.display = 'none';
     modal.setAttribute('aria-hidden', 'true');
   });
   document.body.style.overflow = '';
 }
 
-// Global listener for Escape key and backdrop clicks
+export function showModal(title, contentHtml) {
+  const container = document.getElementById('modal-container');
+  const titleEl = document.getElementById('modal-title');
+  const bodyEl = document.getElementById('modal-body');
+  const closeBtn = document.getElementById('modal-close-btn');
+
+  if (titleEl) titleEl.textContent = title;
+  if (bodyEl) bodyEl.innerHTML = contentHtml;
+
+  if (container) {
+    container.style.display = 'flex';
+    container.classList.add('open');
+    container.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+
+  const closeFn = () => {
+    if (container) {
+      container.classList.remove('open');
+      container.style.display = 'none';
+      container.setAttribute('aria-hidden', 'true');
+    }
+    if (!document.querySelector('.modal-backdrop.open')) {
+      document.body.style.overflow = '';
+    }
+  };
+
+  if (closeBtn) {
+    closeBtn.onclick = closeFn;
+  }
+
+  return {
+    element: container,
+    querySelector: (sel) => (container ? container.querySelector(sel) : null),
+    querySelectorAll: (sel) => (container ? container.querySelectorAll(sel) : []),
+    close: closeFn
+  };
+}
+
 export function initModalListeners() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {

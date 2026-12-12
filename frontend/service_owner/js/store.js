@@ -1,8 +1,3 @@
-/**
- * Service Owner Dashboard Store & State Manager
- * Maintains reactive state for the authenticated Service Owner.
- */
-
 import {
   ownerApiGetProfile,
   ownerApiGetWorkers,
@@ -17,7 +12,7 @@ const SESSION_KEY = 'swm_owner_session';
 
 export function getOwnerSession() {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
+    const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch (e) {
     return null;
@@ -25,11 +20,17 @@ export function getOwnerSession() {
 }
 
 export function setOwnerSession(sessionData) {
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+    localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+  } catch (e) {}
 }
 
 export function clearOwnerSession() {
-  sessionStorage.removeItem(SESSION_KEY);
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SESSION_KEY);
+  } catch (e) {}
 }
 
 class OwnerStore {
@@ -78,8 +79,9 @@ class OwnerStore {
   }
 
   setOwner(ownerData) {
-    this.state.owner = ownerData;
-    setOwnerSession(ownerData);
+    const existing = getOwnerSession();
+    this.state.owner = { ...this.state.owner, ...existing, ...ownerData };
+    setOwnerSession(this.state.owner);
     this._notify();
   }
 
@@ -97,7 +99,8 @@ class OwnerStore {
       ]);
 
       if (profile) {
-        this.state.owner = { ...this.state.owner, ...profile };
+        const token = this.state.owner?.token || getOwnerSession()?.token;
+        this.state.owner = { ...this.state.owner, ...profile, ...(token ? { token } : {}) };
         setOwnerSession(this.state.owner);
       }
 

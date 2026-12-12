@@ -5,12 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Service & Workforce Management — Admin Portal</title>
   
-  <!-- Typography Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Application Stylesheets (Strict White & Maroon Theme) -->
   <link rel="stylesheet" href="css/variables.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/components.css" />
@@ -20,7 +18,6 @@
 </head>
 <body>
 
-  <!-- Top Header Bar (Strictly Maroon #701111, Clean Typography, No Institutional Logos) -->
   <header id="app-header" class="app-header" style="display: none;">
     <div class="header-inner">
       <div class="brand-section">
@@ -57,18 +54,14 @@
     </div>
   </header>
 
-  <!-- Login Screen Container -->
   <div id="login-container" style="display: none;"></div>
 
-  <!-- Main Content Layout -->
   <main id="main-content" class="main-content" style="display: none;">
     <div class="app-container">
       
-      <!-- 4-Card Primary Navigation Grid -->
       <section id="nav-grid-container">
         <nav class="primary-nav-grid" aria-label="Administrative Navigation Views">
           
-          <!-- 1. Service Owner List -->
           <div class="nav-card active" data-tab="owners" role="tab" aria-selected="true" tabindex="0">
             <div class="nav-card-top">
               <div class="nav-card-icon" aria-hidden="true">
@@ -85,7 +78,6 @@
             </div>
           </div>
 
-          <!-- 2. Worker List -->
           <div class="nav-card" data-tab="workers" role="tab" aria-selected="false" tabindex="0">
             <div class="nav-card-top">
               <div class="nav-card-icon" aria-hidden="true">
@@ -104,13 +96,15 @@
             </div>
           </div>
 
-          <!-- 3. Services & Pricing -->
           <div class="nav-card" data-tab="services" role="tab" aria-selected="false" tabindex="0">
             <div class="nav-card-top">
               <div class="nav-card-icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="12" y1="1" x2="12" y2="23"></line>
-                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                  <path d="M6 3h12"></path>
+                  <path d="M6 8h12"></path>
+                  <path d="M6 13l8.5 8"></path>
+                  <path d="M6 13h3"></path>
+                  <path d="M9 13c6.667 0 6.667-10 0-10"></path>
                 </svg>
               </div>
               <div id="nav-counter-services" class="nav-card-counter">0</div>
@@ -121,7 +115,6 @@
             </div>
           </div>
 
-          <!-- 4. Onboarding Requests -->
           <div class="nav-card" data-tab="requests" role="tab" aria-selected="false" tabindex="0">
             <div class="nav-card-top">
               <div class="nav-card-icon" aria-hidden="true">
@@ -146,18 +139,14 @@
         </nav>
       </section>
 
-      <!-- Dynamic Tab Content Render Container -->
       <section id="view-content-container" aria-live="polite">
-        <!-- Views are injected here dynamically via ES6 modules -->
       </section>
 
     </div>
   </main>
 
-  <!-- Application Toast Notification Host -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Entry Script (ES6 Modules) -->
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -1,8 +1,3 @@
-/**
- * Worker Dashboard Store & Reactive State Manager
- * Maintains state for the authenticated field worker.
- */
-
 import {
   workerApiGetProfile,
   workerApiGetAssignments,
@@ -13,7 +8,7 @@ const SESSION_KEY = 'swm_worker_session';
 
 export function getWorkerSession() {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
+    const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch (e) {
     return null;
@@ -21,11 +16,17 @@ export function getWorkerSession() {
 }
 
 export function setWorkerSession(sessionData) {
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+    localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+  } catch (e) {}
 }
 
 export function clearWorkerSession() {
-  sessionStorage.removeItem(SESSION_KEY);
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SESSION_KEY);
+  } catch (e) {}
 }
 
 class WorkerStore {
@@ -58,10 +59,10 @@ class WorkerStore {
     return () => this.listeners.delete(listener);
   }
 
-  _notify() {
+  _notify(type = 'update') {
     for (const listener of this.listeners) {
       try {
-        listener(this.state);
+        listener(this.state, type);
       } catch (e) {
         console.error("WorkerStore listener error:", e);
       }
@@ -77,14 +78,15 @@ class WorkerStore {
   }
 
   setWorker(workerData) {
-    this.state.worker = workerData;
-    setWorkerSession(workerData);
-    this._notify();
+    const existing = getWorkerSession();
+    this.state.worker = { ...this.state.worker, ...existing, ...workerData };
+    setWorkerSession(this.state.worker);
+    this._notify('worker');
   }
 
   setSelectedBooking(bookingId) {
     this.state.selectedBookingId = bookingId;
-    this._notify();
+    this._notify('booking');
   }
 
   setTrackingState(isActive, coords = null) {
@@ -92,7 +94,7 @@ class WorkerStore {
     if (coords) {
       this.state.currentCoords = coords;
     }
-    this._notify();
+    this._notify('tracking');
   }
 
   async syncWithDatabase() {
@@ -105,13 +107,13 @@ class WorkerStore {
       ]);
 
       if (profile) {
-        this.state.worker = { ...this.state.worker, ...profile };
+        const token = this.state.worker?.token || getWorkerSession()?.token;
+        this.state.worker = { ...this.state.worker, ...profile, ...(token ? { token } : {}) };
         setWorkerSession(this.state.worker);
       }
 
       if (assignments) {
         this.state.assignments = assignments;
-        // If no booking selected and active assignments exist, select first active
         if (!this.state.selectedBookingId && assignments.active_assignments?.length > 0) {
           this.state.selectedBookingId = assignments.active_assignments[0].booking_id;
         }

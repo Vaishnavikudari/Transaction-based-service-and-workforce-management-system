@@ -2,7 +2,6 @@ import { pool } from './prisma';
 
 export async function setupServiceOwnerData() {
   try {
-    // 1. Create helper tables
     await pool.query(`
       CREATE TABLE IF NOT EXISTS worker_attendance (
         attendance_id VARCHAR(30) PRIMARY KEY,
@@ -43,7 +42,6 @@ export async function setupServiceOwnerData() {
       );
     `);
 
-    // Check if attendance data already seeded
     const attCount = await pool.query('SELECT COUNT(*) FROM worker_attendance');
     if (parseInt(attCount.rows[0].count) === 0) {
       console.log('Seeding initial attendance records...');
@@ -52,7 +50,6 @@ export async function setupServiceOwnerData() {
 
       let attIdx = 1;
       for (const w of workersRes.rows) {
-        // Assign diverse statuses
         const statuses = ['Present', 'In Progress', 'Present', 'Absent', 'Not Marked'];
         const status = statuses[attIdx % statuses.length];
         const checkIn = (status === 'Present' || status === 'In Progress') ? '08:55:00' : null;
@@ -69,7 +66,6 @@ export async function setupServiceOwnerData() {
       console.log(`Seeded ${attIdx - 1} attendance records.`);
     }
 
-    // Check if registration requests exist
     const reqCount = await pool.query('SELECT COUNT(*) FROM worker_registration_request');
     if (parseInt(reqCount.rows[0].count) === 0) {
       await pool.query(`
@@ -82,7 +78,6 @@ export async function setupServiceOwnerData() {
       console.log('Seeded worker registration requests.');
     }
 
-    // Check if worker documents exist
     const docCount = await pool.query('SELECT COUNT(*) FROM worker_document');
     if (parseInt(docCount.rows[0].count) === 0) {
       await pool.query(`
@@ -97,7 +92,6 @@ export async function setupServiceOwnerData() {
       console.log('Seeded worker documents.');
     }
 
-    // Check if pending customer requests exist for SO-101 so customer requests tab has active pending requests to assign
     const pendingBooking = await pool.query("SELECT COUNT(*) FROM booking WHERE owner_id = 'SO-101' AND status = 'Pending'");
     if (parseInt(pendingBooking.rows[0].count) === 0) {
       await pool.query(`
@@ -110,7 +104,6 @@ export async function setupServiceOwnerData() {
       console.log('Seeded pending bookings for SO-101.');
     }
 
-    // Check if payments exist for today/current month
     const payToday = await pool.query("SELECT COUNT(*) FROM payment WHERE created_at >= CURRENT_DATE");
     if (parseInt(payToday.rows[0].count) === 0) {
       await pool.query(`

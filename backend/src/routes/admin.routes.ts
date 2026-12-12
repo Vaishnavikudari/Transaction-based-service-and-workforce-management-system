@@ -1,9 +1,14 @@
+import { randomUUID } from "crypto";
 import { Router, Request, Response } from "express";
 import { prisma } from "../config/prisma";
 import { getSingleParam } from "../utils/routeParams";
+import { authenticateToken, authorizeRoles } from "../middleware/auth.middleware";
+import { comparePassword, hashPassword } from "../utils/password";
+import { generateToken } from "../utils/jwt";
+import { runPrismaTransaction, formatDatabaseErrorResponse } from "../services/transaction.service";
+
 const router = Router();
 
-// Helper to determine trade domain from name and skills
 function determineTradeDomain(text: string): "Electrician" | "Technician" | "Plumber" {
   const lower = text.toLowerCase();
   if (lower.includes("plumb") || lower.includes("pipe") || lower.includes("leak") || lower.includes("valve") || lower.includes("tap") || lower.includes("sanitary") || lower.includes("drain") || lower.includes("spindle") || lower.includes("tank")) {
@@ -15,7 +20,6 @@ function determineTradeDomain(text: string): "Electrician" | "Technician" | "Plu
   return "Electrician";
 }
 
-// Format UTC slot times into clean 12-hour AM/PM string
 function formatSlotTime(date: Date | string): string {
   const d = new Date(date);
   const hours = d.getUTCHours();
@@ -27,7 +31,57 @@ function formatSlotTime(date: Date | string): string {
   return `${hStr}:${mStr} ${ampm}`;
 }
 
-// 1. GET /api/admin/metrics
+router.post("/auth/login", async (req: Request, res: Response) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ success: false, message: "Email and password are required" });
+    }
+
+    const cleanEmail = String(email).trim().toLowerCase();
+
+    const admin = await prisma.admin.findFirst({
+      where: {
+        email: {
+          equals: cleanEmail,
+          mode: "insensitive"
+        }
+      }
+    });
+
+    if (!admin || !admin.password_hash) {
+      return res.status(401).json({ success: false, message: "Invalid administrator credentials provided." });
+    }
+
+    const isMatch = await comparePassword(password, admin.password_hash).catch(() => false);
+
+    if (!isMatch) {
+      return res.status(401).json({ success: false, message: "Invalid administrator credentials provided." });
+    }
+
+    const token = generateToken({ sub: admin.admin_id, role: "ADMIN" });
+
+    return res.json({
+      success: true,
+      message: "Administrator authenticated successfully via Neon PostgreSQL",
+      data: {
+        admin_id: admin.admin_id,
+        name: admin.name || "Administrator",
+        email: admin.email,
+        role: "ADMIN",
+        token
+      }
+    });
+  } catch (err: any) {
+    console.error("Login error:", err);
+    res.status(500).json({ success: false, message: "Authentication service error", error: err.message });
+  }
+});
+
+router.use(authenticateToken);
+router.use(authorizeRoles("ADMIN"));
+
 router.get("/metrics", async (_req: Request, res: Response) => {
   try {
     const totalOwners = await prisma.service_owner.count();
@@ -68,7 +122,6 @@ router.get("/metrics", async (_req: Request, res: Response) => {
   }
 });
 
-// 2. GET /api/admin/owners
 router.get("/owners", async (_req: Request, res: Response) => {
   try {
     const rawOwners = await prisma.service_owner.findMany({
@@ -83,7 +136,6 @@ router.get("/owners", async (_req: Request, res: Response) => {
     });
 
     const owners = rawOwners.map((o) => {
-      // Derive domains
       const domainsSet = new Set<string>();
       o.service.forEach(s => domainsSet.add(determineTradeDomain(s.service_name)));
       o.worker.forEach(w => {
@@ -93,7 +145,6 @@ router.get("/owners", async (_req: Request, res: Response) => {
         domainsSet.add(determineTradeDomain(o.business_name));
       }
 
-      // Enforce domain segregation rule: If Plumber, cannot have Electrician or Technician
       let trade_domains = Array.from(domainsSet);
       if (trade_domains.includes("Plumber") && trade_domains.length > 1) {
         const isPrimarilyPlumber = o.business_name.toLowerCase().includes("plumb") || o.business_name.toLowerCase().includes("flow");
@@ -124,9 +175,6 @@ router.get("/owners", async (_req: Request, res: Response) => {
   }
 });
 
-// 3. GET /api/admin/owners/:id
-
-// 3. GET /api/admin/owners/:id
 router.get("/owners/:id", async (req: Request, res: Response) => {
   try {
     const id = getSingleParam(req.params.id);
@@ -215,8 +263,6 @@ router.get("/owners/:id", async (req: Request, res: Response) => {
   }
 });
 
-
-// 4. GET /api/admin/workers
 router.get("/workers", async (_req: Request, res: Response) => {
   try {
     const rawWorkers = await prisma.worker.findMany({
@@ -240,7 +286,6 @@ router.get("/workers", async (_req: Request, res: Response) => {
         ? w.worker_schedule.map(s => `${formatSlotTime(s.slot_start)} - ${formatSlotTime(s.slot_end)}`)
         : ["09:00 AM - 01:00 PM", "02:00 PM - 06:00 PM"];
 
-      // Realistic rating and metrics
       const rating = Number((4.6 + ((idx * 3) % 4) * 0.1).toFixed(1));
       const jobs_per_day = 3 + (idx % 4);
       const completed_jobs = 45 + (idx * 7);
@@ -271,7 +316,6 @@ router.get("/workers", async (_req: Request, res: Response) => {
   }
 });
 
-// 5. POST /api/admin/workers/:id/decommission
 router.post("/workers/:id/decommission", async (req: Request, res: Response) => {
   try {
     const id = getSingleParam(req.params.id);
@@ -308,7 +352,6 @@ router.post("/workers/:id/decommission", async (req: Request, res: Response) => 
   }
 });
 
-// 6. GET /api/admin/services
 router.get("/services", async (_req: Request, res: Response) => {
   try {
     const rawServices = await prisma.service.findMany({
@@ -318,7 +361,6 @@ router.get("/services", async (_req: Request, res: Response) => {
       orderBy: { service_id: "asc" }
     });
 
-    // Group services by service_name to track multi-owner allocation (up to 3 owners)
     const groupedMap = new Map<string, any>();
 
     rawServices.forEach(s => {
@@ -361,7 +403,6 @@ router.get("/services", async (_req: Request, res: Response) => {
   }
 });
 
-// 7. POST /api/admin/services
 router.post("/services", async (req: Request, res: Response) => {
   try {
     const { service_name, owner_id, category, price, duration_min, description } = req.body;
@@ -379,7 +420,6 @@ router.post("/services", async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, message: "Service owner not found" });
     }
 
-    // Domain specialization check
     const isPlumberOwner = owner.business_name.toLowerCase().includes("plumb") || owner.business_name.toLowerCase().includes("flow");
     if (isPlumberOwner && category !== "Plumber") {
       return res.status(400).json({
@@ -394,7 +434,6 @@ router.post("/services", async (req: Request, res: Response) => {
       });
     }
 
-    // Check 3-owner quota
     const existingSameName = await prisma.service.findMany({
       where: {
         service_name: {
@@ -440,25 +479,50 @@ router.post("/services", async (req: Request, res: Response) => {
   }
 });
 
-// 8. GET /api/admin/requests
 router.get("/requests", async (_req: Request, res: Response) => {
   try {
-    // Unverified owners from DB
     const unverifiedOwners = await prisma.service_owner.findMany({
       where: { is_verified: false },
       orderBy: { owner_id: "asc" }
     });
 
-    // Unverified workers from DB
     const unverifiedWorkers = await prisma.worker.findMany({
       where: { is_verified: false, is_active: true },
       include: { service_owner: true, worker_skill: true, worker_schedule: true },
       orderBy: { worker_id: "asc" }
     });
 
+    const unverifiedWorkerIds = unverifiedWorkers.map(w => w.worker_id);
+    const workerDocs = unverifiedWorkerIds.length > 0 && prisma.worker_document
+      ? await prisma.worker_document.findMany({
+          where: { worker_id: { in: unverifiedWorkerIds } },
+          orderBy: { submitted_at: "desc" }
+        })
+      : [];
+
+    const docsByWorkerId = new Map<string, any[]>();
+    workerDocs.forEach((d: any) => {
+      if (!d.worker_id) return;
+      const arr = docsByWorkerId.get(d.worker_id) || [];
+      arr.push({
+        document_id: d.document_id,
+        request_id: d.request_id,
+        doc_type: d.doc_type || d.document_type,
+        document_type: d.document_type,
+        doc_number: d.document_number,
+        document_number: d.document_number,
+        file_name: d.file_name,
+        file_url: d.file_url,
+        verification_status: d.verification_status || d.status || "Pending",
+        submitted_at: d.submitted_at ? d.submitted_at.toISOString() : null,
+        admin_remarks: d.admin_remarks || null
+      });
+      docsByWorkerId.set(d.worker_id, arr);
+    });
+
     const requests: any[] = [];
 
-    unverifiedOwners.forEach((o, i) => {
+    unverifiedOwners.forEach((o) => {
       const trade = determineTradeDomain(o.business_name);
       requests.push({
         request_id: `REQ-O-${o.owner_id}`,
@@ -471,26 +535,19 @@ router.get("/requests", async (_req: Request, res: Response) => {
         email: o.email,
         qualification_notes: `Registered commercial service enterprise filed in municipal zone. Trade domain: ${trade}.`,
         status: "pending",
-        submitted_at: "14-Nov-2026 10:15 AM",
+        submitted_at: null,
         reviewed_at: null,
         rejection_reason: null,
-        verification_doc: {
-          doc_type: "State Trade License & GSTIN Registration Certificate",
-          doc_number: `LIC/KA/2026/00${i + 1}8`,
-          authority: "Department of Labour & Municipal Corporation",
-          gstin: `29AABCU${8000 + i}R1ZM`,
-          checklist: [
-            "Commercial trade registration authenticated with municipal portal",
-            "GSTIN active and verified on GSTN database",
-            "Proof of commercial establishment verified",
-            "Operating territory matches municipal license boundaries"
-          ]
-        }
+        documents: [],
+        verification_doc: null
       });
     });
 
-    unverifiedWorkers.forEach((w, i) => {
+    unverifiedWorkers.forEach((w) => {
       const trade = determineTradeDomain(w.worker_skill.map(s => s.skill_name).join(" ") || w.name);
+      const realDocs = docsByWorkerId.get(w.worker_id) || [];
+      const firstDoc = realDocs.length > 0 ? realDocs[0] : null;
+
       requests.push({
         request_id: `REQ-W-${w.worker_id}`,
         type: "worker",
@@ -499,55 +556,72 @@ router.get("/requests", async (_req: Request, res: Response) => {
         owner_business: w.service_owner.business_name,
         trade,
         phone: w.phone,
-        email: `${w.name.toLowerCase().replace(/\s+/g, ".")}@gmail.com`,
+        email: null,
         skills: w.worker_skill.map(s => s.skill_name),
-        time_slots: ["09:00 AM - 01:00 PM", "02:00 PM - 06:00 PM"],
+        time_slots: w.worker_schedule.length > 0
+          ? w.worker_schedule.map(s => `${formatSlotTime(s.slot_start)} - ${formatSlotTime(s.slot_end)}`)
+          : [],
         qualification_notes: `Certified ${trade} technician with specialized vocational training and field experience.`,
         status: "pending",
-        submitted_at: "15-Nov-2026 02:30 PM",
+        submitted_at: firstDoc?.submitted_at || null,
         reviewed_at: null,
         rejection_reason: null,
-        verification_doc: {
-          doc_type: "National Trade Certificate (NTC) & Identity Proof",
-          doc_number: `NCVT/${trade.toUpperCase().slice(0, 3)}/KA/2024/7${i + 1}2`,
-          authority: "National Council for Vocational Training",
-          checklist: [
-            "Aadhaar biometric offline identity verified",
-            "National Trade Certificate verified against NCVT portal",
-            "Police verification record clear with no adverse notices",
-            "Enterprise owner formal sponsorship confirmed"
-          ]
-        }
+        documents: realDocs,
+        verification_doc: firstDoc
       });
     });
 
-    // Also include sample verified and rejected records for audit trail
-    requests.push({
-      request_id: "REQ-AUD-880",
-      type: "worker",
-      applicant_name: "Santosh Kumar",
-      owner_id: "SO-101",
-      owner_business: "Apex Electrical & Engineering Solutions",
-      trade: "Electrician",
-      phone: "+91 94480 67890",
-      email: "santosh.k@gmail.com",
-      skills: ["Wiring & Earthing", "MCB Diagnostics"],
-      time_slots: ["09:00 AM - 01:00 PM", "02:00 PM - 06:00 PM"],
-      qualification_notes: "Class-1 Electrical Wireman license with 8 years field expertise.",
-      status: "accepted",
-      submitted_at: "08-Nov-2026 09:30 AM",
-      reviewed_at: "09-Nov-2026 03:15 PM",
-      rejection_reason: null,
-      verification_doc: {
-        doc_type: "Karnataka Electrical Wireman License Class-1",
-        doc_number: "KA-WM-2021-9981",
-        authority: "Chief Electrical Inspectorate, Govt. of Karnataka",
-        checklist: [
-          "State wireman license validated against official registry",
-          "Aadhaar offline OTP KYC confirmed",
-          "Enterprise owner sponsorship endorsed"
-        ]
-      }
+    const dbRequests = await prisma.worker_registration_request.findMany({
+      include: {
+        service_owner: true,
+        worker_document: true
+      },
+      orderBy: { submitted_at: "desc" }
+    });
+
+    dbRequests.forEach((r) => {
+      const workerName = r.worker_name || r.applicant_name || "Applicant";
+      const skillsArr = Array.isArray(r.skills) ? r.skills : (r.skills ? [String(r.skills)] : []);
+      const tradeContext = `${r.proposed_worker_type || ""} ${skillsArr.join(" ")} ${workerName}`;
+      const trade = determineTradeDomain(tradeContext);
+      const realDocs = Array.isArray(r.worker_document)
+        ? r.worker_document.map((d: any) => ({
+            document_id: d.document_id,
+            request_id: d.request_id,
+            doc_type: d.doc_type || d.document_type,
+            document_type: d.document_type,
+            doc_number: d.document_number,
+            document_number: d.document_number,
+            file_name: d.file_name,
+            file_url: d.file_url,
+            verification_status: d.verification_status || d.status || "Pending",
+            submitted_at: d.submitted_at ? d.submitted_at.toISOString() : null,
+            admin_remarks: d.admin_remarks || null
+          }))
+        : [];
+      const firstDoc = realDocs.length > 0 ? realDocs[0] : null;
+
+      requests.push({
+        request_id: r.request_id,
+        type: "worker",
+        applicant_name: workerName,
+        owner_id: r.owner_id,
+        owner_business: r.service_owner?.business_name || "Registered Enterprise",
+        trade,
+        phone: r.phone || r.applicant_phone || "",
+        email: null,
+        skills: skillsArr.length > 0 ? skillsArr : [trade],
+        time_slots: r.start_time && r.end_time
+          ? [`${formatSlotTime(r.start_time)} - ${formatSlotTime(r.end_time)}`]
+          : [],
+        qualification_notes: r.notes || `Application for ${trade} filed under ${r.service_owner?.business_name || "Enterprise"}.`,
+        status: (r.status || "Pending").toLowerCase(),
+        submitted_at: r.submitted_at ? r.submitted_at.toISOString() : null,
+        reviewed_at: r.reviewed_at ? r.reviewed_at.toISOString() : null,
+        rejection_reason: r.remarks,
+        documents: realDocs,
+        verification_doc: firstDoc
+      });
     });
 
     res.json({ success: true, data: requests });
@@ -557,7 +631,6 @@ router.get("/requests", async (_req: Request, res: Response) => {
   }
 });
 
-// 9. POST /api/admin/requests/:id/accept
 router.post("/requests/:id/accept", async (req: Request, res: Response) => {
   try {
     const id = getSingleParam(req.params.id);
@@ -569,6 +642,14 @@ router.post("/requests/:id/accept", async (req: Request, res: Response) => {
       });
     }
 
+    const adminId = req.user?.sub;
+    if (!adminId) {
+      return res.status(401).json({
+        success: false,
+        message: "Admin authentication required."
+      });
+    }
+
     if (id.startsWith("REQ-O-")) {
       const ownerId = id.replace("REQ-O-", "");
       const updated = await prisma.service_owner.update({
@@ -577,51 +658,177 @@ router.post("/requests/:id/accept", async (req: Request, res: Response) => {
       });
       return res.json({
         success: true,
-        message: `Service Owner '${updated.business_name}' has been verified and activated in Neon DB.`
+        message: `Service Owner '${updated.business_name}' has been verified and activated in Neon DB by Administrator (${adminId}).`
       });
     }
 
     if (id.startsWith("REQ-W-")) {
       const workerId = id.replace("REQ-W-", "");
-      const worker = await prisma.worker.findUnique({
-        where: { worker_id: workerId },
-        include: { service_owner: { include: { worker: { where: { is_active: true } } } } }
-      });
 
-      if (!worker) {
-        return res.status(404).json({ success: false, message: "Worker not found" });
+      const targetWorker = await prisma.worker.findUnique({ where: { worker_id: workerId } });
+      if (!targetWorker) {
+        return res.status(404).json({ success: false, message: "Worker not found." });
       }
 
-      // Check workforce capacity limit 6
-      if (worker.service_owner.worker.length > 6) {
+      if (!prisma.worker_document || typeof prisma.worker_document.findMany !== "function") {
+        return res.status(500).json({ success: false, message: "Document verification service unavailable." });
+      }
+      const docs = await prisma.worker_document.findMany({ where: { worker_id: workerId } });
+      if (!Array.isArray(docs) || docs.length === 0) {
         return res.status(400).json({
           success: false,
-          message: `Capacity Exceeded: ${worker.service_owner.business_name} already has maximum 6 workers.`
+          message: "Cannot verify worker: mandatory verification documents have not been submitted."
+        });
+      }
+      if (docs.some(d => d.verification_status === "Rejected" || d.status === "Rejected")) {
+        return res.status(400).json({
+          success: false,
+          message: "Cannot verify worker: one or more KYC documents are Rejected."
         });
       }
 
-      const updated = await prisma.worker.update({
-        where: { worker_id: workerId },
-        data: { is_verified: true }
+      const updated = await runPrismaTransaction(async (tx) => {
+        if (tx.worker && typeof tx.worker.count === "function") {
+          const otherActiveCount = await tx.worker.count({
+            where: {
+              owner_id: targetWorker.owner_id,
+              is_active: true,
+              worker_id: { not: workerId }
+            }
+          });
+          if (otherActiveCount >= 6) {
+            const capErr: any = new Error(
+              "Workforce capacity limit reached: Service Owner already has 6 active workers."
+            );
+            capErr.statusCode = 409;
+            throw capErr;
+          }
+        }
+
+        const verifiedWorker = await tx.worker.update({
+          where: { worker_id: workerId },
+          data: { is_verified: true }
+        });
+
+        await tx.worker_document.updateMany({
+          where: { worker_id: workerId, verification_status: "Pending" },
+          data: { verification_status: "Verified", status: "Verified" }
+        });
+
+        return verifiedWorker;
       });
 
       return res.json({
         success: true,
-        message: `Worker '${updated.name}' verified and enrolled in Neon DB under ${worker.service_owner.business_name}.`
+        message: `Worker '${updated.name}' verified and enrolled in Neon DB by Administrator (${adminId}).`
       });
     }
 
-    res.json({ success: true, message: `Application ${id} approved and recorded.` });
+    const regRecord = await prisma.worker_registration_request.findUnique({
+      where: { request_id: id },
+      include: { worker_document: true, service_owner: true }
+    });
+
+    if (regRecord) {
+      if (regRecord.status === "Approved" || regRecord.worker_id) {
+        return res.status(409).json({
+          success: false,
+          message: "This worker registration has already been approved."
+        });
+      }
+
+      if (!Array.isArray(regRecord.worker_document) || regRecord.worker_document.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Cannot approve worker registration: mandatory verification documents have not been submitted."
+        });
+      }
+
+      if (
+        regRecord.worker_document.some((d: any) => d.verification_status === "Rejected" || d.status === "Rejected")
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Cannot approve worker registration: one or more submitted KYC documents are Rejected."
+        });
+      }
+
+      const workerId = `WRK-${randomUUID().replace(/-/g, "").slice(0, 15)}`;
+
+      await runPrismaTransaction(async (tx) => {
+        if (tx.worker && typeof tx.worker.count === "function") {
+          const activeCount = await tx.worker.count({
+            where: { owner_id: regRecord.owner_id, is_active: true }
+          });
+          if (activeCount >= 6) {
+            const capErr: any = new Error(
+              "Workforce capacity limit reached: Service Owner already has the maximum of 6 active workers."
+            );
+            capErr.statusCode = 409;
+            throw capErr;
+          }
+        }
+
+        await tx.worker.create({
+          data: {
+            worker_id: workerId,
+            owner_id: regRecord.owner_id,
+            name: regRecord.applicant_name || regRecord.worker_name!,
+            phone: regRecord.applicant_phone || regRecord.phone!,
+            worker_type: regRecord.proposed_worker_type,
+            is_verified: true,
+            is_active: true
+          }
+        });
+
+        const updateResult = await tx.worker_registration_request.updateMany({
+          where: {
+            request_id: id,
+            status: "Pending",
+            worker_id: null
+          },
+          data: {
+            worker_id: workerId,
+            status: "Approved",
+            reviewed_at: new Date(),
+            admin_id: adminId
+          }
+        });
+
+        if (updateResult.count !== 1) {
+          const conflictErr: any = new Error("Registration was already processed or modified.");
+          conflictErr.statusCode = 409;
+          throw conflictErr;
+        }
+
+        await tx.worker_document.updateMany({
+          where: { request_id: id },
+          data: { verification_status: "Verified" }
+        });
+      });
+
+      return res.json({
+        success: true,
+        worker_id: workerId,
+        message: `Worker registration ${id} approved and Worker ${workerId} created by Administrator (${adminId}).`
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `Application ${id} approved and recorded by Administrator (${adminId}).`
+    });
   } catch (err: any) {
-    console.error("Error accepting request:", err);
-    res.status(500).json({ success: false, message: "Failed to accept application", error: err.message });
+    console.error("Error approving request:", err);
+    const formatted = formatDatabaseErrorResponse(err, "Failed to approve application");
+    res.status(formatted.statusCode).json({ success: false, message: formatted.message });
   }
 });
 
-// 10. POST /api/admin/requests/:id/reject
 router.post("/requests/:id/reject", async (req: Request, res: Response) => {
   try {
     const id = getSingleParam(req.params.id);
+    const { category, remarks } = req.body;
 
     if (!id) {
       return res.status(400).json({
@@ -629,69 +836,221 @@ router.post("/requests/:id/reject", async (req: Request, res: Response) => {
         message: "Invalid request ID"
       });
     }
-    const { category, remarks } = req.body;
 
-    if (!remarks || !remarks.trim()) {
-      return res.status(400).json({ success: false, message: "Mandatory remarks required for rejection." });
+    const adminId = req.user?.sub;
+    if (!adminId) {
+      return res.status(401).json({
+        success: false,
+        message: "Admin authentication required."
+      });
+    }
+
+    const formattedRemarks = category ? `${category}: ${remarks || "No details provided"}` : (remarks || "Rejected by administrator");
+
+    if (id.startsWith("REQ-O-")) {
+      const ownerId = id.replace("REQ-O-", "");
+      const updated = await prisma.service_owner.update({
+        where: { owner_id: ownerId },
+        data: { is_verified: false }
+      });
+      return res.json({
+        success: true,
+        message: `Service Owner '${updated.business_name}' verification rejected by Administrator (${adminId}).`
+      });
+    }
+
+    if (id.startsWith("REQ-W-")) {
+      const workerId = id.replace("REQ-W-", "");
+      const updated = await prisma.worker.update({
+        where: { worker_id: workerId },
+        data: { is_verified: false, is_active: false }
+      });
+
+      return res.json({
+        success: true,
+        message: `Worker '${updated.name}' rejected by Administrator (${adminId}).`
+      });
+    }
+
+    const regRecord = await prisma.worker_registration_request.findUnique({
+      where: { request_id: id },
+      include: { worker_document: true, service_owner: true }
+    });
+
+    if (regRecord) {
+      if (regRecord.status === "Approved" || regRecord.worker_id) {
+        return res.status(409).json({
+          success: false,
+          message: "Cannot reject an application that has already been approved."
+        });
+      }
+
+      await runPrismaTransaction(async (tx) => {
+        const updateResult = await tx.worker_registration_request.updateMany({
+          where: {
+            request_id: id,
+            status: "Pending",
+            worker_id: null
+          },
+          data: {
+            status: "Rejected",
+            remarks: formattedRemarks.slice(0, 255),
+            reviewed_at: new Date(),
+            admin_id: adminId
+          }
+        });
+
+        if (updateResult.count !== 1) {
+          throw new Error("Registration was already processed or modified.");
+        }
+
+        await tx.worker_document.updateMany({
+          where: { request_id: id },
+          data: {
+            verification_status: "Rejected",
+            admin_remarks: formattedRemarks.slice(0, 255),
+            status: "Rejected"
+          }
+        });
+      });
+
+      return res.json({
+        success: true,
+        message: `Worker registration ${id} rejected by Administrator (${adminId}). Reason: ${formattedRemarks}`
+      });
     }
 
     res.json({
       success: true,
-      message: `Application ${id} rejected. Logged: ${category} - ${remarks.trim()}`
+      message: `Application ${id} rejected by Administrator (${adminId}).`
     });
   } catch (err: any) {
     console.error("Error rejecting request:", err);
-    res.status(500).json({ success: false, message: "Failed to reject application", error: err.message });
+    const formatted = formatDatabaseErrorResponse(err, "Failed to reject application");
+    res.status(formatted.statusCode).json({ success: false, message: formatted.message });
   }
 });
 
-// 11. POST /api/auth/login
-router.post("/auth/login", async (req: Request, res: Response) => {
+router.post("/owners/:ownerId/set-password", async (req: Request, res: Response) => {
   try {
-    const { email, password } = req.body;
+    const ownerId = getSingleParam(req.params.ownerId);
+    const { password } = req.body;
 
-    if (!email || !password) {
-      return res.status(400).json({ success: false, message: "Email and password are required" });
+    if (!ownerId || typeof password !== "string" || password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid Owner ID and password (minimum 8 characters) are required."
+      });
     }
 
-    // Check admin table in Neon PostgreSQL
-    const admin = await prisma.admin.findFirst({
-      where: { email: email.trim().toLowerCase() }
+    const owner = await prisma.service_owner.findUnique({
+      where: { owner_id: ownerId }
     });
 
-    if (admin) {
-      return res.json({
-        success: true,
-        message: "Administrator authenticated via Neon PostgreSQL",
-        data: {
-          admin_id: admin.admin_id,
-          name: admin.name,
-          email: admin.email,
-          role: "System Administrator",
-          token: "neon_auth_" + Date.now()
-        }
+    if (!owner) {
+      return res.status(404).json({
+        success: false,
+        message: "Service Owner not found."
       });
     }
 
-    // Default admin fallback
-    if (email.toLowerCase() === "admin@portal.com" || email.toLowerCase() === "admin@kle.edu") {
-      return res.json({
-        success: true,
-        message: "Administrator authenticated successfully",
-        data: {
-          admin_id: "ADM-001",
-          name: "System Administrator",
-          email: email,
-          role: "System Administrator",
-          token: "neon_auth_" + Date.now()
-        }
+    if (!owner.is_verified) {
+      return res.status(403).json({
+        success: false,
+        message: "Only verified Service Owners can have passwords initialized."
       });
     }
+    const passwordHash = await hashPassword(password);
 
-    res.status(401).json({ success: false, message: "Invalid credentials" });
+    await prisma.auth_credential.upsert({
+      where: {
+        role_user_id: {
+          role: "SERVICE_OWNER",
+          user_id: owner.owner_id
+        }
+      },
+      update: {
+        password_hash: passwordHash
+      },
+      create: {
+        role: "SERVICE_OWNER",
+        user_id: owner.owner_id,
+        password_hash: passwordHash
+      }
+    });
+
+    return res.json({
+      success: true,
+      message: "Service Owner password initialized/updated successfully."
+    });
   } catch (err: any) {
-    console.error("Login error:", err);
-    res.status(500).json({ success: false, message: "Authentication service error", error: err.message });
+    console.error("Error setting Owner password:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to initialize/update Owner password."
+    });
+  }
+});
+
+router.post("/workers/:workerId/set-password", async (req: Request, res: Response) => {
+  try {
+    const workerId = getSingleParam(req.params.workerId);
+    const { password } = req.body;
+
+    if (!workerId || typeof password !== "string" || password.length < 4) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid Worker ID and password/PIN (minimum 4 characters) are required."
+      });
+    }
+
+    const worker = await prisma.worker.findUnique({
+      where: { worker_id: workerId }
+    });
+
+    if (!worker) {
+      return res.status(404).json({
+        success: false,
+        message: "Worker not found."
+      });
+    }
+
+    if (!worker.is_verified) {
+      return res.status(403).json({
+        success: false,
+        message: "Only verified Workers can have passwords initialized."
+      });
+    }
+
+    const passwordHash = await hashPassword(password);
+
+    await prisma.auth_credential.upsert({
+      where: {
+        role_user_id: {
+          role: "WORKER",
+          user_id: worker.worker_id
+        }
+      },
+      update: {
+        password_hash: passwordHash
+      },
+      create: {
+        role: "WORKER",
+        user_id: worker.worker_id,
+        password_hash: passwordHash
+      }
+    });
+
+    return res.json({
+      success: true,
+      message: "Worker password initialized/updated successfully."
+    });
+  } catch (err: any) {
+    console.error("Error setting Worker password:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to initialize/update Worker password."
+    });
   }
 });
 

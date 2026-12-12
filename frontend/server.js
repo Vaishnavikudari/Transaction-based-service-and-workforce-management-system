@@ -19,7 +19,6 @@ const MIME_TYPES = {
 };
 
 const server = http.createServer((req, res) => {
-  // CORS and Cache-Control headers
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -32,7 +31,6 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Parse path
   let safePath = path.normalize(decodeURIComponent(req.url.split('?')[0]));
   if (safePath === '/' || safePath === '\\') {
     safePath = '/index.html';
@@ -40,7 +38,6 @@ const server = http.createServer((req, res) => {
 
   const filePath = path.join(FRONTEND_DIR, safePath);
 
-  // Security check: ensure path is within FRONTEND_DIR
   if (!filePath.startsWith(FRONTEND_DIR)) {
     res.writeHead(403, { 'Content-Type': 'text/plain' });
     res.end('403 Forbidden');

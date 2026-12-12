@@ -411,7 +411,8 @@ export const ModelName = {
   worker_attendance: 'worker_attendance',
   worker_document: 'worker_document',
   worker_live_tracking: 'worker_live_tracking',
-  worker_registration_request: 'worker_registration_request'
+  worker_registration_request: 'worker_registration_request',
+  auth_credential: 'auth_credential'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -427,7 +428,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "admin" | "assignment" | "booking" | "customer" | "payment" | "review" | "service" | "service_owner" | "worker" | "worker_schedule" | "worker_skill" | "worker_attendance" | "worker_document" | "worker_live_tracking" | "worker_registration_request"
+    modelProps: "admin" | "assignment" | "booking" | "customer" | "payment" | "review" | "service" | "service_owner" | "worker" | "worker_schedule" | "worker_skill" | "worker_attendance" | "worker_document" | "worker_live_tracking" | "worker_registration_request" | "auth_credential"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1541,6 +1542,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    auth_credential: {
+      payload: Prisma.$auth_credentialPayload<ExtArgs>
+      fields: Prisma.auth_credentialFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.auth_credentialFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$auth_credentialPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.auth_credentialFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$auth_credentialPayload>
+        }
+        findFirst: {
+          args: Prisma.auth_credentialFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$auth_credentialPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.auth_credentialFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$auth_credentialPayload>
+        }
+        findMany: {
+          args: Prisma.auth_credentialFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$auth_credentialPayload>[]
+        }
+        create: {
+          args: Prisma.auth_credentialCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$auth_credentialPayload>
+        }
+        createMany: {
+          args: Prisma.auth_credentialCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.auth_credentialCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$auth_credentialPayload>[]
+        }
+        delete: {
+          args: Prisma.auth_credentialDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$auth_credentialPayload>
+        }
+        update: {
+          args: Prisma.auth_credentialUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$auth_credentialPayload>
+        }
+        deleteMany: {
+          args: Prisma.auth_credentialDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.auth_credentialUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.auth_credentialUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$auth_credentialPayload>[]
+        }
+        upsert: {
+          args: Prisma.auth_credentialUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$auth_credentialPayload>
+        }
+        aggregate: {
+          args: Prisma.Auth_credentialAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAuth_credential>
+        }
+        groupBy: {
+          args: Prisma.auth_credentialGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Auth_credentialGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.auth_credentialCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Auth_credentialCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1785,6 +1860,18 @@ export const Worker_registration_requestScalarFieldEnum = {
 } as const
 
 export type Worker_registration_requestScalarFieldEnum = (typeof Worker_registration_requestScalarFieldEnum)[keyof typeof Worker_registration_requestScalarFieldEnum]
+
+
+export const Auth_credentialScalarFieldEnum = {
+  credential_id: 'credential_id',
+  role: 'role',
+  user_id: 'user_id',
+  password_hash: 'password_hash',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+} as const
+
+export type Auth_credentialScalarFieldEnum = (typeof Auth_credentialScalarFieldEnum)[keyof typeof Auth_credentialScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -2185,6 +2272,7 @@ export type GlobalOmitConfig = {
   worker_document?: Prisma.worker_documentOmit
   worker_live_tracking?: Prisma.worker_live_trackingOmit
   worker_registration_request?: Prisma.worker_registration_requestOmit
+  auth_credential?: Prisma.auth_credentialOmit
 }
 
 /* Types for Logging */

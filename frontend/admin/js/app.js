@@ -1,8 +1,3 @@
-/**
- * Main Application Orchestrator & Router
- * Manages session guard, 4-card navigation grid, view switching, and reactive store subscriptions.
- */
-
 import { store } from './store.js';
 import { getSession, clearSession, renderLoginView } from './views/loginView.js';
 import { renderOwnersView } from './views/ownersView.js';
@@ -14,22 +9,31 @@ import { showToast } from './toast.js';
 
 class App {
   constructor() {
-    this.activeTab = 'owners'; // 'owners', 'workers', 'services', 'requests'
+    this.activeTab = 'owners';
     this.init();
   }
 
   async init() {
     initModalListeners();
 
-    // Subscribe to store updates to update nav counters reactively
     store.subscribe(() => {
       this.updateNavCounters();
       this.refreshCurrentView();
     });
 
-    // Check if session exists
+    let isHandlingAuth = false;
+    window.addEventListener('swm_admin_auth_required', (e) => {
+      if (isHandlingAuth) return;
+      isHandlingAuth = true;
+      clearSession();
+      showToast(e?.detail?.message || 'Administrator authentication required.', 'warning', 'Session Required');
+      this.showLogin();
+      setTimeout(() => { isHandlingAuth = false; }, 3000);
+    });
+
     const session = getSession();
-    if (!session) {
+    if (!session || session.role !== 'ADMIN' || !session.token) {
+      clearSession();
       this.showLogin();
     } else {
       await this.showDashboard(session);
@@ -63,11 +67,9 @@ class App {
     if (header) header.style.display = 'block';
     if (mainContent) mainContent.style.display = 'block';
 
-    // Set user profile info
     const userNameEl = document.getElementById('header-user-name');
     if (userNameEl) userNameEl.textContent = session.name || 'Administrator';
 
-    // Attach logout button listener
     const logoutBtn = document.getElementById('header-logout-btn');
     if (logoutBtn) {
       logoutBtn.onclick = () => {
@@ -77,14 +79,11 @@ class App {
       };
     }
 
-    // Setup 4-Card Nav Grid listeners
     this.setupNavGrid();
 
-    // Render immediately with existing/cached data
     this.updateNavCounters();
     this.switchTab(this.activeTab);
 
-    // Sync with Neon PostgreSQL database in background
     try {
       const synced = await store.syncWithDatabase();
       if (synced) {
@@ -114,19 +113,15 @@ class App {
   updateNavCounters() {
     const metrics = store.getMetrics();
 
-    // 1. Service Owner List: Displays verified enterprise count
     const ownersCounter = document.getElementById('nav-counter-owners');
     if (ownersCounter) ownersCounter.textContent = metrics.verifiedOwners;
 
-    // 2. Worker List: Displays verified field worker count
     const workersCounter = document.getElementById('nav-counter-workers');
     if (workersCounter) workersCounter.textContent = metrics.verifiedWorkers;
 
-    // 3. Services & Pricing: Displays count of active fixed-price service types
     const servicesCounter = document.getElementById('nav-counter-services');
     if (servicesCounter) servicesCounter.textContent = metrics.totalServices;
 
-    // 4. Onboarding Requests: Displays live badge counter of pending applications
     const requestsCounter = document.getElementById('nav-counter-requests');
     if (requestsCounter) requestsCounter.textContent = metrics.pendingRequests;
 
@@ -139,7 +134,6 @@ class App {
   switchTab(tabId) {
     this.activeTab = tabId;
 
-    // Update nav cards active state
     document.querySelectorAll('.nav-card').forEach(card => {
       if (card.getAttribute('data-tab') === tabId) {
         card.classList.add('active');
@@ -150,7 +144,6 @@ class App {
       }
     });
 
-    // Render corresponding view
     this.refreshCurrentView();
   }
 
@@ -170,7 +163,10 @@ class App {
   }
 }
 
-// Instantiate on DOM load
-document.addEventListener('DOMContentLoaded', () => {
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    new App();
+  });
+} else {
   new App();
-});
+}

@@ -1,9 +1,3 @@
-/**
- * Data Layer & Application State Management
- * Connects directly to Neon PostgreSQL / Prisma API backend,
- * and maintains reactive subscribers across the Admin Portal views.
- */
-
 import {
   apiGetMetrics,
   apiGetOwners,
@@ -75,7 +69,6 @@ class Store {
     return this.state;
   }
 
-  // Load all live records from Neon PostgreSQL database
   async syncWithDatabase() {
     try {
       const health = await checkBackendHealth();
@@ -111,7 +104,6 @@ class Store {
     return false;
   }
 
-  // Statistics & Aggregations
   getMetrics() {
     const totalOwners = this.state.service_owners.length;
     const verifiedOwners = this.state.service_owners.filter(o => o.is_verified).length;
@@ -150,7 +142,6 @@ class Store {
     return this.state.service_types.filter(s => s.owner_ids && s.owner_ids.includes(ownerId));
   }
 
-  // Max 6 workers capacity limit
   getOwnerCapacity(ownerId) {
     const ownerWorkers = this.getWorkersByOwner(ownerId);
     return {
@@ -160,7 +151,6 @@ class Store {
     };
   }
 
-  // Decommission Worker (calls DB API)
   async decommissionWorker(workerId, reason) {
     const apiRes = await apiDecommissionWorker(workerId, reason);
     if (apiRes && apiRes.success) {
@@ -168,7 +158,6 @@ class Store {
       return apiRes;
     }
 
-    // Fallback local decommission
     const workerIndex = this.state.workers.findIndex(w => w.worker_id === workerId);
     if (workerIndex === -1) {
       return { success: false, message: "Worker not found." };
@@ -182,7 +171,6 @@ class Store {
     };
   }
 
-  // Add Service (calls DB API)
   async addService({ service_name, owner_id, category, price, duration_min, description }) {
     const apiRes = await apiCreateService({
       service_name,
@@ -202,7 +190,6 @@ class Store {
       return apiRes;
     }
 
-    // Fallback local add
     const owner = this.state.service_owners.find(o => o.owner_id === owner_id);
     const newServiceId = `SRV-${String(this.state.service_types.length + 301).padStart(3, '0')}`;
     const newService = {
@@ -222,7 +209,6 @@ class Store {
     };
   }
 
-  // Accept and Verify Request (calls DB API)
   async acceptRequest(requestId) {
     const apiRes = await apiAcceptRequest(requestId);
     if (apiRes && apiRes.success) {
@@ -230,7 +216,6 @@ class Store {
       return apiRes;
     }
 
-    // Fallback local accept
     const req = this.state.requests.find(r => r.request_id === requestId);
     if (req) {
       req.status = "accepted";
@@ -242,7 +227,6 @@ class Store {
     return { success: false, message: "Request not found." };
   }
 
-  // Reject Request (calls DB API)
   async rejectRequest(requestId, category, remarks) {
     const apiRes = await apiRejectRequest(requestId, category, remarks);
     if (apiRes && apiRes.success) {
@@ -250,7 +234,6 @@ class Store {
       return apiRes;
     }
 
-    // Fallback local reject
     const req = this.state.requests.find(r => r.request_id === requestId);
     if (req) {
       req.status = "rejected";

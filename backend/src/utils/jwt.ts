@@ -18,7 +18,7 @@ const getJwtSecret = (): string => {
 
 export const generateToken = (payload: AuthPayload): string => {
     const options: SignOptions = {
-        expiresIn: "1h",
+        expiresIn: "7d",
         issuer: "service-workforce-api"
     };
 

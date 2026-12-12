@@ -5,19 +5,17 @@ import ownerRoutes from "./routes/owner.routes";
 import workerRoutes from "./routes/worker.routes";
 import customerRoutes from "./routes/customer.routes";
 import { prisma } from "./config/prisma";
+import { errorHandler } from "./middleware/error.middleware";
 
 const app = express();
 
-// Middleware
 app.use(cors({
-  origin: "*", // allow frontend access
+  origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
   credentials: true,
 }));
-
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Basic API route
 app.get("/", (_req, res) => {
   res.status(200).json({
     success: true,
@@ -25,7 +23,6 @@ app.get("/", (_req, res) => {
   });
 });
 
-// Database health route
 app.get("/api/health/db", async (_req, res) => {
   try {
     const result = await prisma.$queryRaw<
@@ -52,15 +49,12 @@ app.get("/api/health/db", async (_req, res) => {
   }
 });
 
-// Mount admin portal API routes
 app.use("/api/admin", adminRoutes);
-// Mount service owner portal API routes
 app.use("/api/owner", ownerRoutes);
-// Mount worker portal API routes
 app.use("/api/worker", workerRoutes);
-// Mount customer portal API routes
 app.use("/api/customer", customerRoutes);
-// Also alias to /api for convenience
 app.use("/api", adminRoutes);
+
+app.use(errorHandler);
 
 export default app;

@@ -1,12 +1,6 @@
-/**
- * Service Owner Login & Authentication View
- * Strictly adheres to White & Deep Maroon styling.
- * Allows logging in as a verified Service Owner enterprise.
- */
-
 import { showToast } from '../toast.js';
 import { ownerApiLogin, ownerApiGetOwnerList } from '../api.js';
-import { setOwnerSession } from '../store.js';
+import { setOwnerSession, ownerStore } from '../store.js';
 
 export function renderOwnerLoginView(container, onLoginSuccess) {
   container.innerHTML = `
@@ -83,7 +77,6 @@ export function renderOwnerLoginView(container, onLoginSuccess) {
   const form = container.querySelector('#owner-login-form');
   const submitBtn = container.querySelector('#owner-login-btn');
 
-  // Load registered enterprises into select
   ownerApiGetOwnerList().then(owners => {
     if (owners && owners.length > 0) {
       selectEl.innerHTML = owners.map((o, idx) => `
@@ -92,7 +85,6 @@ export function renderOwnerLoginView(container, onLoginSuccess) {
         </option>
       `).join('');
 
-      // Auto-fill selected email
       emailInput.value = owners[0].email;
 
       selectEl.addEventListener('change', () => {
@@ -105,7 +97,6 @@ export function renderOwnerLoginView(container, onLoginSuccess) {
     }
   });
 
-  // Password toggle
   if (toggleBtn && pwdInput) {
     toggleBtn.addEventListener('click', () => {
       const isPwd = pwdInput.getAttribute('type') === 'password';
@@ -116,7 +107,6 @@ export function renderOwnerLoginView(container, onLoginSuccess) {
     });
   }
 
-  // Handle Login Submit
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const ownerId = selectEl.value;
@@ -135,7 +125,7 @@ export function renderOwnerLoginView(container, onLoginSuccess) {
       const authRes = await ownerApiLogin(email, password, ownerId);
 
       if (authRes && authRes.success && authRes.data) {
-        setOwnerSession(authRes.data);
+        ownerStore.setOwner(authRes.data);
         showToast(`Authenticated as ${authRes.data.business_name}`, 'success', 'Session Established');
         if (onLoginSuccess) {
           await onLoginSuccess(authRes.data);
