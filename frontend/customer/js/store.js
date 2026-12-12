@@ -1,13 +1,12 @@
-// Central Reactive State Store for Customer Portal
 export const store = {
   state: {
     currentCustomer: null,
-    activeTab: 'services', // 'services', 'bookings', 'reviews', 'profile'
+    activeTab: 'services',
     categories: [],
     selectedCategory: null,
     selectedService: null,
     customDescription: '',
-    selectedDate: new Date(Date.now() + 86400000).toISOString().split('T')[0], // default tomorrow
+    selectedDate: new Date(Date.now() + 86400000).toISOString().split('T')[0],
     selectedSlot: '09:00 AM – 11:00 AM',
     availableOwners: [],
     bookings: [],
@@ -79,9 +78,9 @@ export const store = {
     this.notify();
   },
 
-  setBookings(bookings) {
+  setBookings(bookings, notify = true) {
     this.state.bookings = bookings;
-    this.notify();
+    if (notify) this.notify();
   },
 
   setReviewsData(data) {

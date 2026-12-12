@@ -271,3 +271,13 @@ enum worker_domain_enum {
   Technician
   Plumber
 }
+model auth_credential {
+  credential_id String   @id @default(uuid()) @db.VarChar(36)
+  role         String   @db.VarChar(20)
+  user_id      String   @db.VarChar(20)
+  password_hash String  @db.VarChar(255)
+  created_at   DateTime @default(now()) @db.Timestamp(6)
+  updated_at   DateTime @updatedAt @db.Timestamp(6)
+
+  @@unique([role, user_id])
+}

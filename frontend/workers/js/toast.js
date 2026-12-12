@@ -1,8 +1,3 @@
-/**
- * Lightweight Toast Notification Module
- * Renders non-blocking notifications in white & maroon styling.
- */
-
 let container = null;
 
 function getToastContainer() {
@@ -40,7 +35,6 @@ export function showToast(message, type = 'info', title = null) {
 
   host.appendChild(toast);
 
-  // Auto dismiss after 3 seconds
   setTimeout(() => {
     toast.classList.add('toast-hiding');
     setTimeout(() => {

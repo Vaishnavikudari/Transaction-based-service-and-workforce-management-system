@@ -1,13 +1,32 @@
-/**
- * Worker API Client & Neon PostgreSQL Backend Bridge
- * Communicates with backend endpoints at http://localhost:5000/api/worker
- */
-
 export const BACKEND_BASE_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
   ? 'http://localhost:5000'
   : '';
 
-// List all active registered workers (for login selector & verification)
+function getWorkerHeaders(extra = {}) {
+  let token = null;
+  try {
+    const raw = sessionStorage.getItem('swm_worker_session') || localStorage.getItem('swm_worker_session');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      token = parsed.token;
+    }
+  } catch (e) {}
+
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    ...extra
+  };
+}
+
+async function authFetch(url, options = {}) {
+  const res = await fetch(url, options);
+  if (res.status === 401) {
+    window.dispatchEvent(new CustomEvent('swm_worker_auth_expired'));
+  }
+  return res;
+}
+
 export async function workerApiGetWorkerList() {
   try {
     const res = await fetch(`${BACKEND_BASE_URL}/api/worker/list`);
@@ -21,13 +40,12 @@ export async function workerApiGetWorkerList() {
   return [];
 }
 
-// Worker Login
-export async function workerApiLogin(workerId, phone) {
+export async function workerApiLogin(workerId, phone, password = '1234') {
   try {
     const res = await fetch(`${BACKEND_BASE_URL}/api/worker/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ worker_id: workerId, phone })
+      body: JSON.stringify({ worker_id: workerId, phone, password })
     });
     const json = await res.json();
     return json;
@@ -36,10 +54,11 @@ export async function workerApiLogin(workerId, phone) {
   }
 }
 
-// Get Worker Profile & Schedule
 export async function workerApiGetProfile(workerId) {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/me?worker_id=${encodeURIComponent(workerId)}`);
+    const res = await authFetch(`${BACKEND_BASE_URL}/api/worker/me?worker_id=${encodeURIComponent(workerId)}`, {
+      headers: getWorkerHeaders()
+    });
     if (res.ok) {
       const json = await res.json();
       return json.data;
@@ -50,10 +69,11 @@ export async function workerApiGetProfile(workerId) {
   return null;
 }
 
-// Tab 1: Get My Assignments (Active and Completed History)
 export async function workerApiGetAssignments(workerId) {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/assignments?worker_id=${encodeURIComponent(workerId)}`);
+    const res = await authFetch(`${BACKEND_BASE_URL}/api/worker/assignments?worker_id=${encodeURIComponent(workerId)}`, {
+      headers: getWorkerHeaders()
+    });
     if (res.ok) {
       const json = await res.json();
       return json.data;
@@ -64,7 +84,6 @@ export async function workerApiGetAssignments(workerId) {
   return { active_assignments: [], history_assignments: [], all: [] };
 }
 
-// Tab 2: Update Work Status (Assigned -> Travelling -> Work In Progress -> Completed)
 export async function workerApiUpdateStatus(bookingId, status, workerId, latitude = null, longitude = null) {
   try {
     const payload = {
@@ -73,9 +92,9 @@ export async function workerApiUpdateStatus(bookingId, status, workerId, latitud
       latitude,
       longitude
     };
-    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/assignments/${encodeURIComponent(bookingId)}/status`, {
+    const res = await authFetch(`${BACKEND_BASE_URL}/api/worker/assignments/${encodeURIComponent(bookingId)}/status`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getWorkerHeaders(),
       body: JSON.stringify(payload)
     });
     const json = await res.json();
@@ -85,12 +104,11 @@ export async function workerApiUpdateStatus(bookingId, status, workerId, latitud
   }
 }
 
-// Tab 2: Send Live GPS Location Update
 export async function workerApiSendLocation(bookingId, workerId, latitude, longitude) {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/location`, {
+    const res = await authFetch(`${BACKEND_BASE_URL}/api/worker/location`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getWorkerHeaders(),
       body: JSON.stringify({
         booking_id: bookingId,
         worker_id: workerId,
@@ -105,10 +123,11 @@ export async function workerApiSendLocation(bookingId, workerId, latitude, longi
   }
 }
 
-// Tab 2: Fetch Current Live Tracking Location (for verification and map sync)
 export async function workerApiGetLocation(bookingId) {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/assignments/${encodeURIComponent(bookingId)}/location`);
+    const res = await authFetch(`${BACKEND_BASE_URL}/api/worker/assignments/${encodeURIComponent(bookingId)}/location`, {
+      headers: getWorkerHeaders()
+    });
     if (res.ok) {
       const json = await res.json();
       return json.data;
@@ -119,10 +138,11 @@ export async function workerApiGetLocation(bookingId) {
   return null;
 }
 
-// Tab 3: Get Payments & Service Owner QR Specifications
 export async function workerApiGetPayments(workerId) {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/payments?worker_id=${encodeURIComponent(workerId)}`);
+    const res = await authFetch(`${BACKEND_BASE_URL}/api/worker/payments?worker_id=${encodeURIComponent(workerId)}`, {
+      headers: getWorkerHeaders()
+    });
     if (res.ok) {
       const json = await res.json();
       return json.data || [];

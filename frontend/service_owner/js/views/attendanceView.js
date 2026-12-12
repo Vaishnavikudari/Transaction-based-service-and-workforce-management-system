@@ -1,12 +1,3 @@
-/**
- * Tab 2: Attendance Management View
- * Features:
- * - Dynamic Attendance Grouping Based on Assigned Working Time Slots
- * - Comprehensive Metrics Summary: Total, Present, Absent, Not Marked, Currently Working
- * - Date-Based Attendance Navigation (Calendar picker & Quick Jump)
- * - Check-in, Check-out, Actual Hours Worked calculation
- */
-
 import { ownerStore } from '../store.js';
 import { ownerApiGetAttendance } from '../api.js';
 import { showToast } from '../toast.js';
@@ -43,7 +34,6 @@ export function renderAttendanceView(container) {
     const grouped = attendanceData?.grouped_attendance || {};
     const slotKeys = Object.keys(grouped);
 
-    // Format display date
     const dObj = new Date(selectedDate);
     const dateFormatted = dObj.toLocaleDateString('en-GB', {
       weekday: 'long',
@@ -208,7 +198,6 @@ export function renderAttendanceView(container) {
       `).join(''))}
     `;
 
-    // Date picker listener
     const datePicker = container.querySelector('#attendance-date-picker');
     if (datePicker) {
       datePicker.addEventListener('change', (e) => {
@@ -217,7 +206,6 @@ export function renderAttendanceView(container) {
       });
     }
 
-    // Today jump listener
     const todayBtn = container.querySelector('#attendance-today-btn');
     if (todayBtn) {
       todayBtn.addEventListener('click', () => {

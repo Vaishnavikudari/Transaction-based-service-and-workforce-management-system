@@ -114,3 +114,8 @@ export type worker_live_tracking = Prisma.worker_live_trackingModel
  * 
  */
 export type worker_registration_request = Prisma.worker_registration_requestModel
+/**
+ * Model auth_credential
+ * 
+ */
+export type auth_credential = Prisma.auth_credentialModel

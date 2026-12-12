@@ -1,12 +1,3 @@
-/**
- * Tab 5: Payment Management View
- * Features:
- * - 8.1 Financial Summary Cards (Today's count/amount, Current month's count/amount)
- * - 8.2 Daily Transactions Table with dynamic filtering
- * - 8.3 Monthly Transactions Breakdown (Completed, Pending, Failed)
- * - 8.4 Consistency with real Neon PostgreSQL database records
- */
-
 import { ownerStore } from '../store.js';
 import { ownerApiGetPayments } from '../api.js';
 import { showToast } from '../toast.js';

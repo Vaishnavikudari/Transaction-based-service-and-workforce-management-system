@@ -5,15 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Worker Dashboard — Service & Workforce Management</title>
   
-  <!-- Typography Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Leaflet Map CSS for Live Dispatch Navigation -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
-  <!-- Application Stylesheets (Strict White & Maroon Theme) -->
   <link rel="stylesheet" href="css/variables.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/components.css" />
@@ -22,7 +19,6 @@
 </head>
 <body>
 
-  <!-- Top Header Bar (Strictly Maroon #701111) -->
   <header id="app-header" class="app-header" style="display: none;">
     <div class="header-inner">
       <div class="brand-section">
@@ -60,18 +56,14 @@
     </div>
   </header>
 
-  <!-- Login Screen Container -->
   <div id="login-container" style="display: none;"></div>
 
-  <!-- Main Content Layout -->
   <main id="main-content" class="main-content" style="display: none;">
     <div class="app-container">
       
-      <!-- 3-Card Primary Navigation Grid -->
       <section id="nav-grid-container">
         <nav class="primary-nav-grid" aria-label="Field Operations Navigation Views" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
           
-          <!-- 1. My Assignments -->
           <div class="nav-card active" data-tab="assignments" role="tab" aria-selected="true" tabindex="0">
             <div class="nav-card-top">
               <div class="nav-card-icon" aria-hidden="true">
@@ -90,7 +82,6 @@
             </div>
           </div>
 
-          <!-- 2. Location & Work Status -->
           <div class="nav-card" data-tab="location" role="tab" aria-selected="false" tabindex="0">
             <div class="nav-card-top">
               <div class="nav-card-icon" aria-hidden="true">
@@ -106,7 +97,6 @@
             </div>
           </div>
 
-          <!-- 3. Payments -->
           <div class="nav-card" data-tab="payments" role="tab" aria-selected="false" tabindex="0">
             <div class="nav-card-top">
               <div class="nav-card-icon" aria-hidden="true">
@@ -128,21 +118,16 @@
         </nav>
       </section>
 
-      <!-- Dynamic Tab Content Render Container -->
       <section id="view-content-container" aria-live="polite">
-        <!-- Injected via ES6 Modules -->
       </section>
 
     </div>
   </main>
 
-  <!-- Application Toast Notification Host -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Leaflet Map JS Engine -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
-  <!-- Application Entry Script (ES6 Modules) -->
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -90,7 +90,6 @@ export function renderLoginView(container) {
     </div>
   `;
 
-  // Tab switching logic
   const tabLoginBtn = container.querySelector('#tab-login-btn');
   const tabRegisterBtn = container.querySelector('#tab-register-btn');
   const loginSection = container.querySelector('#login-section');
@@ -117,7 +116,6 @@ export function renderLoginView(container) {
   switchToRegister.addEventListener('click', showRegister);
   switchToLogin.addEventListener('click', showLogin);
 
-  // Populate Quick Customers dropdown
   const quickSelect = container.querySelector('#quick-customer-select');
   customerApi.listCustomers().then(res => {
     if (res.success && Array.isArray(res.data)) {
@@ -140,7 +138,6 @@ export function renderLoginView(container) {
     }
   });
 
-  // Handle Login submission
   const loginForm = container.querySelector('#customer-login-form');
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -163,7 +160,6 @@ export function renderLoginView(container) {
     }
   });
 
-  // Handle Register submission
   const regForm = container.querySelector('#customer-register-form');
   regForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -173,11 +169,19 @@ export function renderLoginView(container) {
     const address = container.querySelector('#reg-address').value.trim();
     const password = container.querySelector('#reg-password').value;
 
+    const cleanDigits = phone.replace(/^(\+91|0)/, '').replace(/\D/g, '');
+    if (cleanDigits.length !== 10 || !/^[6-9]/.test(cleanDigits)) {
+      showToast('Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9.', 'error');
+      container.querySelector('#reg-phone').focus();
+      return;
+    }
+    const formattedPhone = `+91 ${cleanDigits.slice(0, 5)} ${cleanDigits.slice(5)}`;
+
     const btn = container.querySelector('#btn-register-submit');
     btn.disabled = true;
     btn.textContent = 'Registering Account...';
 
-    const res = await customerApi.register({ name, email, phone, address, password });
+    const res = await customerApi.register({ name, email, phone: formattedPhone, address, password });
     btn.disabled = false;
     btn.textContent = 'Complete Registration & Proceed';
 

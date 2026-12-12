@@ -1,9 +1,3 @@
-/**
- * Authentication & Login View Module
- * Implements strict security rules: No autocomplete/autofill, masked/plaintext toggle,
- * sessionStorage management, generic administrative credentials, and Neon DB authentication.
- */
-
 import { showToast } from '../toast.js';
 import { apiLogin } from '../api.js';
 
@@ -24,6 +18,9 @@ export function setSession(adminData) {
 
 export function clearSession() {
   sessionStorage.removeItem(SESSION_KEY);
+  try {
+    localStorage.removeItem(SESSION_KEY);
+  } catch (e) {}
 }
 
 export function renderLoginView(container, onLoginSuccess) {
@@ -75,7 +72,7 @@ export function renderLoginView(container, onLoginSuccess) {
                 </svg>
               </button>
             </div>
-            <div class="form-input-help">Default Portal Access: <code class="font-mono" style="color: var(--primary-maroon);">admin@portal.com</code> or <code class="font-mono" style="color: var(--primary-maroon);">admin@kle.edu</code></div>
+            <div class="form-input-help">Sign in using your registered administrator credentials.</div>
           </div>
 
           <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.75rem;">
@@ -86,7 +83,6 @@ export function renderLoginView(container, onLoginSuccess) {
     </div>
   `;
 
-  // Password visibility toggle
   const toggleBtn = container.querySelector('#toggle-password-btn');
   const passwordInput = container.querySelector('#login-password');
   const eyeIcon = container.querySelector('#eye-icon');
@@ -101,7 +97,6 @@ export function renderLoginView(container, onLoginSuccess) {
     });
   }
 
-  // Handle form submission
   const loginForm = container.querySelector('#login-form');
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -117,43 +112,21 @@ export function renderLoginView(container, onLoginSuccess) {
     submitBtn.disabled = true;
     submitBtn.textContent = 'Verifying with Database...';
 
-    // Attempt backend DB login first
     const dbAuth = await apiLogin(email, password);
 
     if (dbAuth && dbAuth.success && dbAuth.data) {
       const sessionData = {
         name: dbAuth.data.name || 'Administrator',
         email: dbAuth.data.email || email,
-        role: dbAuth.data.role || 'System Administrator',
-        token: dbAuth.data.token || 'auth_' + Date.now(),
+        role: dbAuth.data.role || 'ADMIN',
+        token: dbAuth.data.token,
         timestamp: new Date().toISOString()
       };
       setSession(sessionData);
+      try {
+        localStorage.setItem('swm_admin_session', JSON.stringify(sessionData));
+      } catch (e) {}
       showToast('Authenticated via Neon PostgreSQL.', 'success', 'Session Established');
-      if (onLoginSuccess) {
-        try {
-          await onLoginSuccess(sessionData);
-        } catch (err) {
-          console.error("Dashboard launch error:", err);
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'Authenticate Administrator';
-          showToast('Failed to display dashboard: ' + err.message, 'error', 'UI Error');
-        }
-      }
-      return;
-    }
-
-    // Local administrator fallback
-    if ((email.toLowerCase() === 'admin@portal.com' && password === 'admin123') || (email.toLowerCase() === 'admin@kle.edu')) {
-      const sessionData = {
-        name: 'Administrator',
-        email: email,
-        role: 'System Administrator',
-        token: 'auth_' + Date.now(),
-        timestamp: new Date().toISOString()
-      };
-      setSession(sessionData);
-      showToast('Administrator authenticated successfully.', 'success', 'Session Established');
       if (onLoginSuccess) {
         try {
           await onLoginSuccess(sessionData);
@@ -169,6 +142,6 @@ export function renderLoginView(container, onLoginSuccess) {
 
     submitBtn.disabled = false;
     submitBtn.textContent = 'Authenticate Administrator';
-    showToast('Invalid administrator credentials provided.', 'error', 'Authentication Denied');
+    showToast(dbAuth?.message || 'Invalid administrator credentials provided.', 'error', 'Authentication Denied');
   });
 }

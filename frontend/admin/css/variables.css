@@ -1,10 +1,4 @@
-/* ==========================================================================
-   CSS VARIABLES & DESIGN TOKENS
-   Strict White & Deep Maroon Identity
-   ========================================================================== */
-
 :root {
-  /* Strict White & Maroon Color Palette */
   --primary-maroon: #721212;
   --primary-dark: #4f0a0a;
   --primary-hover: #5d0d0d;
@@ -14,25 +8,21 @@
   --subtle-maroon-border: #eddada;
   --subtle-maroon-border-hover: #ddbebe;
   
-  /* Background Application */
   --bg-app: #fcf8f8;
   --bg-surface: #ffffff;
   --bg-surface-elevated: #ffffff;
   --bg-muted: #fbf5f5;
 
-  /* Typography Colors */
   --text-primary: #240808;
   --text-secondary: #4a1c1c;
   --text-muted: #785050;
   --text-neutral-grey: #374151;
   --text-light: #ffffff;
   
-  /* Neutral Borders & Dividers */
   --border-neutral: #d1d5db;
   --border-subtle: #eddada;
   --border-strong: #9c7575;
 
-  /* Status Colors (Subtle Text / Neutral Accents on White Backgrounds) */
   --status-pending-text: #721212;
   --status-pending-border: #eddada;
   --status-approved-text: #1b382b;
@@ -40,25 +30,21 @@
   --status-rejected-text: #721212;
   --status-rejected-border: #eddada;
   
-  /* Typography */
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
 
-  /* Elevation Shadows */
   --shadow-sm: 0 1px 2px rgba(114, 18, 18, 0.04);
   --shadow-md: 0 4px 12px rgba(114, 18, 18, 0.06);
   --shadow-lg: 0 10px 25px rgba(114, 18, 18, 0.08);
   --shadow-maroon-btn: 0 2px 6px rgba(114, 18, 18, 0.25);
   --shadow-modal: 0 20px 40px rgba(79, 10, 10, 0.16);
 
-  /* Border Radii */
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-full: 9999px;
 
-  /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 220ms cubic-bezier(0.4, 0, 0.2, 1);
 }

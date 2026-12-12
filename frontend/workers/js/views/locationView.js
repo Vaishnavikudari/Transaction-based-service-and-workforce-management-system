@@ -1,19 +1,8 @@
-/**
- * Tab 2: Location & Work Status Management View
- * Features:
- * - Active Assignment Selector
- * - Prominent "START SERVICE / SHARE LOCATION" Button
- * - Live GPS Coordinate Streaming via Browser Geolocation API
- * - Interactive Leaflet Map showing Real-time Worker Location & Destination
- * - Work Status Progression: Assigned -> Travelling -> Work In Progress -> Completed
- * - "MARK WORK AS COMPLETED" with confirmation dialog and GUARANTEED TRACKING HALT
- */
-
 import { workerStore } from '../store.js';
-import { workerApiGetAssignments, workerApiUpdateStatus, workerApiSendLocation } from '../api.js';
+import { workerApiGetAssignments, workerApiUpdateStatus } from '../api.js';
 import { locationTracker } from '../tracker.js';
 import { showToast } from '../toast.js';
-import { openModal, closeModal } from '../modal.js';
+import { openModal } from '../modal.js';
 
 export function renderLocationView(container) {
   let activeAssignments = [];
@@ -29,7 +18,6 @@ export function renderLocationView(container) {
       const data = await workerApiGetAssignments(workerStore.getWorkerId());
       activeAssignments = data?.active_assignments || [];
 
-      // Find currently selected booking or pick first active
       const stateSelectedId = workerStore.getState().selectedBookingId;
       if (stateSelectedId) {
         selectedAssignment = activeAssignments.find(a => a.booking_id === stateSelectedId) || activeAssignments[0] || null;
@@ -47,10 +35,171 @@ export function renderLocationView(container) {
     render();
   }
 
+  function renderStatusBadge(status) {
+    switch (status) {
+      case 'Travelling':
+        return `<span class="badge badge-pending" style="color: var(--primary-maroon); border-color: var(--primary-maroon); font-weight: 750;">Travelling</span>`;
+      case 'Work In Progress':
+      case 'In-Progress':
+        return `<span class="badge badge-pending" style="color: #b71c1c; border-color: #b71c1c; font-weight: 750;">Work In Progress</span>`;
+      case 'Completed':
+        return `<span class="badge badge-approved" style="font-weight: 700;">Completed</span>`;
+      case 'Accepted':
+      case 'Assigned':
+      default:
+        return `<span class="badge badge-neutral" style="font-weight: 700;">${status || 'Assigned'}</span>`;
+    }
+  }
+
+  function renderStepperHtml(status) {
+    const isTravelling = ['Travelling', 'Work In Progress', 'Completed'].includes(status);
+    const isInProgress = ['Work In Progress', 'Completed'].includes(status);
+    const isCompleted = status === 'Completed';
+
+    return `
+      <div style="position: absolute; top: 14px; left: 15px; right: 15px; height: 2px; background: var(--subtle-maroon-border); z-index: 1;"></div>
+      
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 2;">
+        <span style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: var(--primary-maroon); color: #fff;">1</span>
+        <span style="font-size: 0.72rem; font-weight: 600; color: var(--text-primary);">Assigned</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 2;">
+        <span style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: ${isTravelling ? 'var(--primary-maroon)' : '#fff'}; color: ${isTravelling ? '#fff' : 'var(--text-muted)'}; border: 1.5px solid var(--subtle-maroon-border);">2</span>
+        <span style="font-size: 0.72rem; font-weight: 600; color: var(--text-primary);">Travelling</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 2;">
+        <span style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: ${isInProgress ? 'var(--primary-maroon)' : '#fff'}; color: ${isInProgress ? '#fff' : 'var(--text-muted)'}; border: 1.5px solid var(--subtle-maroon-border);">3</span>
+        <span style="font-size: 0.72rem; font-weight: 600; color: var(--text-primary);">In Progress</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 2;">
+        <span style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: ${isCompleted ? '#1b5e20' : '#fff'}; color: ${isCompleted ? '#fff' : 'var(--text-muted)'}; border: 1.5px solid var(--subtle-maroon-border);">4</span>
+        <span style="font-size: 0.72rem; font-weight: 600; color: var(--text-primary);">Completed</span>
+      </div>
+    `;
+  }
+
+  function renderActionsHtml(isTracking, status) {
+    if (status === 'Completed') {
+      return `
+        <div style="text-align: center; padding: 1rem; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: var(--radius-sm); color: #166534; font-weight: 700;">
+          Service Completed • Live GPS Broadcast Closed
+        </div>
+      `;
+    }
+
+    if (!isTracking) {
+      return `
+        <button id="start-tracking-btn" class="btn btn-primary" style="padding: 0.85rem; font-size: 0.95rem; width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+          </svg>
+          START SERVICE / SHARE LOCATION
+        </button>
+      `;
+    }
+
+    return `
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <button id="set-travelling-btn" class="btn ${status === 'Travelling' ? 'btn-primary' : 'btn-outline'}" style="padding: 0.65rem;">
+          1. Travelling to Client
+        </button>
+        <button id="set-inprogress-btn" class="btn ${status === 'Work In Progress' ? 'btn-primary' : 'btn-outline'}" style="padding: 0.65rem;">
+          2. Work In Progress
+        </button>
+      </div>
+
+      <!-- Critical Action: MARK WORK AS COMPLETED -->
+      <button id="mark-completed-btn" class="btn btn-outline" style="padding: 0.85rem; color: #1b5e20; border-color: #2e7d32; font-weight: 750; margin-top: 0.5rem; background: #f1f8e9; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        MARK WORK AS COMPLETED
+      </button>
+    `;
+  }
+
+  function renderSelectedBookingCardHtml(assignment) {
+    if (!assignment) return '';
+    return `
+      <div style="background: var(--soft-maroon-tint); border: 1px solid var(--subtle-maroon-border); border-radius: var(--radius-sm); padding: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+          <div>
+            <div style="font-weight: 800; color: var(--text-primary); font-size: 1.05rem;">${assignment.service_type}</div>
+            <div class="font-mono text-muted" style="font-size: 0.8rem;">Ref: ${assignment.booking_id}</div>
+          </div>
+          <span class="font-mono" style="font-weight: 800; color: var(--primary-maroon);">₹${assignment.tariff}</span>
+        </div>
+
+        <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.4rem;">
+          <strong>Customer:</strong> ${assignment.customer_name} • <a href="tel:${assignment.customer_phone}" style="color: var(--primary-maroon); font-family: var(--font-mono);">${assignment.customer_phone}</a>
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.4rem;">
+          <strong>Destination:</strong> ${assignment.service_location}
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-secondary);">
+          <strong>Schedule:</strong> ${assignment.service_date} (${assignment.time_slot})
+        </div>
+      </div>
+    `;
+  }
+
+  function updateUIControls(isTracking, currentCoords) {
+    const dotEl = container.querySelector('#location-status-dot');
+    const textEl = container.querySelector('#location-status-text');
+    if (dotEl) {
+      dotEl.style.background = isTracking ? '#2e7d32' : '#785050';
+      dotEl.style.boxShadow = isTracking ? '0 0 8px #2e7d32' : 'none';
+    }
+    if (textEl) {
+      textEl.textContent = isTracking ? 'GPS Broadcasting Active' : 'Location Inactive';
+      textEl.style.color = isTracking ? '#1b5e20' : 'var(--text-secondary)';
+    }
+
+    const cardContainer = container.querySelector('#selected-booking-card-container');
+    if (cardContainer) {
+      cardContainer.innerHTML = renderSelectedBookingCardHtml(selectedAssignment);
+    }
+
+    const badgeContainer = container.querySelector('#status-badge-container');
+    if (badgeContainer) {
+      badgeContainer.innerHTML = renderStatusBadge(selectedAssignment?.assignment_status || 'Assigned');
+    }
+
+    const stepperContainer = container.querySelector('#status-stepper-container');
+    if (stepperContainer) {
+      stepperContainer.innerHTML = renderStepperHtml(selectedAssignment?.assignment_status);
+    }
+
+    const actionsContainer = container.querySelector('#location-actions-container');
+    if (actionsContainer) {
+      actionsContainer.innerHTML = renderActionsHtml(isTracking, selectedAssignment?.assignment_status);
+    }
+
+    const telemStatus = container.querySelector('#telemetry-status');
+    if (telemStatus) {
+      telemStatus.textContent = isTracking ? 'Streaming Live' : 'Idle / Off Duty';
+      telemStatus.style.color = isTracking ? '#1b5e20' : 'var(--text-muted)';
+    }
+
+    if (workerMarker) {
+      workerMarker.setPopupContent(`<strong>Your Live GPS Location</strong><br>Status: ${isTracking ? 'Broadcasting Live' : 'Idle / Ready'}`);
+    }
+
+    attachActionControlsListeners();
+  }
+
   function render() {
-    const worker = workerStore.getState().worker;
     const isTracking = locationTracker.isTracking();
     const currentCoords = workerStore.getState().currentCoords || { lat: 15.364708, lng: 75.123955 };
+
+    const existingMapEl = container.querySelector('#live-worker-map');
+    if (existingMapEl && mapInstance) {
+      updateUIControls(isTracking, currentCoords);
+      return;
+    }
 
     container.innerHTML = `
       <div class="view-header-row">
@@ -61,8 +210,8 @@ export function renderLocationView(container) {
         
         <div class="view-header-stats-pill">
           <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${isTracking ? '#2e7d32' : '#785050'}; box-shadow: ${isTracking ? '0 0 8px #2e7d32' : 'none'};"></span>
-            <span style="font-weight: 700; color: ${isTracking ? '#1b5e20' : 'var(--text-secondary)'};">
+            <span id="location-status-dot" style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${isTracking ? '#2e7d32' : '#785050'}; box-shadow: ${isTracking ? '0 0 8px #2e7d32' : 'none'};"></span>
+            <span id="location-status-text" style="font-weight: 700; color: ${isTracking ? '#1b5e20' : 'var(--text-secondary)'};">
               ${isTracking ? 'GPS Broadcasting Active' : 'Location Inactive'}
             </span>
           </div>
@@ -100,27 +249,9 @@ export function renderLocationView(container) {
                 </select>
               </div>
 
-              ${selectedAssignment ? `
-                <div style="background: var(--soft-maroon-tint); border: 1px solid var(--subtle-maroon-border); border-radius: var(--radius-sm); padding: 1rem;">
-                  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
-                    <div>
-                      <div style="font-weight: 800; color: var(--text-primary); font-size: 1.05rem;">${selectedAssignment.service_type}</div>
-                      <div class="font-mono text-muted" style="font-size: 0.8rem;">Ref: ${selectedAssignment.booking_id}</div>
-                    </div>
-                    <span class="font-mono" style="font-weight: 800; color: var(--primary-maroon);">₹${selectedAssignment.tariff}</span>
-                  </div>
-
-                  <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.4rem;">
-                    <strong>Customer:</strong> ${selectedAssignment.customer_name} • <a href="tel:${selectedAssignment.customer_phone}" style="color: var(--primary-maroon); font-family: var(--font-mono);">${selectedAssignment.customer_phone}</a>
-                  </div>
-                  <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.4rem;">
-                    <strong>Destination:</strong> ${selectedAssignment.service_location}
-                  </div>
-                  <div style="font-size: 0.85rem; color: var(--text-secondary);">
-                    <strong>Schedule:</strong> ${selectedAssignment.service_date} (${selectedAssignment.time_slot})
-                  </div>
-                </div>
-              ` : ''}
+              <div id="selected-booking-card-container">
+                ${renderSelectedBookingCardHtml(selectedAssignment)}
+              </div>
             </div>
 
             <!-- Step 2: Work Status Lifecycle & Location Action Controls -->
@@ -135,61 +266,13 @@ export function renderLocationView(container) {
               </div>
 
               <!-- Status Sequence Visual Stepper -->
-              <div style="display: flex; justify-content: space-between; margin-bottom: 1.5rem; position: relative;">
-                <div style="position: absolute; top: 14px; left: 15px; right: 15px; height: 2px; background: var(--subtle-maroon-border); z-index: 1;"></div>
-                
-                <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 2;">
-                  <span style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: var(--primary-maroon); color: #fff;">1</span>
-                  <span style="font-size: 0.72rem; font-weight: 600; color: var(--text-primary);">Assigned</span>
-                </div>
-
-                <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 2;">
-                  <span style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: ${['Travelling', 'Work In Progress', 'Completed'].includes(selectedAssignment?.assignment_status) ? 'var(--primary-maroon)' : '#fff'}; color: ${['Travelling', 'Work In Progress', 'Completed'].includes(selectedAssignment?.assignment_status) ? '#fff' : 'var(--text-muted)'}; border: 1.5px solid var(--subtle-maroon-border);">2</span>
-                  <span style="font-size: 0.72rem; font-weight: 600; color: var(--text-primary);">Travelling</span>
-                </div>
-
-                <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 2;">
-                  <span style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: ${['Work In Progress', 'Completed'].includes(selectedAssignment?.assignment_status) ? 'var(--primary-maroon)' : '#fff'}; color: ${['Work In Progress', 'Completed'].includes(selectedAssignment?.assignment_status) ? '#fff' : 'var(--text-muted)'}; border: 1.5px solid var(--subtle-maroon-border);">3</span>
-                  <span style="font-size: 0.72rem; font-weight: 600; color: var(--text-primary);">In Progress</span>
-                </div>
-
-                <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 2;">
-                  <span style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: ${selectedAssignment?.assignment_status === 'Completed' ? '#1b5e20' : '#fff'}; color: ${selectedAssignment?.assignment_status === 'Completed' ? '#fff' : 'var(--text-muted)'}; border: 1.5px solid var(--subtle-maroon-border);">4</span>
-                  <span style="font-size: 0.72rem; font-weight: 600; color: var(--text-primary);">Completed</span>
-                </div>
+              <div id="status-stepper-container" style="display: flex; justify-content: space-between; margin-bottom: 1.5rem; position: relative;">
+                ${renderStepperHtml(selectedAssignment?.assignment_status)}
               </div>
 
               <!-- Action Controls Depending on Current State -->
-              <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                
-                ${(!isTracking && selectedAssignment?.assignment_status !== 'Completed') ? `
-                  <button id="start-tracking-btn" class="btn btn-primary" style="padding: 0.85rem; font-size: 0.95rem; width: 100%;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
-                    </svg>
-                    START SERVICE / SHARE LOCATION
-                  </button>
-                ` : ''}
-
-                ${isTracking ? `
-                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-                    <button id="set-travelling-btn" class="btn ${selectedAssignment?.assignment_status === 'Travelling' ? 'btn-primary' : 'btn-outline'}" style="padding: 0.65rem;">
-                      1. Travelling to Client
-                    </button>
-                    <button id="set-inprogress-btn" class="btn ${selectedAssignment?.assignment_status === 'Work In Progress' ? 'btn-primary' : 'btn-outline'}" style="padding: 0.65rem;">
-                      2. Work In Progress
-                    </button>
-                  </div>
-
-                  <!-- Critical Action: MARK WORK AS COMPLETED -->
-                  <button id="mark-completed-btn" class="btn btn-outline" style="padding: 0.85rem; color: #1b5e20; border-color: #2e7d32; font-weight: 750; margin-top: 0.5rem; background: #f1f8e9;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    MARK WORK AS COMPLETED
-                  </button>
-                ` : ''}
-
+              <div id="location-actions-container">
+                ${renderActionsHtml(isTracking, selectedAssignment?.assignment_status)}
               </div>
             </div>
 
@@ -244,36 +327,17 @@ export function renderLocationView(container) {
       `}
     `;
 
-    // Initialize Map
     if (activeAssignments.length > 0) {
       setTimeout(() => initMap(currentCoords), 50);
     }
 
-    // Attach Event Listeners
-    attachEventListeners();
-  }
-
-  function renderStatusBadge(status) {
-    switch (status) {
-      case 'Travelling':
-        return `<span class="badge badge-pending" style="color: var(--primary-maroon); border-color: var(--primary-maroon); font-weight: 750;">Travelling</span>`;
-      case 'Work In Progress':
-      case 'In-Progress':
-        return `<span class="badge badge-pending" style="color: #b71c1c; border-color: #b71c1c; font-weight: 750;">Work In Progress</span>`;
-      case 'Completed':
-        return `<span class="badge badge-approved" style="font-weight: 700;">Completed</span>`;
-      case 'Accepted':
-      case 'Assigned':
-      default:
-        return `<span class="badge badge-neutral" style="font-weight: 700;">${status}</span>`;
-    }
+    attachTopLevelListeners();
   }
 
   function initMap(coords) {
     const mapEl = document.getElementById('live-worker-map');
     if (!mapEl) return;
 
-    // Check if Leaflet L is loaded from CDN or local
     if (typeof L === 'undefined') {
       mapEl.innerHTML = `
         <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 2rem; text-align: center;">
@@ -299,7 +363,6 @@ export function renderLocationView(container) {
         attribution: '&copy; OpenStreetMap contributors'
       }).addTo(mapInstance);
 
-      // Custom Maroon Icon for Worker
       const workerIcon = L.divIcon({
         className: 'worker-leaflet-pin',
         html: `<div style="background: #721212; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 8px rgba(114,18,18,0.6);"></div>`,
@@ -307,7 +370,6 @@ export function renderLocationView(container) {
         iconAnchor: [12, 12]
       });
 
-      // Custom Destination Icon for Customer
       const destIcon = L.divIcon({
         className: 'dest-leaflet-pin',
         html: `<div style="background: #1b5e20; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 8px rgba(27,94,32,0.6);"></div>`,
@@ -315,12 +377,12 @@ export function renderLocationView(container) {
         iconAnchor: [12, 12]
       });
 
+      const isTracking = locationTracker.isTracking();
       workerMarker = L.marker([coords.lat, coords.lng], { icon: workerIcon }).addTo(mapInstance);
-      workerMarker.bindPopup(`<strong>Your Live GPS Location</strong><br>Status: Broadcasting`).openPopup();
+      workerMarker.bindPopup(`<strong>Your Live GPS Location</strong><br>Status: ${isTracking ? 'Broadcasting Live' : 'Idle / Ready'}`);
 
-      // Customer approximate coordinates (nearby Hubballi Vidyanagar destination)
-      const destLat = coords.lat + 0.008;
-      const destLng = coords.lng + 0.006;
+      const destLat = coords.lat + 0.0075;
+      const destLng = coords.lng + 0.0055;
       destinationMarker = L.marker([destLat, destLng], { icon: destIcon }).addTo(mapInstance);
       destinationMarker.bindPopup(`<strong>Customer Destination</strong><br>${selectedAssignment?.service_location || 'Service Destination'}`);
 
@@ -332,28 +394,44 @@ export function renderLocationView(container) {
   function updateMapPosition(lat, lng) {
     const latEl = document.getElementById('telemetry-lat');
     const lngEl = document.getElementById('telemetry-lng');
+    const statusEl = document.getElementById('telemetry-status');
     if (latEl) latEl.textContent = `${lat.toFixed(6)}° N`;
     if (lngEl) lngEl.textContent = `${lng.toFixed(6)}° E`;
+    if (statusEl) {
+      statusEl.textContent = locationTracker.isTracking() ? 'Streaming Live' : 'Idle / Off Duty';
+      statusEl.style.color = locationTracker.isTracking() ? '#1b5e20' : 'var(--text-muted)';
+    }
 
     if (mapInstance && workerMarker) {
       workerMarker.setLatLng([lat, lng]);
-      mapInstance.panTo([lat, lng]);
+      mapInstance.panTo([lat, lng], { animate: true, duration: 0.5 });
     }
   }
 
-  function attachEventListeners() {
-    // Booking Selector Change
+  function attachTopLevelListeners() {
     const selector = container.querySelector('#booking-selector');
     if (selector) {
       selector.addEventListener('change', (e) => {
         const id = e.target.value;
         workerStore.setSelectedBooking(id);
         selectedAssignment = activeAssignments.find(a => a.booking_id === id) || null;
-        render();
+
+        if (mapInstance && destinationMarker && selectedAssignment) {
+          const currentCoords = workerStore.getState().currentCoords || { lat: 15.364708, lng: 75.123955 };
+          const destLat = currentCoords.lat + 0.0075;
+          const destLng = currentCoords.lng + 0.0055;
+          destinationMarker.setLatLng([destLat, destLng]);
+          destinationMarker.setPopupContent(`<strong>Customer Destination</strong><br>${selectedAssignment.service_location}`);
+        }
+
+        updateUIControls(locationTracker.isTracking(), workerStore.getState().currentCoords);
       });
     }
 
-    // START SERVICE / SHARE LOCATION Button
+    attachActionControlsListeners();
+  }
+
+  function attachActionControlsListeners() {
     const startBtn = container.querySelector('#start-tracking-btn');
     if (startBtn) {
       startBtn.addEventListener('click', async () => {
@@ -364,11 +442,13 @@ export function renderLocationView(container) {
 
         const workerId = workerStore.getWorkerId();
         const bookingId = selectedAssignment.booking_id;
+        const currentCoords = workerStore.getState().currentCoords || { lat: 15.364708, lng: 75.123955 };
+        const destCoords = { lat: currentCoords.lat + 0.0075, lng: currentCoords.lng + 0.0055 };
 
-        // Start Geolocation watch
         const started = locationTracker.startTracking(
           bookingId,
           workerId,
+          destCoords,
           (coords) => {
             updateMapPosition(coords.lat, coords.lng);
           },
@@ -378,12 +458,11 @@ export function renderLocationView(container) {
         );
 
         if (started) {
-          // Update status to Travelling
           await workerApiUpdateStatus(bookingId, 'Travelling', workerId);
           selectedAssignment.assignment_status = 'Travelling';
 
           showToast('Live GPS broadcasting started. Location is now visible to Customer, Service Owner & Admin.', 'success', 'Location Sharing Active');
-          render();
+          updateUIControls(true, currentCoords);
         } else {
           startBtn.disabled = false;
           startBtn.textContent = 'START SERVICE / SHARE LOCATION';
@@ -391,7 +470,6 @@ export function renderLocationView(container) {
       });
     }
 
-    // Set Travelling Status Button
     const travBtn = container.querySelector('#set-travelling-btn');
     if (travBtn) {
       travBtn.addEventListener('click', async () => {
@@ -399,11 +477,10 @@ export function renderLocationView(container) {
         await workerApiUpdateStatus(selectedAssignment.booking_id, 'Travelling', workerStore.getWorkerId());
         selectedAssignment.assignment_status = 'Travelling';
         showToast('Work status updated to Travelling.', 'info', 'Status Updated');
-        render();
+        updateUIControls(locationTracker.isTracking(), workerStore.getState().currentCoords);
       });
     }
 
-    // Set Work In Progress Status Button
     const progBtn = container.querySelector('#set-inprogress-btn');
     if (progBtn) {
       progBtn.addEventListener('click', async () => {
@@ -411,11 +488,10 @@ export function renderLocationView(container) {
         await workerApiUpdateStatus(selectedAssignment.booking_id, 'Work In Progress', workerStore.getWorkerId());
         selectedAssignment.assignment_status = 'Work In Progress';
         showToast('Arrived at customer premises. Work status is now Work In Progress.', 'success', 'Service Commenced');
-        render();
+        updateUIControls(locationTracker.isTracking(), workerStore.getState().currentCoords);
       });
     }
 
-    // MARK WORK AS COMPLETED Button -> Confirmation Modal
     const completedBtn = container.querySelector('#mark-completed-btn');
     if (completedBtn) {
       completedBtn.addEventListener('click', () => {
@@ -460,10 +536,8 @@ export function renderLocationView(container) {
           label: 'Confirm Completion',
           variant: 'primary',
           onClick: async () => {
-            // 1. Immediately STOP browser geolocation tracking
             locationTracker.stopTracking();
 
-            // 2. Call backend status endpoint to finalize completion
             const res = await workerApiUpdateStatus(assignment.booking_id, 'Completed', workerStore.getWorkerId());
 
             if (res && res.success) {
@@ -473,7 +547,6 @@ export function renderLocationView(container) {
                 'Task Finalized'
               );
 
-              // 3. Resync with database and reload view
               await workerStore.syncWithDatabase();
               loadData();
               return true;

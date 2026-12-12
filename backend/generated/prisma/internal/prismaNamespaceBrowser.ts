@@ -65,7 +65,8 @@ export const ModelName = {
   worker_attendance: 'worker_attendance',
   worker_document: 'worker_document',
   worker_live_tracking: 'worker_live_tracking',
-  worker_registration_request: 'worker_registration_request'
+  worker_registration_request: 'worker_registration_request',
+  auth_credential: 'auth_credential'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -289,6 +290,18 @@ export const Worker_registration_requestScalarFieldEnum = {
 } as const
 
 export type Worker_registration_requestScalarFieldEnum = (typeof Worker_registration_requestScalarFieldEnum)[keyof typeof Worker_registration_requestScalarFieldEnum]
+
+
+export const Auth_credentialScalarFieldEnum = {
+  credential_id: 'credential_id',
+  role: 'role',
+  user_id: 'user_id',
+  password_hash: 'password_hash',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+} as const
+
+export type Auth_credentialScalarFieldEnum = (typeof Auth_credentialScalarFieldEnum)[keyof typeof Auth_credentialScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -1,8 +1,3 @@
-/**
- * Service Owner Dashboard Application Orchestrator & Router
- * Manages 5-card navigation grid, session guard, view switching, and reactive store updates.
- */
-
 import { ownerStore, getOwnerSession, clearOwnerSession } from './store.js';
 import { renderOwnerLoginView } from './views/loginView.js';
 import { renderWorkersView } from './views/workersView.js';
@@ -15,7 +10,7 @@ import { showToast } from './toast.js';
 
 class ServiceOwnerApp {
   constructor() {
-    this.activeTab = 'workers'; // 'workers', 'attendance', 'requests', 'verification', 'payments'
+    this.activeTab = 'workers';
     this._navInitialized = false;
     this.init();
   }
@@ -23,15 +18,23 @@ class ServiceOwnerApp {
   async init() {
     initModalListeners();
 
-    // Subscribe to store updates to keep nav counters in sync
     ownerStore.subscribe(() => {
       this.updateNavCounters();
       this.refreshCurrentView();
     });
 
-    // Check for authenticated session
+    let isHandlingExpiry = false;
+    window.addEventListener('swm_owner_auth_expired', () => {
+      if (isHandlingExpiry) return;
+      isHandlingExpiry = true;
+      clearOwnerSession();
+      showToast('Your enterprise session has expired. Please log in again.', 'warning', 'Session Expired');
+      this.showLogin();
+      setTimeout(() => { isHandlingExpiry = false; }, 3000);
+    });
+
     const session = getOwnerSession();
-    if (!session || session.role !== 'SERVICE_OWNER') {
+    if (!session || session.role !== 'SERVICE_OWNER' || !session.token) {
       this.showLogin();
     } else {
       await this.showDashboard(session);
@@ -65,13 +68,13 @@ class ServiceOwnerApp {
     if (header) header.style.display = 'block';
     if (mainContent) mainContent.style.display = 'block';
 
-    // Populate header profile
+    ownerStore.setOwner(session);
+
     const enterpriseNameEl = document.getElementById('header-enterprise-name');
     const ownerAreaEl = document.getElementById('header-owner-area');
     if (enterpriseNameEl) enterpriseNameEl.textContent = session.business_name || 'Enterprise Owner';
     if (ownerAreaEl) ownerAreaEl.textContent = `${session.owner_id} • ${session.operating_area || 'Hubballi'}`;
 
-    // Logout button listener
     const logoutBtn = document.getElementById('header-logout-btn');
     if (logoutBtn) {
       logoutBtn.onclick = () => {
@@ -81,14 +84,11 @@ class ServiceOwnerApp {
       };
     }
 
-    // Setup 5-card navigation grid
     this.setupNavGrid();
 
-    // Immediate initial render
     this.updateNavCounters();
     this.switchTab(this.activeTab);
 
-    // Sync live database data
     try {
       const synced = await ownerStore.syncWithDatabase();
       if (synced) {
@@ -108,8 +108,14 @@ class ServiceOwnerApp {
     navCards.forEach(card => {
       card.addEventListener('click', () => {
         const tab = card.getAttribute('data-tab');
-        if (tab && tab !== this.activeTab) {
-          this.switchTab(tab);
+        if (tab) {
+          if (tab === this.activeTab) {
+            ownerStore.syncWithDatabase().then(() => {
+              this.refreshCurrentView();
+            });
+          } else {
+            this.switchTab(tab);
+          }
         }
       });
     });
@@ -119,23 +125,18 @@ class ServiceOwnerApp {
     const metrics = ownerStore.getMetrics();
     const state = ownerStore.getState();
 
-    // 1. Worker Management counter
     const workersCounter = document.getElementById('nav-counter-workers');
     if (workersCounter) workersCounter.textContent = metrics.totalWorkers;
 
-    // 2. Attendance counter
     const attendanceCounter = document.getElementById('nav-counter-attendance');
     if (attendanceCounter) attendanceCounter.textContent = `${metrics.presentAttendance}/${metrics.totalAttendance || metrics.totalWorkers}`;
 
-    // 3. Customer Requests counter
     const requestsCounter = document.getElementById('nav-counter-requests');
     if (requestsCounter) requestsCounter.textContent = metrics.pendingRequests;
 
-    // 4. Worker Registration counter (capacity)
     const capacityCounter = document.getElementById('nav-counter-verification');
     if (capacityCounter) capacityCounter.textContent = `${metrics.totalWorkers}/6`;
 
-    // 5. Payments counter (today revenue)
     const paymentsCounter = document.getElementById('nav-counter-payments');
     if (paymentsCounter) paymentsCounter.textContent = `₹${metrics.todayRevenue.toLocaleString()}`;
   }
@@ -182,6 +183,10 @@ class ServiceOwnerApp {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    new ServiceOwnerApp();
+  });
+} else {
   new ServiceOwnerApp();
-});
+}

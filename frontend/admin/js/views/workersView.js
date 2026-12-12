@@ -1,13 +1,3 @@
-/**
- * Tab 2: Grouped & Ranked Worker Directory View
- * Features:
- * - Grouped under respective Service Owner enterprise
- * - Ranked by rating (descending) and daily engagements (jobs/day)
- * - NO rank column / NO #1, #2 numbers (strict constraint)
- * - Scheduled time slots displayed cleanly in front of each worker
- * - Worker decommission modal with mandatory justification
- */
-
 import { store } from '../store.js';
 import { openModal, closeModal } from '../modal.js';
 import { showToast } from '../toast.js';
@@ -16,7 +6,7 @@ export function renderWorkersView(container) {
   let searchTerm = '';
   let ownerFilter = 'all';
   let tradeFilter = 'all';
-  let statusFilter = 'all'; // 'all', 'verified', 'unverified', 'available'
+  let statusFilter = 'all';
 
   function update() {
     const state = store.getState();
@@ -24,7 +14,6 @@ export function renderWorkersView(container) {
     const owners = state.service_owners;
     const verifiedWorkersCount = allWorkers.filter(w => w.is_verified).length;
 
-    // Filter workers
     const filteredWorkers = allWorkers.filter(w => {
       const owner = owners.find(o => o.owner_id === w.owner_id);
       const ownerShop = owner ? owner.business_name.toLowerCase() : '';
@@ -47,10 +36,8 @@ export function renderWorkersView(container) {
       return matchSearch && matchOwner && matchTrade && matchStatus;
     });
 
-    // Group filtered workers by owner
     const groupedByOwner = new Map();
 
-    // Populate owners that match the ownerFilter
     owners.forEach(owner => {
       if (ownerFilter === 'all' || owner.owner_id === ownerFilter) {
         groupedByOwner.set(owner.owner_id, {
@@ -60,18 +47,15 @@ export function renderWorkersView(container) {
       }
     });
 
-    // Distribute workers into groups
     filteredWorkers.forEach(w => {
       if (groupedByOwner.has(w.owner_id)) {
         groupedByOwner.get(w.owner_id).workers.push(w);
       }
     });
 
-    // Remove empty owner groups if searching/filtering, unless looking for specific owner
     const displayedGroups = [];
     groupedByOwner.forEach(group => {
       if (group.workers.length > 0 || (searchTerm === '' && tradeFilter === 'all' && statusFilter === 'all')) {
-        // Rank workers in this group according to rating (descending) and daily engagements (jobs/day)
         group.workers.sort((a, b) => {
           if (b.rating !== a.rating) {
             return b.rating - a.rating;
@@ -288,7 +272,6 @@ export function renderWorkersView(container) {
       </div>
     `;
 
-    // Attach listeners
     const searchInput = container.querySelector('#workers-search-input');
     searchInput.addEventListener('input', (e) => {
       searchTerm = e.target.value.toLowerCase().trim();

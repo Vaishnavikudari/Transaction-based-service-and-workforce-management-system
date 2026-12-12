@@ -1,31 +1,21 @@
-/**
- * Tab 4: Onboarding Requests & Verification Dossiers View
- * Features:
- * - Segmented type switcher (All Requests, Service Owners, Workers)
- * - Status filter (Pending Review, Accepted / Verified, Rejected)
- * - Official Verification Document Box present on EVERY request card
- * - Inspect Full Verification Dossier Modal (diagonal watermark, security checklist, administrative stamp)
- * - Mandatory Rejection Justification Modal
- * - Accept & Verify workflow (capacity limit check for workers, active directory activation)
- */
-
 import { store } from '../store.js';
 import { openModal, closeModal } from '../modal.js';
 import { showToast } from '../toast.js';
 
 export function renderRequestsView(container) {
-  let typeFilter = 'all'; // 'all', 'owner', 'worker'
-  let statusFilter = 'pending'; // 'pending', 'accepted', 'rejected', 'all'
+  let typeFilter = 'all';
+  let statusFilter = 'pending';
 
   function update() {
     const state = store.getState();
     const requests = state.requests;
     const pendingCount = requests.filter(r => r.status === 'pending').length;
 
-    // Filter requests
     const filtered = requests.filter(req => {
       const matchType = typeFilter === 'all' || req.type === typeFilter;
-      const matchStatus = statusFilter === 'all' || req.status === statusFilter;
+      const matchStatus = statusFilter === 'all' 
+        || req.status === statusFilter 
+        || (statusFilter === 'accepted' && (req.status === 'approved' || req.status === 'accepted'));
       return matchType && matchStatus;
     });
 
@@ -35,8 +25,18 @@ export function renderRequestsView(container) {
           <h2 class="view-title">Registration Requests</h2>
           <p class="view-subtitle">Official credential verification, trade licensing audits, and onboarding adjudications</p>
         </div>
-        <div class="view-header-stats-pill">
-          <span>${pendingCount} Applications Awaiting Review</span>
+        <div style="display: flex; gap: 0.75rem; align-items: center;">
+          <button id="refresh-admin-requests-btn" class="btn btn-outline btn-sm" style="display: flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.85rem;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span>Refresh Requests</span>
+          </button>
+          <div class="view-header-stats-pill">
+            <span>${pendingCount} Applications Awaiting Review</span>
+          </div>
         </div>
       </div>
 
@@ -70,8 +70,10 @@ export function renderRequestsView(container) {
         ` : filtered.map(req => {
           const isOwner = req.type === 'owner';
           const isPending = req.status === 'pending';
-          const isAccepted = req.status === 'accepted';
+          const isAccepted = req.status === 'accepted' || req.status === 'approved';
           const isRejected = req.status === 'rejected';
+          const vDoc = req.verification_doc || null;
+          const realDocs = Array.isArray(req.documents) ? req.documents : [];
 
           return `
             <div class="request-card">
@@ -125,8 +127,7 @@ export function renderRequestsView(container) {
 
                   <div class="applicant-contact" style="margin-top: 0.4rem;">
                     <span>${req.phone}</span>
-                    <span>•</span>
-                    <span style="font-family: inherit;">${req.email}</span>
+                    ${req.email ? `<span>•</span><span style="font-family: inherit;">${req.email}</span>` : ''}
                   </div>
                 </div>
 
@@ -136,26 +137,27 @@ export function renderRequestsView(container) {
                   <div style="margin-top: 0.15rem;">${req.qualification_notes}</div>
                 </div>
 
-                <!-- Official Verification Document Box (Mandatory for ALL cards) -->
+                <!-- Official Verification Document Box (Real DB Records Only) -->
                 <div class="official-verification-box">
                   <div class="verification-box-header">
-                    <span>Official Credential Registry</span>
-                    <span class="font-mono" style="font-size: 0.72rem;">LEGAL AUDIT</span>
+                    <span>Verification Documents (${realDocs.length})</span>
+                    <span class="font-mono" style="font-size: 0.72rem;">DB RECORD</span>
                   </div>
-                  <div class="verification-doc-detail">
-                    <strong>${req.verification_doc.doc_type}</strong>
-                  </div>
-                  <div class="verification-doc-num">
-                    Registration No: ${req.verification_doc.doc_number}
-                  </div>
-                  <div class="verification-doc-authority">
-                    Issuing Authority: ${req.verification_doc.authority}
-                  </div>
-                  ${req.verification_doc.gstin ? `
-                    <div style="font-size: 0.76rem; font-family: var(--font-mono); color: var(--primary-maroon);">
-                      GSTIN: ${req.verification_doc.gstin}
+                  ${vDoc ? `
+                    <div class="verification-doc-detail">
+                      <strong>${vDoc.doc_type || 'Uploaded Verification Document'}</strong>
                     </div>
-                  ` : ''}
+                    <div class="verification-doc-num">
+                      Document Ref: ${vDoc.doc_number || vDoc.document_id || 'N/A'}
+                    </div>
+                    <div class="verification-doc-authority">
+                      Status: ${vDoc.verification_status || 'Pending'} ${vDoc.file_name ? `• ${vDoc.file_name}` : ''}
+                    </div>
+                  ` : `
+                    <div class="verification-doc-detail" style="color: var(--text-muted);">
+                      No verification documents uploaded yet.
+                    </div>
+                  `}
 
                   <button 
                     class="btn btn-outline btn-sm inspect-dossier-btn" 
@@ -184,7 +186,7 @@ export function renderRequestsView(container) {
 
               <!-- Card Footer Actions -->
               <div class="request-card-footer">
-                <span class="request-timestamp">Filed: ${req.submitted_at}</span>
+                <span class="request-timestamp">Filed: ${req.submitted_at || 'Not recorded'}</span>
 
                 ${isPending ? `
                   <div class="request-action-group">
@@ -205,7 +207,32 @@ export function renderRequestsView(container) {
       </div>
     `;
 
-    // Attach listeners
+    const refreshBtn = container.querySelector('#refresh-admin-requests-btn');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', async () => {
+        refreshBtn.disabled = true;
+        const originalHtml = refreshBtn.innerHTML;
+        refreshBtn.innerHTML = `
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 1s linear infinite;">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          <span>Syncing DB...</span>
+        `;
+        try {
+          await store.syncWithDatabase();
+          showToast('Synchronized onboarding requests from Neon PostgreSQL.', 'success', 'Database Active');
+        } catch (e) {
+          showToast('Failed to refresh requests: ' + e.message, 'error', 'Network Error');
+        } finally {
+          refreshBtn.disabled = false;
+          refreshBtn.innerHTML = originalHtml;
+          update();
+        }
+      });
+    }
+
     container.querySelectorAll('.segmented-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         typeFilter = btn.getAttribute('data-type');
@@ -253,6 +280,12 @@ export function renderRequestsView(container) {
   }
 
   update();
+
+  if (store.getState().requests.length === 0) {
+    store.syncWithDatabase().then(() => {
+      update();
+    }).catch(err => console.warn("Background requests sync error:", err));
+  }
 }
 
 function openDossierModal(requestId) {
@@ -260,7 +293,8 @@ function openDossierModal(requestId) {
   const req = state.requests.find(r => r.request_id === requestId);
   if (!req) return;
 
-  const doc = req.verification_doc;
+  const doc = req.verification_doc || null;
+  const realDocs = Array.isArray(req.documents) ? req.documents : [];
 
   let modalEl = document.getElementById('dossier-modal');
   if (!modalEl) {
@@ -302,7 +336,7 @@ function openDossierModal(requestId) {
               <div class="dossier-subtitle">Service & Workforce Regulatory Adjudication Record</div>
             </div>
             <div class="dossier-reg-num">
-              DOC REF: ${doc.doc_number}
+              ${doc ? `DOC REF: ${doc.doc_number || doc.document_id || req.request_id}` : 'NO DOCUMENT UPLOADED'}
             </div>
           </div>
 
@@ -320,12 +354,12 @@ function openDossierModal(requestId) {
               <span class="dossier-val">${req.business_name || req.owner_business || 'Direct Independent'}</span>
             </div>
             <div class="dossier-field">
-              <span class="dossier-label">Official Issuing Authority</span>
-              <span class="dossier-val">${doc.authority}</span>
+              <span class="dossier-label">Document Type</span>
+              <span class="dossier-val">${doc ? doc.doc_type : 'None Submitted'}</span>
             </div>
             <div class="dossier-field">
               <span class="dossier-label">Contact Verification</span>
-              <span class="dossier-val font-mono">${req.phone} • ${req.email}</span>
+              <span class="dossier-val font-mono">${req.phone}${req.email ? ` • ${req.email}` : ''}</span>
             </div>
             <div class="dossier-field">
               <span class="dossier-label">Certified Trade Discipline</span>
@@ -333,23 +367,28 @@ function openDossierModal(requestId) {
             </div>
           </div>
 
-          <!-- Security Checklist -->
+          <!-- Real Database Documents List -->
           <div class="dossier-checklist-section">
-            <div class="dossier-checklist-title">Statutory Verification Checklist & Cross-Audits</div>
-            <ul class="dossier-checklist-items">
-              ${(doc.checklist || [
-                "Government ID credentials verified with issuing authority",
-                "Operating territory within municipal coverage jurisdiction",
-                "Technical trade qualifications validated against statutory register"
-              ]).map(item => `
-                <li class="dossier-checklist-item">
-                  <svg class="dossier-check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
-                  <span>${item}</span>
-                </li>
-              `).join('')}
-            </ul>
+            <div class="dossier-checklist-title">Submitted Verification Documents (${realDocs.length})</div>
+            ${realDocs.length === 0 ? `
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.25rem 0;">
+                No verification documents found in the database for this application.
+              </p>
+            ` : `
+              <ul class="dossier-checklist-items">
+                ${realDocs.map(d => `
+                  <li class="dossier-checklist-item">
+                    <svg class="dossier-check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>
+                      <strong>${d.doc_type || d.document_type}</strong> — Ref: <code>${d.document_number || d.document_id}</code>
+                      (${d.verification_status || d.status || 'Pending'})${d.file_name ? ` • ${d.file_name}` : ''}
+                    </span>
+                  </li>
+                `).join('')}
+              </ul>
+            `}
           </div>
 
           <!-- Administrative Stamp -->

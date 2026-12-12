@@ -1,11 +1,68 @@
-/**
- * API Client & Neon PostgreSQL Backend Bridge
- * Communicates with the Express & Prisma backend (http://localhost:5000)
- */
-
 export const BACKEND_BASE_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
   ? 'http://localhost:5000'
   : '';
+
+export async function getValidAdminToken() {
+  try {
+    const raw = sessionStorage.getItem('swm_admin_session') || localStorage.getItem('swm_admin_session');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.token && typeof parsed.token === 'string' && !parsed.token.startsWith('auth_')) {
+        return parsed.token;
+      }
+    }
+  } catch (e) {}
+
+  return null;
+}
+
+export function getAdminHeaders(extra = {}) {
+  let token = null;
+  try {
+    const raw = sessionStorage.getItem('swm_admin_session') || localStorage.getItem('swm_admin_session');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      token = parsed.token;
+    }
+  } catch (e) {}
+
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    ...extra
+  };
+}
+
+export async function apiFetchWithAuth(url, options = {}) {
+  const token = await getValidAdminToken();
+  if (!token) {
+    window.dispatchEvent(new CustomEvent('swm_admin_auth_required', {
+      detail: { message: 'Administrator authentication is required.' }
+    }));
+    return new Response(
+      JSON.stringify({ success: false, message: 'Authentication token is required.' }),
+      { status: 401, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+
+  const headers = {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`,
+    ...(options.headers || {})
+  };
+
+  const res = await fetch(url, { ...options, headers });
+
+  if (res.status === 401) {
+    sessionStorage.removeItem('swm_admin_session');
+    localStorage.removeItem('swm_admin_session');
+    window.dispatchEvent(new CustomEvent('swm_admin_auth_required', {
+      detail: { message: 'Administrator session expired. Please log in again.' }
+    }));
+  }
+
+  return res;
+}
 
 export async function checkBackendHealth() {
   try {
@@ -18,15 +75,13 @@ export async function checkBackendHealth() {
       return { connected: true, data };
     }
   } catch (e) {
-    // Backend offline / not reachable
   }
   return { connected: false };
 }
 
-// Fetch Metrics from Database
 export async function apiGetMetrics() {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/admin/metrics`);
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/metrics`);
     if (res.ok) {
       const json = await res.json();
       return json.data;
@@ -37,10 +92,9 @@ export async function apiGetMetrics() {
   return null;
 }
 
-// Fetch Service Owners from Database
 export async function apiGetOwners() {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/admin/owners`);
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/owners`);
     if (res.ok) {
       const json = await res.json();
       return json.data;
@@ -51,10 +105,9 @@ export async function apiGetOwners() {
   return null;
 }
 
-// Fetch Detailed Owner Dossier
 export async function apiGetOwnerDetail(ownerId) {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/admin/owners/${encodeURIComponent(ownerId)}`);
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/owners/${encodeURIComponent(ownerId)}`);
     if (res.ok) {
       const json = await res.json();
       return json.data;
@@ -65,10 +118,9 @@ export async function apiGetOwnerDetail(ownerId) {
   return null;
 }
 
-// Fetch Workers from Database
 export async function apiGetWorkers() {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/admin/workers`);
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/workers`);
     if (res.ok) {
       const json = await res.json();
       return json.data;
@@ -79,12 +131,10 @@ export async function apiGetWorkers() {
   return null;
 }
 
-// Decommission Worker in Database
 export async function apiDecommissionWorker(workerId, reason) {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/admin/workers/${encodeURIComponent(workerId)}/decommission`, {
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/workers/${encodeURIComponent(workerId)}/decommission`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason })
     });
     const json = await res.json();
@@ -94,10 +144,9 @@ export async function apiDecommissionWorker(workerId, reason) {
   }
 }
 
-// Fetch Services from Database
 export async function apiGetServices() {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/admin/services`);
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/services`);
     if (res.ok) {
       const json = await res.json();
       return json.data;
@@ -108,12 +157,10 @@ export async function apiGetServices() {
   return null;
 }
 
-// Create Service in Database
 export async function apiCreateService(serviceData) {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/admin/services`, {
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/services`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(serviceData)
     });
     const json = await res.json();
@@ -123,10 +170,9 @@ export async function apiCreateService(serviceData) {
   }
 }
 
-// Fetch Onboarding Requests
 export async function apiGetRequests() {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/admin/requests`);
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/requests`);
     if (res.ok) {
       const json = await res.json();
       return json.data;
@@ -137,12 +183,10 @@ export async function apiGetRequests() {
   return null;
 }
 
-// Accept Request in Database
 export async function apiAcceptRequest(requestId) {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/admin/requests/${encodeURIComponent(requestId)}/accept`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/requests/${encodeURIComponent(requestId)}/accept`, {
+      method: 'POST'
     });
     const json = await res.json();
     return json;
@@ -151,12 +195,10 @@ export async function apiAcceptRequest(requestId) {
   }
 }
 
-// Reject Request in Database
 export async function apiRejectRequest(requestId, category, remarks) {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/admin/requests/${encodeURIComponent(requestId)}/reject`, {
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/requests/${encodeURIComponent(requestId)}/reject`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ category, remarks })
     });
     const json = await res.json();
@@ -166,7 +208,6 @@ export async function apiRejectRequest(requestId, category, remarks) {
   }
 }
 
-// Admin Login Authentication
 export async function apiLogin(email, password) {
   try {
     const res = await fetch(`${BACKEND_BASE_URL}/api/auth/login`, {

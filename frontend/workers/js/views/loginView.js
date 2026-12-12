@@ -1,12 +1,6 @@
-/**
- * Worker Login & Authentication View
- * Strictly adheres to White & Deep Maroon styling.
- * Allows logging in as a verified field worker under a Service Owner.
- */
-
 import { showToast } from '../toast.js';
 import { workerApiLogin, workerApiGetWorkerList } from '../api.js';
-import { setWorkerSession } from '../store.js';
+import { setWorkerSession, workerStore } from '../store.js';
 
 export function renderWorkerLoginView(container, onLoginSuccess) {
   container.innerHTML = `
@@ -73,7 +67,6 @@ export function renderWorkerLoginView(container, onLoginSuccess) {
   const form = container.querySelector('#worker-login-form');
   const submitBtn = container.querySelector('#worker-login-btn');
 
-  // Load registered workers into select
   workerApiGetWorkerList().then(workers => {
     if (workers && workers.length > 0) {
       selectEl.innerHTML = workers.map((w, idx) => `
@@ -94,20 +87,21 @@ export function renderWorkerLoginView(container, onLoginSuccess) {
     }
   });
 
-  // Handle Form Submit
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const workerId = selectEl.value;
     const phone = phoneInput.value.trim();
+    const pinInput = container.querySelector('#worker-pin');
+    const password = pinInput ? pinInput.value.trim() : '1234';
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Verifying Worker Record...';
 
     try {
-      const authRes = await workerApiLogin(workerId, phone);
+      const authRes = await workerApiLogin(workerId, phone, password);
 
       if (authRes && authRes.success && authRes.data) {
-        setWorkerSession(authRes.data);
+        workerStore.setWorker(authRes.data);
         showToast(`Authenticated as ${authRes.data.name}`, 'success', 'Session Established');
         if (onLoginSuccess) {
           await onLoginSuccess(authRes.data);

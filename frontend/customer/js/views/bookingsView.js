@@ -27,19 +27,7 @@ export async function renderBookingsView(container) {
   `;
 
   const listContainer = container.querySelector('#bookings-list-container');
-  const res = await customerApi.getBookings(customer.customer_id);
-
-  if (!res.success) {
-    listContainer.innerHTML = `
-      <div class="customer-empty-state">
-        <p style="color: #ef4444;">Failed to load bookings: ${res.message}</p>
-      </div>
-    `;
-    return;
-  }
-
-  let allBookings = res.data || [];
-  store.setBookings(allBookings);
+  let allBookings = [];
 
   function renderList(bookings) {
     if (bookings.length === 0) {
@@ -144,7 +132,6 @@ export async function renderBookingsView(container) {
       </div>
     `;
 
-    // Connect Rate & Review buttons
     listContainer.querySelectorAll('.btn-rate-now').forEach(btn => {
       btn.addEventListener('click', () => {
         store.setActiveTab('reviews');
@@ -152,9 +139,43 @@ export async function renderBookingsView(container) {
     });
   }
 
-  renderList(allBookings);
+  try {
+    const res = await customerApi.getBookings(customer.customer_id);
 
-  // Filter tab events
+    if (!res.success) {
+      const isAuthError = res.message && (res.message.includes('token') || res.message.includes('expired') || res.message.includes('Authentication'));
+      listContainer.innerHTML = `
+        <div class="customer-empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="${isAuthError ? '#dc2626' : '#ef4444'}" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <h3 style="margin-top: 12px; color: #1e293b;">${isAuthError ? 'Session Expired' : 'Failed to Load Bookings'}</h3>
+          <p style="color: #64748b; max-width: 400px; margin: 6px auto 16px auto;">${isAuthError ? 'Your login session has expired. Please sign in again to view your bookings.' : res.message}</p>
+          ${isAuthError ? `
+            <button class="auth-btn-primary" id="btn-session-relogin" style="width: auto; padding: 10px 24px; margin: 0 auto; background: var(--primary-maroon); cursor: pointer;">
+              Sign In Again
+            </button>
+          ` : ''}
+        </div>
+      `;
+      if (isAuthError) {
+        const btn = listContainer.querySelector('#btn-session-relogin');
+        if (btn) btn.addEventListener('click', () => store.logout());
+      }
+      return;
+    }
+
+    allBookings = res.data || [];
+    store.state.bookings = allBookings; // Cache locally without re-notifying to prevent infinite render loops
+    renderList(allBookings);
+  } catch (err) {
+    console.error("Error loading customer bookings:", err);
+    listContainer.innerHTML = `
+      <div class="customer-empty-state">
+        <p style="color: #ef4444;">Failed to load bookings: ${err.message || 'Unknown network error'}</p>
+      </div>
+    `;
+    return;
+  }
+
   const filterBtns = container.querySelectorAll('.btn-filter');
   filterBtns.forEach(btn => {
     btn.addEventListener('click', () => {

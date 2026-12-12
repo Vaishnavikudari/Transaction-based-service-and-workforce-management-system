@@ -1,8 +1,3 @@
-/**
- * Modal Manager Module
- * Handles opening, closing, and keyboard/focus management for all application modals.
- */
-
 export function openModal(modalId) {
   const modal = document.getElementById(modalId);
   if (!modal) return;
@@ -10,7 +5,6 @@ export function openModal(modalId) {
   modal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
 
-  // Focus first input or close button
   const focusable = modal.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
   if (focusable) {
     setTimeout(() => focusable.focus(), 50);
@@ -23,7 +17,6 @@ export function closeModal(modalId) {
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
   
-  // If no other modal is open, restore overflow
   if (!document.querySelector('.modal-backdrop.open')) {
     document.body.style.overflow = '';
   }
@@ -38,7 +31,6 @@ export function closeAllModals() {
   document.body.style.overflow = '';
 }
 
-// Global listener for Escape key and backdrop clicks
 export function initModalListeners() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {

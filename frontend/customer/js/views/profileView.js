@@ -81,7 +81,6 @@ export async function renderProfileView(container) {
     </div>
   `;
 
-  // Fetch updated stats and profile
   customerApi.getProfile(customer.customer_id).then(res => {
     if (res.success && res.data) {
       const stats = res.data.stats || {};
@@ -91,7 +90,6 @@ export async function renderProfileView(container) {
     }
   }).catch(console.error);
 
-  // Form submit handler
   const form = container.querySelector('#customer-profile-form');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -115,7 +113,6 @@ export async function renderProfileView(container) {
 
     if (res.success) {
       showToast('Profile updated successfully!', 'success');
-      // Update session store
       store.setCustomer({
         ...customer,
         name,

@@ -47,7 +47,6 @@ export async function renderReviewsView(container) {
 
     const { pending_review_bookings, submitted_reviews } = res;
 
-    // Render Pending Reviews
     if (!pending_review_bookings || pending_review_bookings.length === 0) {
       pendingContainer.innerHTML = `
         <div class="customer-empty-state" style="padding: 24px 16px;">
@@ -105,7 +104,6 @@ export async function renderReviewsView(container) {
         </div>
       `;
 
-      // Interactive Star Rating Logic
       pending_review_bookings.forEach(b => {
         const starBox = pendingContainer.querySelector(`#star-box-${b.booking_id}`);
         const ratingInput = pendingContainer.querySelector(`#rating-input-${b.booking_id}`);
@@ -135,7 +133,6 @@ export async function renderReviewsView(container) {
         });
       });
 
-      // Submit handlers
       pendingContainer.querySelectorAll('.submit-review-form').forEach(form => {
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
@@ -161,7 +158,7 @@ export async function renderReviewsView(container) {
 
           if (res.success) {
             showToast(res.message || 'Review submitted successfully!', 'success');
-            loadReviews(); // Refresh both pending and submitted lists
+            loadReviews();
           } else {
             showToast(res.message || 'Failed to submit review.', 'error');
             btn.disabled = false;
@@ -171,7 +168,6 @@ export async function renderReviewsView(container) {
       });
     }
 
-    // Render Submitted Reviews
     if (!submitted_reviews || submitted_reviews.length === 0) {
       submittedContainer.innerHTML = `
         <div class="customer-empty-state" style="padding: 24px 16px;">

@@ -1,8 +1,3 @@
-/**
- * Worker Dashboard Application Orchestrator & Router
- * Manages 3-card navigation grid, session guard, GPS lifecycle, and reactive store updates.
- */
-
 import { workerStore, getWorkerSession, clearWorkerSession } from './store.js';
 import { renderWorkerLoginView } from './views/loginView.js';
 import { renderAssignmentsView } from './views/assignmentsView.js';
@@ -14,7 +9,7 @@ import { showToast } from './toast.js';
 
 class WorkerApp {
   constructor() {
-    this.activeTab = 'assignments'; // 'assignments', 'location', 'payments'
+    this.activeTab = 'assignments';
     this._navInitialized = false;
     this.init();
   }
@@ -22,15 +17,28 @@ class WorkerApp {
   async init() {
     initModalListeners();
 
-    // Subscribe to store updates to keep nav counters in sync
-    workerStore.subscribe(() => {
+    workerStore.subscribe((state, type) => {
       this.updateNavCounters();
-      this.refreshCurrentView();
+      if (type !== 'tracking' && this.activeTab !== 'location') {
+        this.refreshCurrentView();
+      }
     });
 
-    // Check for authenticated session
+    let isHandlingExpiry = false;
+    window.addEventListener('swm_worker_auth_expired', () => {
+      if (isHandlingExpiry) return;
+      isHandlingExpiry = true;
+      if (locationTracker.isTracking()) {
+        locationTracker.stopTracking();
+      }
+      clearWorkerSession();
+      showToast('Your worker session has expired. Please log in again.', 'warning', 'Session Expired');
+      this.showLogin();
+      setTimeout(() => { isHandlingExpiry = false; }, 3000);
+    });
+
     const session = getWorkerSession();
-    if (!session || session.role !== 'WORKER') {
+    if (!session || session.role !== 'WORKER' || !session.token) {
       this.showLogin();
     } else {
       await this.showDashboard(session);
@@ -64,13 +72,13 @@ class WorkerApp {
     if (header) header.style.display = 'block';
     if (mainContent) mainContent.style.display = 'block';
 
-    // Populate header profile
+    workerStore.setWorker(session);
+
     const workerNameEl = document.getElementById('header-worker-name');
     const enterpriseNameEl = document.getElementById('header-worker-enterprise');
     if (workerNameEl) workerNameEl.textContent = `${session.name || 'Field Personnel'} (${session.worker_id || 'WK'})`;
     if (enterpriseNameEl) enterpriseNameEl.textContent = `${session.service_owner_name || 'Enterprise'} • ${session.operating_area || 'Hubballi'}`;
 
-    // Logout button listener -> GUARANTEES TRACKING TERMINATION ON LOGOUT
     const logoutBtn = document.getElementById('header-logout-btn');
     if (logoutBtn) {
       logoutBtn.onclick = () => {
@@ -83,14 +91,11 @@ class WorkerApp {
       };
     }
 
-    // Setup 3-card navigation grid
     this.setupNavGrid();
 
-    // Render immediately
     this.updateNavCounters();
     this.switchTab(this.activeTab);
 
-    // Sync with live Neon PostgreSQL database
     try {
       const synced = await workerStore.syncWithDatabase();
       if (synced) {
@@ -120,18 +125,15 @@ class WorkerApp {
   updateNavCounters() {
     const metrics = workerStore.getMetrics();
 
-    // 1. My Assignments Counter
     const assignCounter = document.getElementById('nav-counter-assignments');
     if (assignCounter) assignCounter.textContent = metrics.activeCount;
 
-    // 2. Location Tracking Counter / Indicator
     const locationCounter = document.getElementById('nav-counter-location');
     if (locationCounter) {
       locationCounter.textContent = metrics.isTracking ? 'Active' : 'Idle';
       locationCounter.style.color = metrics.isTracking ? '#1b5e20' : 'var(--text-primary)';
     }
 
-    // 3. Payments Counter
     const paymentsCounter = document.getElementById('nav-counter-payments');
     if (paymentsCounter) paymentsCounter.textContent = metrics.paymentsCount;
   }
@@ -174,6 +176,10 @@ class WorkerApp {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    new WorkerApp();
+  });
+} else {
   new WorkerApp();
-});
+}

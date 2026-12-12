@@ -1,8 +1,3 @@
-/* ==========================================================================
-   VIEWS ARCHITECTURE & SPECIFIC TAB LAYOUTS
-   ========================================================================== */
-
-/* Shared View Header */
 .view-header-row {
   display: flex;
   align-items: flex-end;
@@ -45,7 +40,6 @@
   color: var(--primary-maroon);
 }
 
-/* Controls Toolbar (Filter / Search bar) */
 .controls-toolbar {
   display: flex;
   align-items: center;
@@ -91,9 +85,6 @@
   outline: none;
 }
 
-/* ==========================================================================
-   TAB 1: SERVICE OWNERS VIEW
-   ========================================================================== */
 .owner-entity-cell {
   display: flex;
   flex-direction: column;
@@ -126,9 +117,6 @@
   font-size: 0.78rem;
 }
 
-/* ==========================================================================
-   TAB 2: GROUPED & RANKED WORKERS DIRECTORY
-   ========================================================================== */
 .worker-group-container {
   display: flex;
   flex-direction: column;
@@ -229,9 +217,6 @@
   font-family: var(--font-mono);
 }
 
-/* ==========================================================================
-   TAB 3: SERVICES & FIXED-PRICE MANAGEMENT
-   ========================================================================== */
 .cost-summary-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -357,9 +342,6 @@
   color: var(--text-neutral-grey);
 }
 
-/* ==========================================================================
-   TAB 4: ONBOARDING REQUESTS VIEW
-   ========================================================================== */
 .segmented-control {
   display: inline-flex;
   background-color: var(--bg-surface);
@@ -384,9 +366,10 @@
   color: var(--primary-maroon);
 }
 
-.segmented-btn.active {
+.segmented-btn.active,
+.segmented-btn.active * {
   background-color: var(--primary-maroon);
-  color: var(--text-light);
+  color: var(--text-light) !important;
 }
 
 .requests-grid {
@@ -491,7 +474,6 @@
   border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
 }
 
-/* Official Verification Document Box (Mandatory on ALL cards) */
 .official-verification-box {
   background-color: var(--soft-maroon-tint);
   border: 1.5px solid var(--subtle-maroon-border);
@@ -530,7 +512,6 @@
   color: var(--text-muted);
 }
 
-/* Review Outcome Boxes */
 .review-outcome-box {
   padding: 0.75rem 0.95rem;
   border-radius: var(--radius-sm);
@@ -587,9 +568,6 @@
   gap: 0.6rem;
 }
 
-/* ==========================================================================
-   AUTHENTICATION & LOGIN VIEW
-   ========================================================================== */
 .login-screen-wrapper {
   min-height: 100vh;
   display: flex;

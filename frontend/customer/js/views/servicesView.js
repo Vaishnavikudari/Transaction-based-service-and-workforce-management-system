@@ -9,14 +9,14 @@ export async function renderServicesView(container) {
 
   container.innerHTML = `
     <!-- Welcome Header Banner -->
-    <div style="background: linear-gradient(135deg, var(--primary-maroon) 0%, var(--maroon-dark) 100%); color: #ffffff; padding: 24px 28px; border-radius: 12px; margin-bottom: 28px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 16px rgba(114, 18, 18, 0.12);">
+    <div class="welcome-banner" style="background: linear-gradient(135deg, #7b1818 0%, #4a0c0c 100%) !important; color: #ffffff !important; padding: 24px 28px; border-radius: 12px; margin-bottom: 28px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 16px rgba(114, 18, 18, 0.18);">
       <div>
-        <h2 style="margin: 0 0 6px 0; font-size: 1.5rem; font-weight: 700;">Welcome, ${customer.name}!</h2>
-        <p style="margin: 0; opacity: 0.9; font-size: 0.95rem;">Select a service, choose your preferred slot, and book certified local experts in Hubballi-Dharwad.</p>
+        <h2 style="margin: 0 0 6px 0; font-size: 1.5rem; font-weight: 700; color: #ffffff !important;">Welcome, ${customer.name}!</h2>
+        <p style="margin: 0; font-size: 0.95rem; color: #f8fafc !important; opacity: 0.95;">Select a service, choose your preferred slot, and book certified local experts in Hubballi-Dharwad.</p>
       </div>
-      <div style="text-align: right; background: rgba(255, 255, 255, 0.15); padding: 8px 16px; border-radius: 8px;">
-        <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.85;">Current Location</div>
-        <div style="font-weight: 600; font-size: 0.9rem;">${customer.address ? customer.address.split(',')[0] : 'Hubballi'}</div>
+      <div style="text-align: right; background: rgba(255, 255, 255, 0.18); padding: 8px 16px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.25);">
+        <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #f8fafc !important; opacity: 0.95; font-weight: 600;">Current Location</div>
+        <div style="font-weight: 600; font-size: 0.9rem; color: #ffffff !important;">${customer.address ? customer.address.split(',')[0] : 'Hubballi'}</div>
       </div>
     </div>
 
@@ -102,7 +102,6 @@ export async function renderServicesView(container) {
     </div>
   `;
 
-  // Set date picker default to tomorrow
   const dateInput = container.querySelector('#schedule-date-input');
   const today = new Date();
   const tomorrow = new Date(today);
@@ -116,7 +115,6 @@ export async function renderServicesView(container) {
   let selectedCategoryObj = null;
   let selectedServiceObj = null;
 
-  // Fetch categories
   const categoriesRes = await customerApi.getCategories();
   const categoriesContainer = container.querySelector('#categories-container');
 
@@ -131,8 +129,8 @@ export async function renderServicesView(container) {
       const iconSvg = cat.icon === 'wrench'
         ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`
         : cat.icon === 'zap'
-        ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`
-        : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>`;
+          ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`
+          : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>`;
 
       return `
         <div class="cat-card ${isSel ? 'selected' : ''}" data-cat-id="${cat.id}">
@@ -143,7 +141,6 @@ export async function renderServicesView(container) {
       `;
     }).join('');
 
-    // Attach click events
     categoriesContainer.querySelectorAll('.cat-card').forEach(card => {
       card.addEventListener('click', () => {
         const catId = card.dataset.catId;
@@ -152,7 +149,6 @@ export async function renderServicesView(container) {
       });
     });
 
-    // Auto-select first category if none selected
     if (!store.state.selectedCategory && categories.length > 0) {
       selectCategory(categories[0]);
     } else if (store.state.selectedCategory) {
@@ -164,12 +160,10 @@ export async function renderServicesView(container) {
     selectedCategoryObj = cat;
     store.state.selectedCategory = cat;
 
-    // Update active UI cards
     categoriesContainer.querySelectorAll('.cat-card').forEach(c => {
       c.classList.toggle('selected', c.dataset.catId === cat.id);
     });
 
-    // Render service types
     const typesWrapper = container.querySelector('#service-types-wrapper');
     const typesGrid = container.querySelector('#service-types-grid');
     typesWrapper.style.display = 'block';
@@ -194,11 +188,9 @@ export async function renderServicesView(container) {
       });
     });
 
-    // Fetch owners for this category
     fetchOwners();
   }
 
-  // Voice Input Setup (Web Speech API)
   const micBtn = container.querySelector('#btn-voice-mic');
   const micBtnText = container.querySelector('#mic-btn-text');
   const customDescTextarea = container.querySelector('#custom-service-desc');
@@ -212,7 +204,7 @@ export async function renderServicesView(container) {
     recognition = new SpeechRecognition();
     recognition.continuous = false;
     recognition.interimResults = false;
-    recognition.lang = 'en-IN'; // Indian English
+    recognition.lang = 'en-IN';
 
     recognition.onstart = () => {
       isRecording = true;
@@ -268,7 +260,6 @@ export async function renderServicesView(container) {
     micBtn.style.opacity = '0.5';
   }
 
-  // Time slot chips selection
   container.querySelectorAll('.slot-chip').forEach(chip => {
     chip.addEventListener('click', () => {
       container.querySelectorAll('.slot-chip').forEach(c => c.classList.remove('selected'));
@@ -278,12 +269,10 @@ export async function renderServicesView(container) {
     });
   });
 
-  // Date input change
   dateInput.addEventListener('change', () => {
     fetchOwners();
   });
 
-  // Fetch Available Owners
   async function fetchOwners() {
     const ownersGrid = container.querySelector('#available-owners-grid');
     const ownersCountLabel = container.querySelector('#owners-count-label');
@@ -357,7 +346,6 @@ export async function renderServicesView(container) {
       </div>
     `).join('');
 
-    // Attach click events on "Select & Send Booking Request"
     ownersGrid.querySelectorAll('.btn-send-request').forEach(btn => {
       btn.addEventListener('click', () => {
         const ownerId = btn.dataset.ownerId;
@@ -367,7 +355,6 @@ export async function renderServicesView(container) {
     });
   }
 
-  // Booking Confirmation Modal
   function openBookingConfirmationModal(owner) {
     const customText = customDescTextarea.value.trim();
     const serviceTitle = customText ? customText : (selectedServiceObj?.name || 'Standard Service');
@@ -438,7 +425,8 @@ export async function renderServicesView(container) {
         const payload = {
           customer_id: customer.customer_id,
           owner_id: owner.owner_id,
-          service_name: selectedServiceObj?.name || 'General Service',
+          service_name: selectedServiceObj?.
+            name || 'General Service',
           category: selectedCategoryObj?.name || 'General',
           custom_description: customText || selectedServiceObj?.name,
           date: dateVal,
@@ -450,7 +438,6 @@ export async function renderServicesView(container) {
 
         if (res.success) {
           showToast('Your service request has been sent successfully!', 'success');
-          // Navigate to My Bookings tab
           store.setActiveTab('bookings');
         } else {
           showToast(res.message || 'Failed to submit booking.', 'error');

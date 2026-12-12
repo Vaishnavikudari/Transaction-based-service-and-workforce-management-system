@@ -1,14 +1,3 @@
-/**
- * Tab 3: Customer Service Requests View & Worker Assignment Workflow
- * Implements the core 6-step request acceptance & worker assignment engine:
- * 1. Receive Request (Pending)
- * 2. Identify Requirements (Service, Time Slot, Location)
- * 3. Retrieve Eligible Workers
- * 4. Calculate Workload and Rank Workers
- * 5. Owner Selects Worker
- * 6. Automatically Accept Request & Persist Assignment in Database
- */
-
 import { ownerStore } from '../store.js';
 import { ownerApiGetRequests, ownerApiGetEligibleWorkers, ownerApiAssignWorker } from '../api.js';
 import { showToast } from '../toast.js';
@@ -16,7 +5,7 @@ import { openModal, closeModal } from '../modal.js';
 
 export function renderRequestsView(container) {
   let requests = [];
-  let filterStatus = 'all'; // 'all', 'Pending', 'Accepted', 'Completed'
+  let filterStatus = 'all';
   let isLoading = false;
 
   async function loadData() {
@@ -25,6 +14,12 @@ export function renderRequestsView(container) {
     try {
       const data = await ownerApiGetRequests(ownerStore.getOwnerId());
       requests = data || [];
+      ownerStore.state.requests = requests;
+      const counterEl = document.getElementById('nav-counter-requests');
+      if (counterEl) {
+        const pendingCount = requests.filter(r => r.status.toLowerCase() === 'pending').length;
+        counterEl.textContent = pendingCount;
+      }
     } catch (e) {
       console.error("Requests fetch error:", e);
     }
@@ -48,9 +43,19 @@ export function renderRequestsView(container) {
           <h2 class="view-title">Customer Service Requests</h2>
           <p class="view-subtitle">Incoming bookings, customer specifications, and worker assignment fulfillment</p>
         </div>
-        <div class="view-header-stats-pill">
-          <span class="font-mono" style="font-weight: 750; color: var(--primary-maroon);">${pendingCount}</span>
-          <span>Pending Action Needed</span>
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <button id="btn-refresh-requests" class="btn btn-outline" style="padding: 0.45rem 0.85rem; font-size: 0.82rem; display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            Refresh Requests
+          </button>
+          <div class="view-header-stats-pill">
+            <span class="font-mono" style="font-weight: 750; color: var(--primary-maroon);">${pendingCount}</span>
+            <span>Pending Action Needed</span>
+          </div>
         </div>
       </div>
 
@@ -151,7 +156,16 @@ export function renderRequestsView(container) {
       `)}
     `;
 
-    // Filter switcher buttons
+    const refreshBtn = container.querySelector('#btn-refresh-requests');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', async () => {
+        refreshBtn.disabled = true;
+        refreshBtn.innerHTML = 'Refreshing...';
+        await loadData();
+        showToast('Customer requests refreshed from database.', 'info', 'Requests Updated');
+      });
+    }
+
     container.querySelectorAll('.segmented-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         filterStatus = btn.getAttribute('data-status');
@@ -159,7 +173,6 @@ export function renderRequestsView(container) {
       });
     });
 
-    // View Details Button
     container.querySelectorAll('.view-request-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
@@ -168,7 +181,6 @@ export function renderRequestsView(container) {
       });
     });
 
-    // Assign Worker Modal Trigger
     container.querySelectorAll('.assign-worker-modal-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
@@ -197,11 +209,9 @@ export function renderRequestsView(container) {
     }
   }
 
-  // Section 6.2: Complete 6-Step Assignment Workflow Modal
   async function openAssignmentWorkflowModal(request) {
     const modalId = 'assign-worker-modal';
 
-    // Show initial loading modal while ranking eligible workers
     openModal({
       id: modalId,
       title: `Assign Worker to Request ${request.request_id}`,
@@ -218,14 +228,13 @@ export function renderRequestsView(container) {
       actions: []
     });
 
-    // Retrieve eligible workers matching requirements
     const eligibleWorkers = await ownerApiGetEligibleWorkers(
       ownerStore.getOwnerId(),
       request.service_name,
-      request.preferred_time_slot
+      request.preferred_time_slot,
+      request.booking_id
     );
 
-    // Update modal content with ranked workers and selection buttons
     const content = `
       <div style="padding: 0.5rem 0;">
         
@@ -278,8 +287,10 @@ export function renderRequestsView(container) {
                 </tr>
               </thead>
               <tbody>
-                ${eligibleWorkers.map(w => `
-                  <tr>
+                ${eligibleWorkers.map(w => {
+                  const isConflicted = w.has_conflict;
+                  return `
+                  <tr style="${isConflicted ? 'background: rgba(220, 53, 69, 0.04);' : ''}">
                     <td>
                       <span class="font-mono" style="font-weight: 800; color: ${w.rank === 1 ? 'var(--primary-maroon)' : 'var(--text-primary)'};">
                         #${w.rank}
@@ -296,26 +307,35 @@ export function renderRequestsView(container) {
                       <div class="text-muted" style="font-size: 0.75rem;">${w.pending_jobs} active</div>
                     </td>
                     <td>
-                      ${w.is_recommended_for_distribution ? `
+                      ${isConflicted ? `
+                        <span class="badge" style="background: rgba(220, 53, 69, 0.12); color: #dc3545; font-size: 0.75rem; font-weight: 700; border: 1px solid rgba(220, 53, 69, 0.3);">
+                          ⚠️ Slot Conflict
+                        </span>
+                        <div style="font-size: 0.72rem; color: #dc3545; margin-top: 0.2rem; font-weight: 500;">
+                          ${w.conflict_details || 'Already booked'}
+                        </div>
+                      ` : (w.is_recommended_for_distribution ? `
                         <span class="badge badge-approved" style="font-size: 0.75rem; font-weight: 700;">Recommended (Low Load)</span>
                       ` : (w.rank === 1 ? `
                         <span class="badge badge-pending" style="font-size: 0.75rem; color: var(--primary-maroon);">Heavy Load</span>
                       ` : `
                         <span class="badge badge-neutral" style="font-size: 0.75rem;">Available</span>
-                      `)}
+                      `))}
                     </td>
-                    <td style="text-align: right;">
+                    <td style="text-align: right; min-width: 140px;">
                       <button 
-                        class="btn btn-primary execute-assignment-btn" 
+                        class="btn ${isConflicted ? 'btn-secondary' : 'btn-primary'} execute-assignment-btn" 
                         data-worker-id="${w.worker_id}" 
                         data-worker-name="${w.name}"
-                        style="padding: 0.35rem 0.8rem; font-size: 0.8rem;"
+                        style="padding: 0.35rem 0.8rem; font-size: 0.8rem; white-space: nowrap; ${isConflicted ? 'background: #fff; color: #dc3545; border: 1.5px solid #dc3545; font-weight: 700;' : ''}"
+                        title="${isConflicted ? 'Click to view slot conflict details for this worker' : 'Assign worker to this booking'}"
                       >
-                        Assign & Accept
+                        ${isConflicted ? '⚠️ Assign Worker' : 'Assign & Accept'}
                       </button>
                     </td>
                   </tr>
-                `).join('')}
+                `;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -336,13 +356,22 @@ export function renderRequestsView(container) {
       ]
     });
 
-    // Attach click listeners to execute assignment
     const modalEl = document.getElementById(modalId);
     if (modalEl) {
       modalEl.querySelectorAll('.execute-assignment-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const workerId = btn.getAttribute('data-worker-id');
-          const workerName = btn.getAttribute('data-worker-name');
+          const worker = eligibleWorkers.find(ew => ew.worker_id === workerId);
+          const workerName = worker?.name || btn.getAttribute('data-worker-name') || 'Worker';
+
+          if (worker?.has_conflict) {
+            showToast(
+              `Slot Conflict: Worker ${workerName} is already assigned to another booking (${worker.conflict_details || request.preferred_time_slot}). A worker cannot be assigned to overlapping bookings at the same time. Please choose another available worker.`,
+              'warning',
+              '⚠️ Worker Slot Conflict'
+            );
+            return;
+          }
 
           btn.disabled = true;
           btn.textContent = 'Assigning...';
@@ -361,13 +390,12 @@ export function renderRequestsView(container) {
                 'success',
                 'Request Accepted & Assigned'
               );
-              // Refresh store and view
               await ownerStore.syncWithDatabase();
               loadData();
             } else {
               btn.disabled = false;
               btn.textContent = 'Assign & Accept';
-              showToast(assignRes?.message || 'Assignment failed.', 'error', 'Error');
+              showToast(assignRes?.message || 'Assignment failed.', 'warning', '⚠️ Assignment Conflict');
             }
           } catch (e) {
             btn.disabled = false;

@@ -1,12 +1,3 @@
-/**
- * Tab 1: Worker Management View
- * Features:
- * - Full Worker List with Address, Phone, Status, Skills, Working Time & Hours
- * - Dynamic Availability & Workload (bookings today, completed, pending, remaining)
- * - STRICT 2-FILTER INTERFACE: Only Service Type & Time Slot filters
- * - Workload-Based Worker Ranking (Rank 1 = Highest workload) for work distribution
- */
-
 import { ownerStore } from '../store.js';
 import { ownerApiGetEligibleWorkers, ownerApiGetWorkers } from '../api.js';
 import { showToast } from '../toast.js';
@@ -23,7 +14,6 @@ export function renderWorkersView(container) {
     const state = ownerStore.getState();
     const workers = state.workers || [];
 
-    // Distinct service types/skills and time slots from workers for dropdown options
     const serviceTypeOptions = [
       'All Service Types',
       'Electrician',
@@ -112,7 +102,6 @@ export function renderWorkersView(container) {
       ${isFilterActive ? renderRankedSection(rankedWorkers) : renderFullWorkersList(workers)}
     `;
 
-    // Attach Event Listeners
     const filterBtn = container.querySelector('#apply-filter-btn');
     const resetBtn = container.querySelector('#reset-filter-btn');
     const serviceSelect = container.querySelector('#filter-service-type');
@@ -154,7 +143,6 @@ export function renderWorkersView(container) {
       });
     }
 
-    // Attach row inspection/action listeners
     container.querySelectorAll('.view-worker-modal-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const workerId = btn.getAttribute('data-id');
@@ -163,7 +151,6 @@ export function renderWorkersView(container) {
       });
     });
 
-    // Select worker for request action
     container.querySelectorAll('.select-worker-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const workerId = btn.getAttribute('data-id');
