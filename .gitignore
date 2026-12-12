@@ -18,3 +18,16 @@ yarn-error.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Temporary backups
+*.bak
+backups/
+
+# Temporary verification scripts
+admin-hash-check.ts
+auth-middleware-check.ts

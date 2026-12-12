@@ -1,6 +1,7 @@
 import { customerApi } from '../api.js';
 import { store } from '../store.js';
 import { showToast } from '../toast.js';
+import { showModal } from '../modal.js';
 
 export async function renderBookingsView(container) {
   const customer = store.state.currentCustomer;
@@ -135,7 +136,13 @@ export async function renderBookingsView(container) {
                   ${displayStatus === 'Cancelled' || displayStatus === 'Rejected' ? 'This booking was cancelled or rejected.' : ''}
                 </div>
 
-                <div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  ${b.worker_name && (displayStatus === 'Accepted' || displayStatus === 'In Progress') ? `
+                    <button class="auth-btn-primary btn-track-worker" data-booking-id="${b.booking_id}" style="width: auto; padding: 7px 14px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; background: #0f766e;">
+                      <span>Track Worker</span>
+                    </button>
+                  ` : ''}
+
                   ${displayStatus === 'Completed' && !b.is_reviewed ? `
                     <button class="auth-btn-primary btn-rate-now" data-booking-id="${b.booking_id}" style="width: auto; padding: 7px 16px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">
                       <span>★ Rate & Review</span>
@@ -161,6 +168,220 @@ export async function renderBookingsView(container) {
         store.setActiveTab('reviews');
       });
     });
+
+    // Connect Track Worker buttons
+    listContainer.querySelectorAll('.btn-track-worker').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const bkId = btn.dataset.bookingId;
+        const bk = allBookings.find(item => item.booking_id === bkId);
+        if (bk) openTrackingModal(bk);
+      });
+    });
+  }
+
+  async function openTrackingModal(booking) {
+    const bookingId = booking.booking_id;
+    let mapInstance = null;
+    let workerMarker = null;
+    let socket = null;
+    let isClosed = false;
+
+    const modal = showModal(
+      `Live Worker Tracking — ${bookingId}`,
+      `
+        <div id="cust-tracking-panel">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;">
+            <div>
+              <div style="font-weight: 700; color: #0f172a;">${booking.worker_name || 'Assigned Worker'}</div>
+              <div style="font-size: 0.82rem; color: #64748b;">${booking.service_type || booking.service_name} • ${booking.shop_name || ''}</div>
+            </div>
+            <span id="cust-track-badge" style="padding: 4px 10px; border-radius: 14px; font-size: 0.78rem; font-weight: 700; background: #e0f2fe; color: #0369a1;">Connecting...</span>
+          </div>
+
+          <div id="cust-track-status-msg" style="font-size: 0.85rem; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; background: #f1f5f9; color: #334155;">
+            Fetching latest saved worker location...
+          </div>
+
+          <div id="cust-live-map" style="width: 100%; height: 290px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; margin-bottom: 10px; overflow: hidden;"></div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.82rem; background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <div>
+              <span style="color: #64748b; display: block;">Coordinates</span>
+              <strong id="cust-track-coords" class="font-mono" style="color: #0f172a;">--</strong>
+            </div>
+            <div>
+              <span style="color: #64748b; display: block;">Last Updated</span>
+              <strong id="cust-track-updated" style="color: #0f172a;">--</strong>
+            </div>
+          </div>
+        </div>
+      `
+    );
+
+    const cleanup = () => {
+      isClosed = true;
+      if (socket) {
+        socket.emit('tracking:leave', { booking_id: bookingId });
+        socket.disconnect();
+        socket = null;
+      }
+      if (mapInstance) {
+        try { mapInstance.remove(); } catch {}
+        mapInstance = null;
+      }
+      workerMarker = null;
+    };
+
+    const closeBtn = document.getElementById('modal-close-btn');
+    const backdrop = document.getElementById('modal-container');
+    if (closeBtn) closeBtn.addEventListener('click', cleanup, { once: true });
+    if (backdrop) {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) cleanup();
+      }, { once: true });
+    }
+
+    const badgeEl = modal.querySelector('#cust-track-badge');
+    const msgEl = modal.querySelector('#cust-track-status-msg');
+    const coordsEl = modal.querySelector('#cust-track-coords');
+    const updatedEl = modal.querySelector('#cust-track-updated');
+    const mapEl = modal.querySelector('#cust-live-map');
+
+    function updateMap(lat, lng, label) {
+      if (isClosed || !mapEl) return;
+      if (coordsEl) coordsEl.textContent = `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
+
+      if (typeof L === 'undefined') {
+        mapEl.innerHTML = `
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:16px;text-align:center;">
+            <strong style="color:var(--primary-maroon);">Worker Position</strong>
+            <span class="font-mono" style="margin-top:6px;">${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}</span>
+          </div>
+        `;
+        return;
+      }
+
+      if (!mapInstance) {
+        mapEl.innerHTML = '';
+        mapInstance = L.map(mapEl).setView([lat, lng], 15);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(mapInstance);
+        workerMarker = L.marker([lat, lng]).addTo(mapInstance);
+        if (label) workerMarker.bindPopup(label).openPopup();
+        setTimeout(() => { try { mapInstance?.invalidateSize(); } catch {} }, 100);
+      } else {
+        workerMarker.setLatLng([lat, lng]);
+        if (label) workerMarker.setPopupContent(label);
+        mapInstance.panTo([lat, lng]);
+      }
+    }
+
+    function applyLocationPayload(data) {
+      if (isClosed) return;
+      if (data.work_status === 'Completed' || data.work_status === 'Cancelled') {
+        if (badgeEl) {
+          badgeEl.textContent = data.work_status;
+          badgeEl.style.background = '#e2e8f0';
+          badgeEl.style.color = '#334155';
+        }
+        if (msgEl) {
+          msgEl.textContent = data.message || `Service ${data.work_status.toLowerCase()}. Live tracking has ended.`;
+          msgEl.style.background = '#fef2f2';
+          msgEl.style.color = '#991b1b';
+        }
+        if (coordsEl) coordsEl.textContent = 'Tracking Stopped';
+        if (socket) {
+          socket.emit('tracking:leave', { booking_id: bookingId });
+          socket.disconnect();
+          socket = null;
+        }
+        return;
+      }
+
+      if (data.updated_at && updatedEl) {
+        updatedEl.textContent = new Date(data.updated_at).toLocaleTimeString();
+      }
+
+      if (!data.is_tracking_active || data.latitude === null || data.longitude === null || data.latitude === undefined) {
+        if (badgeEl) {
+          badgeEl.textContent = 'Location Unavailable';
+          badgeEl.style.background = '#fef3c7';
+          badgeEl.style.color = '#92400e';
+        }
+        if (msgEl) {
+          msgEl.textContent = 'Worker location is currently unavailable. Waiting for worker to share GPS.';
+          msgEl.style.background = '#fffbeb';
+          msgEl.style.color = '#92400e';
+        }
+        return;
+      }
+
+      const isStale = Boolean(
+        data.is_stale || (data.updated_at && (Date.now() - new Date(data.updated_at).getTime() > 120000))
+      );
+
+      if (isStale) {
+        if (badgeEl) {
+          badgeEl.textContent = 'Stale Signal';
+          badgeEl.style.background = '#fef3c7';
+          badgeEl.style.color = '#92400e';
+        }
+        if (msgEl) {
+          msgEl.textContent = 'Location signal may be outdated (last update over 2 minutes ago). Showing last known position.';
+          msgEl.style.background = '#fffbeb';
+          msgEl.style.color = '#92400e';
+        }
+      } else {
+        if (badgeEl) {
+          badgeEl.textContent = 'Live GPS Active';
+          badgeEl.style.background = '#dcfce7';
+          badgeEl.style.color = '#166534';
+        }
+        if (msgEl) {
+          msgEl.textContent = `Receiving live updates for ${booking.worker_name || 'assigned worker'}.`;
+          msgEl.style.background = '#f0fdf4';
+          msgEl.style.color = '#166534';
+        }
+      }
+
+      updateMap(Number(data.latitude), Number(data.longitude), `<strong>${booking.worker_name || 'Worker'}</strong><br>${data.work_status || 'Active'}`);
+    }
+
+    // 1. Fetch latest saved DB location on open / refresh
+    const initialRes = await customerApi.getBookingLocation(bookingId);
+    if (isClosed) return;
+    if (initialRes && initialRes.success && initialRes.data) {
+      applyLocationPayload(initialRes.data);
+    } else if (msgEl) {
+      msgEl.textContent = initialRes?.message || 'Unable to load worker location.';
+      msgEl.style.background = '#fef2f2';
+      msgEl.style.color = '#991b1b';
+    }
+
+    // 2. Subscribe to authorized Socket.IO room for real-time updates
+    const token = customerApi.getToken();
+    if (typeof io !== 'undefined' && token && !isClosed && initialRes?.data?.work_status !== 'Completed' && initialRes?.data?.work_status !== 'Cancelled') {
+      socket = io('http://localhost:5000', { auth: { token } });
+      socket.on('connect', () => {
+        socket?.emit('tracking:join', { booking_id: bookingId });
+      });
+      socket.on('tracking:location', (loc) => {
+        if (loc && loc.booking_id === bookingId) {
+          applyLocationPayload(loc);
+        }
+      });
+      socket.on('tracking:status', (st) => {
+        if (st && st.booking_id === bookingId && badgeEl && st.work_status) {
+          badgeEl.textContent = st.work_status;
+        }
+      });
+      socket.on('tracking:stopped', (stopData) => {
+        if (stopData && stopData.booking_id === bookingId) {
+          applyLocationPayload(stopData);
+        }
+      });
+    }
   }
 
   renderList(allBookings);

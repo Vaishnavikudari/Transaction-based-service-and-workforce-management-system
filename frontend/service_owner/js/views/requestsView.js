@@ -10,7 +10,13 @@
  */
 
 import { ownerStore } from '../store.js';
-import { ownerApiGetRequests, ownerApiGetEligibleWorkers, ownerApiAssignWorker } from '../api.js';
+import {
+  ownerApiGetRequests,
+  ownerApiGetEligibleWorkers,
+  ownerApiAssignWorker,
+  ownerApiGetBookingLocation,
+  ownerApiGetToken
+} from '../api.js';
 import { showToast } from '../toast.js';
 import { openModal, closeModal } from '../modal.js';
 
@@ -18,6 +24,25 @@ export function renderRequestsView(container) {
   let requests = [];
   let filterStatus = 'all'; // 'all', 'Pending', 'Accepted', 'Completed'
   let isLoading = false;
+  let selectedTrackBookingId = '';
+  let trackSocket = null;
+  let trackMap = null;
+  let trackMarker = null;
+
+  function cleanupTracking() {
+    if (trackSocket) {
+      if (selectedTrackBookingId) {
+        trackSocket.emit('tracking:leave', { booking_id: selectedTrackBookingId });
+      }
+      trackSocket.disconnect();
+      trackSocket = null;
+    }
+    if (trackMap) {
+      try { trackMap.remove(); } catch {}
+      trackMap = null;
+    }
+    trackMarker = null;
+  }
 
   async function loadData() {
     isLoading = true;
@@ -43,6 +68,18 @@ export function renderRequestsView(container) {
     const pendingCount = requests.filter(r => r.status.toLowerCase() === 'pending').length;
     const acceptedCount = requests.filter(r => r.status.toLowerCase() === 'accepted' || r.status.toLowerCase() === 'assigned').length;
     const completedCount = requests.filter(r => r.status.toLowerCase() === 'completed').length;
+
+    const activeTrackable = requests.filter(
+      r => r.assigned_worker && !['completed', 'cancelled', 'rejected'].includes((r.status || '').toLowerCase())
+    );
+    if (selectedTrackBookingId && !activeTrackable.some(r => r.booking_id === selectedTrackBookingId)) {
+      selectedTrackBookingId = '';
+    }
+    if (!selectedTrackBookingId && activeTrackable.length > 0) {
+      selectedTrackBookingId = activeTrackable[0].booking_id;
+    }
+
+    cleanupTracking();
 
     container.innerHTML = `
       <div class="view-header-row">
@@ -141,6 +178,11 @@ export function renderRequestsView(container) {
                       <button class="btn btn-outline view-request-btn" data-id="${r.booking_id}" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;">
                         Details
                       </button>
+                      ${r.assigned_worker && !['completed', 'cancelled', 'rejected'].includes((r.status || '').toLowerCase()) ? `
+                        <button class="btn btn-outline track-worker-btn" data-id="${r.booking_id}" style="padding: 0.4rem 0.75rem; font-size: 0.8rem; border-color: #0f766e; color: #0f766e;">
+                          Track Worker
+                        </button>
+                      ` : ''}
                       ${r.status === 'Pending' ? `
                         <button class="btn btn-primary assign-worker-modal-btn" data-id="${r.booking_id}" style="padding: 0.4rem 0.85rem; font-size: 0.8rem;">
                           Assign Worker
@@ -154,6 +196,62 @@ export function renderRequestsView(container) {
           </table>
         </div>
       `)}
+
+      <!-- Live Worker GPS Tracking Section -->
+      <div id="owner-live-tracking-section" class="card" style="margin-top: 1.75rem; padding: 1.35rem; border: 1.5px solid var(--subtle-maroon-border);">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+          <div>
+            <h3 style="margin: 0 0 0.25rem 0; font-size: 1.1rem; font-weight: 800; color: var(--primary-maroon);">
+              Live Worker GPS Tracking
+            </h3>
+            <p class="text-muted" style="margin: 0; font-size: 0.85rem;">
+              Real-time location of workers assigned to your active bookings
+            </p>
+          </div>
+          <span id="owner-track-badge" class="badge badge-neutral" style="font-weight: 700;">
+            ${activeTrackable.length > 0 ? 'Connecting...' : 'No Active Dispatch'}
+          </span>
+        </div>
+
+        ${activeTrackable.length === 0 ? `
+          <div class="empty-state" style="padding: 1.25rem;">
+            <div class="empty-state-title" style="font-size: 0.98rem;">No Active Assigned Workers to Track</div>
+            <p class="empty-state-desc" style="margin: 0;">Assign a worker to an active booking to monitor live GPS progress here.</p>
+          </div>
+        ` : `
+          <div class="form-group" style="margin-bottom: 0.9rem;">
+            <label class="form-label" for="owner-track-booking-select" style="font-size: 0.84rem;">Select Active Assignment</label>
+            <select id="owner-track-booking-select" class="form-select">
+              ${activeTrackable.map(r => `
+                <option value="${r.booking_id}" ${r.booking_id === selectedTrackBookingId ? 'selected' : ''}>
+                  ${r.booking_id} — ${r.assigned_worker.name} (${r.service_name} • ${r.customer_name})
+                </option>
+              `).join('')}
+            </select>
+          </div>
+
+          <div id="owner-track-status-msg" style="font-size: 0.84rem; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; background: #f1f5f9; color: #334155;">
+            Fetching latest saved worker location...
+          </div>
+
+          <div id="owner-live-map" style="width: 100%; height: 290px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; margin-bottom: 10px; overflow: hidden;"></div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; font-size: 0.82rem; background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <div>
+              <span style="color: #64748b; display: block;">Assigned Worker</span>
+              <strong id="owner-track-worker-name" style="color: #0f172a;">--</strong>
+            </div>
+            <div>
+              <span style="color: #64748b; display: block;">Coordinates</span>
+              <strong id="owner-track-coords" class="font-mono" style="color: #0f172a;">--</strong>
+            </div>
+            <div>
+              <span style="color: #64748b; display: block;">Last Updated</span>
+              <strong id="owner-track-updated" style="color: #0f172a;">--</strong>
+            </div>
+          </div>
+        `}
+      </div>
     `;
 
     // Filter switcher buttons
@@ -181,6 +279,182 @@ export function renderRequestsView(container) {
         if (req) openAssignmentWorkflowModal(req);
       });
     });
+
+    // Track Worker Button & Selector
+    container.querySelectorAll('.track-worker-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        if (!id) return;
+        selectedTrackBookingId = id;
+        const selectEl = container.querySelector('#owner-track-booking-select');
+        if (selectEl) selectEl.value = id;
+        initOwnerTracking(id);
+        const sectionEl = container.querySelector('#owner-live-tracking-section');
+        if (sectionEl) sectionEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    });
+
+    const trackSelect = container.querySelector('#owner-track-booking-select');
+    if (trackSelect) {
+      trackSelect.addEventListener('change', (e) => {
+        selectedTrackBookingId = e.target.value;
+        initOwnerTracking(selectedTrackBookingId);
+      });
+    }
+
+    if (selectedTrackBookingId) {
+      initOwnerTracking(selectedTrackBookingId);
+    }
+  }
+
+  async function initOwnerTracking(bookingId) {
+    cleanupTracking();
+    selectedTrackBookingId = bookingId;
+    if (!bookingId) return;
+
+    const req = requests.find(r => r.booking_id === bookingId);
+    const badgeEl = container.querySelector('#owner-track-badge');
+    const msgEl = container.querySelector('#owner-track-status-msg');
+    const workerEl = container.querySelector('#owner-track-worker-name');
+    const coordsEl = container.querySelector('#owner-track-coords');
+    const updatedEl = container.querySelector('#owner-track-updated');
+    const mapEl = container.querySelector('#owner-live-map');
+
+    if (workerEl) workerEl.textContent = req?.assigned_worker?.name || '--';
+
+    function updateOwnerMap(lat, lng, label) {
+      if (!mapEl) return;
+      if (coordsEl) coordsEl.textContent = `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
+
+      if (typeof L === 'undefined') {
+        mapEl.innerHTML = `
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:16px;text-align:center;">
+            <strong style="color:var(--primary-maroon);">Worker Position</strong>
+            <span class="font-mono" style="margin-top:6px;">${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}</span>
+          </div>
+        `;
+        return;
+      }
+
+      if (!trackMap) {
+        mapEl.innerHTML = '';
+        trackMap = L.map(mapEl).setView([lat, lng], 15);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(trackMap);
+        trackMarker = L.marker([lat, lng]).addTo(trackMap);
+        if (label) trackMarker.bindPopup(label).openPopup();
+        setTimeout(() => { try { trackMap?.invalidateSize(); } catch {} }, 100);
+      } else {
+        trackMarker.setLatLng([lat, lng]);
+        if (label) trackMarker.setPopupContent(label);
+        trackMap.panTo([lat, lng]);
+      }
+    }
+
+    function applyOwnerLocation(data) {
+      if (selectedTrackBookingId !== bookingId) return;
+      if (workerEl && data.worker_name) workerEl.textContent = data.worker_name;
+
+      if (data.work_status === 'Completed' || data.work_status === 'Cancelled') {
+        if (badgeEl) {
+          badgeEl.textContent = data.work_status;
+          badgeEl.className = 'badge badge-neutral';
+        }
+        if (msgEl) {
+          msgEl.textContent = data.message || `Service ${data.work_status.toLowerCase()}. Live tracking has ended.`;
+          msgEl.style.background = '#fef2f2';
+          msgEl.style.color = '#991b1b';
+        }
+        if (coordsEl) coordsEl.textContent = 'Tracking Stopped';
+        cleanupTracking();
+        return;
+      }
+
+      if (data.updated_at && updatedEl) {
+        updatedEl.textContent = new Date(data.updated_at).toLocaleTimeString();
+      }
+
+      if (!data.is_tracking_active || data.latitude === null || data.longitude === null || data.latitude === undefined) {
+        if (badgeEl) {
+          badgeEl.textContent = 'Location Unavailable';
+          badgeEl.className = 'badge badge-pending';
+        }
+        if (msgEl) {
+          msgEl.textContent = 'Worker location is currently unavailable. Waiting for worker GPS signal.';
+          msgEl.style.background = '#fffbeb';
+          msgEl.style.color = '#92400e';
+        }
+        return;
+      }
+
+      const isStale = Boolean(
+        data.is_stale || (data.updated_at && (Date.now() - new Date(data.updated_at).getTime() > 120000))
+      );
+
+      if (isStale) {
+        if (badgeEl) {
+          badgeEl.textContent = 'Stale Signal';
+          badgeEl.className = 'badge badge-pending';
+        }
+        if (msgEl) {
+          msgEl.textContent = 'Location signal is outdated (last update over 2 minutes ago). Showing last known position.';
+          msgEl.style.background = '#fffbeb';
+          msgEl.style.color = '#92400e';
+        }
+      } else {
+        if (badgeEl) {
+          badgeEl.textContent = 'Live GPS Active';
+          badgeEl.className = 'badge badge-approved';
+        }
+        if (msgEl) {
+          msgEl.textContent = `Receiving live GPS updates for ${req?.assigned_worker?.name || 'assigned worker'}.`;
+          msgEl.style.background = '#f0fdf4';
+          msgEl.style.color = '#166534';
+        }
+      }
+
+      updateOwnerMap(
+        Number(data.latitude),
+        Number(data.longitude),
+        `<strong>${req?.assigned_worker?.name || data.worker_name || 'Worker'}</strong><br>${data.work_status || 'Active'}`
+      );
+    }
+
+    // 1. Fetch latest saved DB location on open / refresh
+    const res = await ownerApiGetBookingLocation(bookingId);
+    if (selectedTrackBookingId !== bookingId) return;
+    if (res && res.success && res.data) {
+      applyOwnerLocation(res.data);
+    } else if (msgEl) {
+      msgEl.textContent = res?.message || 'Unable to load worker location.';
+      msgEl.style.background = '#fef2f2';
+      msgEl.style.color = '#991b1b';
+    }
+
+    // 2. Subscribe to authorized Socket.IO room for automatic updates
+    const token = ownerApiGetToken();
+    if (typeof io !== 'undefined' && token && res?.data?.work_status !== 'Completed' && res?.data?.work_status !== 'Cancelled') {
+      trackSocket = io('http://localhost:5000', { auth: { token } });
+      trackSocket.on('connect', () => {
+        trackSocket?.emit('tracking:join', { booking_id: bookingId });
+      });
+      trackSocket.on('tracking:location', (loc) => {
+        if (loc && loc.booking_id === bookingId) {
+          applyOwnerLocation(loc);
+        }
+      });
+      trackSocket.on('tracking:status', (st) => {
+        if (st && st.booking_id === bookingId && badgeEl && st.work_status) {
+          badgeEl.textContent = st.work_status;
+        }
+      });
+      trackSocket.on('tracking:stopped', (stopData) => {
+        if (stopData && stopData.booking_id === bookingId) {
+          applyOwnerLocation(stopData);
+        }
+      });
+    }
   }
 
   function renderRequestStatusBadge(status) {
@@ -189,6 +463,7 @@ export function renderRequestsView(container) {
       case 'Assigned':
         return `<span class="badge badge-approved" style="font-weight: 700;">Accepted</span>`;
       case 'In-Progress':
+      case 'In_Progress':
       case 'In Progress':
         return `<span class="badge badge-pending" style="color: var(--primary-maroon); border-color: var(--primary-maroon);">In Progress</span>`;
       case 'Completed':

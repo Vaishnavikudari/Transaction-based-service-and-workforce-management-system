@@ -86,5 +86,27 @@ export const customerApi = {
   submitReview: (payload) => request('/reviews', {
     method: 'POST',
     body: JSON.stringify(payload)
-  })
+  }),
+
+  // Live Worker Tracking (shared worker location endpoint, customer-scoped by JWT)
+  getToken: () => getCustomerToken(),
+
+  getBookingLocation: async (bookingId) => {
+    const token = getCustomerToken();
+    try {
+      const res = await fetch(`http://localhost:5000/api/worker/assignments/${encodeURIComponent(bookingId)}/location`, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
+      });
+      if (res.status === 401) {
+        window.dispatchEvent(new CustomEvent('customer:unauthorized'));
+      }
+      return await res.json();
+    } catch (error) {
+      console.error('Error fetching worker location:', error);
+      return { success: false, message: 'Unable to retrieve live worker location.' };
+    }
+  }
 };

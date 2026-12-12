@@ -7,6 +7,7 @@ import {
   AuthenticatedRequest,
   requireRole
 } from "../middleware/auth.middleware";
+import { emitTrackingLocation, emitTrackingStatus, emitTrackingStopped } from "../config/socket";
 const router = Router();
 
 // Format time utility
@@ -541,10 +542,12 @@ router.post(
       const dbStatus = mapDisplayToDbStatus(cleanStatus);
 
       if (cleanStatus === "Travelling") {
-        // Travelling doesn't change DB work_status (stays Scheduled) but we update booking to In_Progress
-        // Actually, let's keep it simple: Travelling is a UI concept.
-        // The worker stays "Scheduled" in DB but the booking moves to Assigned (already is).
-        // We just acknowledge the transition.
+        // Travelling doesn't change DB work_status (stays Scheduled)
+        emitTrackingStatus(bookingId, {
+          booking_id: bookingId,
+          work_status: "Travelling",
+          booking_status: assignment.booking.status || "Assigned"
+        });
         return res.json({
           success: true,
           message: "Status updated to Travelling.",
@@ -642,6 +645,23 @@ router.post(
         };
       });
 
+      if (result.status === 200 && result.data) {
+        if (cleanStatus === "Completed") {
+          emitTrackingStopped(bookingId, {
+            booking_id: bookingId,
+            work_status: "Completed",
+            is_tracking_active: false,
+            message: "Service completed. Live tracking has ended."
+          });
+        } else {
+          emitTrackingStatus(bookingId, {
+            booking_id: bookingId,
+            work_status: cleanStatus,
+            booking_status: result.data.booking_status
+          });
+        }
+      }
+
       return res.status(result.status).json({
         success: result.status === 200,
         message: result.message,
@@ -698,7 +718,10 @@ router.post(
         },
         select: {
           assignment_id: true,
-          work_status: true
+          work_status: true,
+          booking: {
+            select: { status: true }
+          }
         }
       });
 
@@ -709,11 +732,11 @@ router.post(
         });
       }
 
-      // Don't allow location updates for completed assignments
-      if (assignment.work_status === "Completed") {
+      // Don't allow location updates for completed or cancelled assignments
+      if (assignment.work_status === "Completed" || assignment.booking?.status === "Cancelled") {
         return res.status(409).json({
           success: false,
-          message: "Cannot update location for a completed assignment."
+          message: "Cannot update location for a completed or cancelled assignment."
         });
       }
 
@@ -747,6 +770,18 @@ router.post(
         }
       });
 
+      const updatedAtIso = new Date().toISOString();
+
+      emitTrackingLocation(cleanBookingId, {
+        booking_id: cleanBookingId,
+        worker_id: authenticatedWorkerId,
+        latitude: lat,
+        longitude: lng,
+        work_status: assignment.work_status || "Scheduled",
+        is_tracking_active: true,
+        updated_at: updatedAtIso
+      });
+
       res.json({
         success: true,
         message: "Location updated.",
@@ -754,7 +789,7 @@ router.post(
           booking_id: cleanBookingId,
           latitude: lat,
           longitude: lng,
-          updated_at: new Date().toISOString()
+          updated_at: updatedAtIso
         }
       });
     } catch (error: any) {
@@ -827,15 +862,22 @@ router.get(
         });
       }
 
-      // Check if completed -> live location MUST NOT be exposed
-      if (assignment.work_status === "Completed" || assignment.booking?.status === "Completed") {
+      // Check if completed or cancelled -> live location MUST NOT be exposed
+      if (
+        assignment.work_status === "Completed" ||
+        assignment.booking?.status === "Completed" ||
+        assignment.booking?.status === "Cancelled"
+      ) {
+        const isCancelled = assignment.booking?.status === "Cancelled";
         return res.json({
           success: true,
           data: {
             booking_id: bookingId,
             is_tracking_active: false,
-            work_status: "Completed",
-            message: "Service completed. Live tracking has ended."
+            work_status: isCancelled ? "Cancelled" : "Completed",
+            message: isCancelled
+              ? "Booking cancelled. Live tracking has ended."
+              : "Service completed. Live tracking has ended."
           }
         });
       }
@@ -846,6 +888,11 @@ router.get(
 
       const lat = rawLat === null ? null : Number(rawLat);
       const lng = rawLng === null ? null : Number(rawLng);
+      const updatedAt = tracking ? tracking.updated_at || tracking.last_updated : null;
+      const STALE_AFTER_SECONDS = 120;
+      const isStale = Boolean(
+        updatedAt && (Date.now() - new Date(updatedAt).getTime() > STALE_AFTER_SECONDS * 1000)
+      );
 
       res.json({
         success: true,
@@ -854,7 +901,7 @@ router.get(
           worker_id: assignment.worker.worker_id,
           worker_name: assignment.worker.name,
           worker_phone: assignment.worker.phone,
-          work_status: assignment.work_status,
+          work_status: assignment.work_status || "Scheduled",
           latitude: lat,
           longitude: lng,
           is_tracking_active:
@@ -863,7 +910,9 @@ router.get(
             lng !== null &&
             Number.isFinite(lat) &&
             Number.isFinite(lng),
-          updated_at: tracking ? tracking.updated_at || tracking.last_updated : assignment.assigned_at,
+          is_stale: isStale,
+          stale_after_seconds: STALE_AFTER_SECONDS,
+          updated_at: updatedAt || assignment.assigned_at,
           customer_name: assignment.booking?.customer?.name,
           service_location: assignment.booking?.customer?.address,
           service_type: assignment.booking?.service?.service_name,

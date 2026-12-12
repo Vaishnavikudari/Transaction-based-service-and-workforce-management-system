@@ -333,13 +333,13 @@ router.post("/login", async (req: Request, res: Response) => {
 
     const owner = hasEmail
       ? await prisma.service_owner.findUnique({
-          where: { email: email.trim().toLowerCase() },
-          select: ownerSelect
-        })
+        where: { email: email.trim().toLowerCase() },
+        select: ownerSelect
+      })
       : await prisma.service_owner.findUnique({
-          where: { owner_id: owner_id.trim() },
-          select: ownerSelect
-        });
+        where: { owner_id: owner_id.trim() },
+        select: ownerSelect
+      });
 
     if (!owner || !owner.password_hash) {
       return res.status(401).json({
@@ -1650,7 +1650,7 @@ router.post(
       });
     } catch (error: any) {
       if (writtenFilePath) {
-        await fs.promises.unlink(writtenFilePath).catch(() => {});
+        await fs.promises.unlink(writtenFilePath).catch(() => { });
       }
       console.error("Submit document error:", error);
       return res.status(500).json({

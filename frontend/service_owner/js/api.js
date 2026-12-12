@@ -245,3 +245,21 @@ export async function ownerApiGetPayments() {
   }
   return null;
 }
+
+// Live Worker Tracking for an active booking owned by this Service Owner
+export function ownerApiGetToken() {
+  return getAuthToken();
+}
+
+export async function ownerApiGetBookingLocation(bookingId) {
+  try {
+    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/assignments/${encodeURIComponent(bookingId)}/location`, {
+      headers: getAuthHeaders()
+    });
+    const { json } = await handleApiResponse(res);
+    return json || { success: false, message: 'Unable to retrieve worker location.' };
+  } catch (e) {
+    console.warn("ownerApiGetBookingLocation error:", e);
+    return { success: false, message: 'Network error while fetching worker location.' };
+  }
+}

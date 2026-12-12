@@ -11,6 +11,7 @@ import { showToast } from './toast.js';
 class LocationTracker {
   constructor() {
     this.watchId = null;
+    this.pollInterval = null;
     this.activeBookingId = null;
     this.lastPushedTime = 0;
     this.minPushIntervalMs = 5000; // Push coordinates every 5 seconds maximum to save battery/bandwidth
@@ -36,7 +37,7 @@ class LocationTracker {
     this.activeBookingId = bookingId;
 
     const geoOptions = {
-      enableHighAccuracy: true,
+      enableHighAccuracy: false,
       maximumAge: 3000,
       timeout: 10000
     };
@@ -70,17 +71,24 @@ class LocationTracker {
         userMsg = 'Location request timed out. Enable location permission to use live tracking.';
       }
 
-      // Halt tracking on permission denied or unavailable — never send fabricated coordinates
-      this.stopTracking();
-      showToast(userMsg, 'warning', 'Location Unavailable');
+      // Halt tracking immediately on permission denied; never send fabricated coordinates
+      if (err.code === err.PERMISSION_DENIED) {
+        this.stopTracking();
+        showToast(userMsg, 'warning', 'Location Unavailable');
+      }
       if (onErrorCallback) onErrorCallback(err, userMsg);
     };
 
     // Initial position fetch
     navigator.geolocation.getCurrentPosition(handlePosition, handleError, geoOptions);
 
-    // Continuous watch
+    // Continuous watch + periodic refresh while tracking is active
     this.watchId = navigator.geolocation.watchPosition(handlePosition, handleError, geoOptions);
+    this.pollInterval = setInterval(() => {
+      if (this.isTracking() && this.activeBookingId) {
+        navigator.geolocation.getCurrentPosition(handlePosition, () => {}, geoOptions);
+      }
+    }, this.minPushIntervalMs + 250);
 
     workerStore.setTrackingState(true);
     return true;
@@ -88,6 +96,10 @@ class LocationTracker {
 
   // CRITICAL REQUIREMENT: Complete and definitive tracking halt
   stopTracking() {
+    if (this.pollInterval !== null) {
+      clearInterval(this.pollInterval);
+      this.pollInterval = null;
+    }
     if (this.watchId !== null) {
       navigator.geolocation.clearWatch(this.watchId);
       this.watchId = null;
