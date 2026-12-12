@@ -383,3 +383,124 @@
   font-size: 12px;
   font-weight: 700;
 }
+
+.cs-schedule-section {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #f0e7e7;
+}
+
+.cs-schedule-section > strong {
+  display: block;
+  margin-bottom: 6px;
+  color: #6c5555;
+  font-size: 0.78rem;
+}
+
+.cs-schedule-fit {
+  display: inline-block;
+  color: #501010;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Exclusion Summary Panel (White & Maroon Theme) */
+.cs-exclusion-panel {
+  margin-top: 24px;
+  background: #ffffff;
+  border: 1px solid #eadede;
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 3px 12px rgba(112, 17, 17, 0.04);
+}
+
+.cs-exclusion-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f0e7e7;
+}
+
+.cs-exclusion-header h4 {
+  margin: 0;
+  color: #501010;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.cs-exclusion-header p {
+  margin: 4px 0 0;
+  color: #887777;
+  font-size: 0.82rem;
+}
+
+.cs-exclusion-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cs-exclusion-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #f8f1f1;
+  border: 1px solid #ead6d6;
+  color: #701111;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.cs-exclusion-list {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cs-exclusion-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #fffafa;
+  border: 1px solid #f0e7e7;
+  border-radius: 10px;
+}
+
+.cs-exclusion-worker {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cs-exclusion-worker strong {
+  color: #501010;
+  font-size: 0.88rem;
+}
+
+.cs-exclusion-reason-col {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cs-exclusion-reason-badge {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #f8eeee;
+  border: 1px solid #e6bebe;
+  color: #701111;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.cs-exclusion-detail {
+  color: #6c5555;
+  font-size: 0.8rem;
+}

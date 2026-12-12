@@ -229,7 +229,40 @@ export async function ownerApiSearchCandidates(data) {
     return {
       success: false,
       message: 'Cannot connect to backend. Please check that the backend server is running.',
-      candidates: []
+      candidates: [],
+      excluded: [],
+      exclusion_summary: null
+    };
+  }
+}
+
+// Engine 3: Get ranked eligible candidates & exclusion summary for a booking request
+export async function ownerApiGetRequestCandidates(bookingId, ownerId) {
+  try {
+    const params = new URLSearchParams();
+    if (ownerId) params.append('owner_id', ownerId);
+    const res = await fetch(
+      `${BACKEND_BASE_URL}/api/owner/requests/${encodeURIComponent(bookingId)}/candidates?${params.toString()}`
+    );
+    const json = await res.json();
+    if (!res.ok) {
+      return {
+        success: false,
+        message: json?.message || 'Failed to evaluate Engine 3 candidates.',
+        candidates: [],
+        excluded: [],
+        exclusion_summary: null
+      };
+    }
+    return json;
+  } catch (e) {
+    console.warn('ownerApiGetRequestCandidates error:', e);
+    return {
+      success: false,
+      message: 'Engine 3 candidate endpoint unreachable.',
+      candidates: [],
+      excluded: [],
+      exclusion_summary: null
     };
   }
 }

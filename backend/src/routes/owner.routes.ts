@@ -1,10 +1,11 @@
 import { Router, Request, Response } from "express";
 import { pool, prisma } from "../config/prisma";
 import { getSingleParam } from "../utils/routeParams";
-import { searchCandidatesController } from "../controllers/owner.controller";
+import { searchCandidatesController, getBookingCandidatesController } from "../controllers/owner.controller";
 const router = Router();
 // Candidate Search API
 router.post("/candidates/search", searchCandidatesController);
+router.get("/requests/:booking_id/candidates", getBookingCandidatesController);
 
 
 // Helper to format Time object or string to clean 12-hour "hh:mm AM/PM"

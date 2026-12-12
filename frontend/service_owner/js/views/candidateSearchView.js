@@ -5,8 +5,20 @@ import { showToast } from '../toast.js';
 let searchState = {
   loading: false,
   candidates: [],
+  excluded: [],
+  exclusionSummary: null,
   searched: false,
   error: ''
+};
+
+const EXCLUSION_REASON_LABELS = {
+  unverified: 'Unverified',
+  inactive: 'Inactive',
+  absent: 'Absent / On Leave',
+  category_mismatch: 'Category Mismatch',
+  skill_mismatch: 'Skill Mismatch',
+  outside_schedule: 'Outside Schedule',
+  overlapping_assignment: 'Overlapping Assignment'
 };
 
 function escapeHTML(value) {
@@ -23,16 +35,29 @@ function escapeHTML(value) {
 }
 
 function formatSkills(worker) {
-  const skills = worker.worker_skill || [];
+  const matched = Array.isArray(worker.matched_skills) ? worker.matched_skills : [];
+  const allSkills = Array.isArray(worker.worker_skill)
+    ? worker.worker_skill.map(s => (typeof s === 'string' ? s : s.skill_name))
+    : [];
+  const displaySkills = matched.length > 0 ? matched : allSkills;
 
-  if (!skills.length) {
+  if (!displaySkills.length) {
     return '<span class="cs-muted">No skills listed</span>';
   }
 
-  return skills.map(skill => {
-    const name = typeof skill === 'string' ? skill : skill.skill_name;
-    return `<span class="cs-skill">${escapeHTML(name)}</span>`;
-  }).join('');
+  return displaySkills.map(name => `<span class="cs-skill">${escapeHTML(name)}</span>`).join('');
+}
+
+function formatScheduleFit(worker) {
+  const fit = worker.schedule_fit;
+  if (!fit) {
+    return '<span class="cs-muted">Schedule verified</span>';
+  }
+  return `
+    <span class="cs-schedule-fit">
+      ${escapeHTML(fit.working_days)} • ${escapeHTML(fit.slot_start)} – ${escapeHTML(fit.slot_end)}
+    </span>
+  `;
 }
 
 function renderCandidates(candidates) {
@@ -40,38 +65,91 @@ function renderCandidates(candidates) {
     return `
       <div class="cs-empty">
         <div class="cs-empty-icon">🔍</div>
-        <h3>No workers found</h3>
-        <p>Try changing the category, skills, date, or time slot.</p>
+        <h3>No eligible workers found</h3>
+        <p>Try changing the category, skills, date, or time slot. Check the exclusion summary below for details.</p>
       </div>
     `;
   }
 
-  return candidates.map((worker, index) => `
-    <div class="cs-candidate-card">
-      <div class="cs-candidate-header">
-        <div class="cs-avatar">👷</div>
-        <div class="cs-candidate-info">
-          <h3>${escapeHTML(worker.worker_id || 'Worker')}</h3>
-          <span class="cs-category">${escapeHTML(worker.worker_type || 'Worker')}</span>
+  return candidates.map((worker, index) => {
+    const rankNum = Number(worker.rank ?? index + 1);
+    const displayName = worker.worker_name || worker.name || worker.worker_id || 'Worker';
+    return `
+      <div class="cs-candidate-card">
+        <div class="cs-candidate-header">
+          <div class="cs-avatar">👷</div>
+          <div class="cs-candidate-info">
+            <h3>${escapeHTML(displayName)}</h3>
+            <span class="cs-category">${escapeHTML(worker.worker_id || '')} • ${escapeHTML(worker.worker_type || 'Worker')}</span>
+          </div>
+          <span class="cs-available-badge">Available</span>
         </div>
-        <span class="cs-available-badge">Available</span>
+
+        <div class="cs-rank-workload">
+          <span class="cs-rank-badge">Rank #${rankNum}</span>
+          <span class="cs-workload-badge">
+            ${Number(worker.workload_jobs ?? 0)} active job(s)
+          </span>
+        </div>
+
+        <div class="cs-schedule-section">
+          <strong>Schedule Fit</strong>
+          <div>${formatScheduleFit(worker)}</div>
+        </div>
+
+        <div class="cs-skills-section">
+          <strong>Matched Skills</strong>
+          <div class="cs-skills-list">
+            ${formatSkills(worker)}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderExclusionSummary(excluded, summary) {
+  if (!summary || summary.excluded_count === 0) {
+    return '';
+  }
+
+  const reasonEntries = Object.entries(summary.reasons || {})
+    .filter(([, count]) => count > 0);
+
+  return `
+    <div class="cs-exclusion-panel">
+      <div class="cs-exclusion-header">
+        <div>
+          <h4>Exclusion Summary</h4>
+          <p>${Number(summary.excluded_count)} of ${Number(summary.total_evaluated)} worker(s) excluded by Engine 3 eligibility rules</p>
+        </div>
+        <div class="cs-exclusion-pills">
+          ${reasonEntries.map(([reason, count]) => `
+            <span class="cs-exclusion-pill">
+              ${escapeHTML(EXCLUSION_REASON_LABELS[reason] || reason)}: ${Number(count)}
+            </span>
+          `).join('')}
+        </div>
       </div>
 
-      <div class="cs-rank-workload">
-        <span class="cs-rank-badge">Rank #${index + 1}</span>
-        <span class="cs-workload-badge">
-          ${Number(worker.workload_jobs ?? 0)} active job(s)
-        </span>
-      </div>
-
-      <div class="cs-skills-section">
-        <strong>Skills</strong>
-        <div class="cs-skills-list">
-          ${formatSkills(worker)}
+      ${excluded && excluded.length > 0 ? `
+        <div class="cs-exclusion-list">
+          ${excluded.map(item => `
+            <div class="cs-exclusion-item">
+              <div class="cs-exclusion-worker">
+                <strong>${escapeHTML(item.worker_name || item.worker_id)}</strong>
+                <span class="cs-category">${escapeHTML(item.worker_id)} • ${escapeHTML(item.worker_type || '')}</span>
+              </div>
+              <div class="cs-exclusion-reason-col">
+                <span class="cs-exclusion-reason-badge">${escapeHTML(EXCLUSION_REASON_LABELS[item.reason] || item.reason)}</span>
+                <span class="cs-exclusion-detail">${escapeHTML(item.detail)}</span>
+              </div>
+            </div>
+          `).join('')}
         </div>
-      </div>
+      ` : ''}
     </div>
-  `).join('');
+  `;
 }
 
 function renderResults(container) {
@@ -111,12 +189,13 @@ function renderResults(container) {
 
   resultsContainer.innerHTML = `
     <div class="cs-results-heading">
-      <h3>Search Results</h3>
-      <span class="cs-result-count">${searchState.candidates.length} worker(s)</span>
+      <h3>Search Results (Ranked by Lowest Active Workload)</h3>
+      <span class="cs-result-count">${searchState.candidates.length} eligible worker(s)</span>
     </div>
     <div class="cs-candidates-grid">
       ${renderCandidates(searchState.candidates)}
     </div>
+    ${renderExclusionSummary(searchState.excluded, searchState.exclusionSummary)}
   `;
 }
 
@@ -124,6 +203,8 @@ export function renderCandidateSearchView(container) {
   searchState = {
     loading: false,
     candidates: [],
+    excluded: [],
+    exclusionSummary: null,
     searched: false,
     error: ''
   };
@@ -133,7 +214,7 @@ export function renderCandidateSearchView(container) {
       <div class="cs-page-header">
         <div>
           <h2>Worker Search</h2>
-          <p>Find eligible workers based on skills, service category, and availability.</p>
+          <p>Find eligible workers based on skills, service category, attendance, and availability.</p>
         </div>
       </div>
 
@@ -244,11 +325,6 @@ export function renderCandidateSearchView(container) {
       return;
     }
 
-    if (!skillsInput) {
-      showToast('Please enter at least one required skill.', 'warning');
-      return;
-    }
-
     const requiredSkills = skillsInput
       ? skillsInput.split(',').map(skill => skill.trim()).filter(Boolean)
       : [];
@@ -269,6 +345,8 @@ export function renderCandidateSearchView(container) {
     searchState.searched = false;
     searchState.error = '';
     searchState.candidates = [];
+    searchState.excluded = [];
+    searchState.exclusionSummary = null;
 
     const searchButton = container.querySelector('#cs-search-btn');
     searchButton.disabled = true;
@@ -283,6 +361,8 @@ export function renderCandidateSearchView(container) {
         searchState.error = response?.message || 'Worker search failed.';
       } else {
         searchState.candidates = response.candidates || [];
+        searchState.excluded = response.excluded || [];
+        searchState.exclusionSummary = response.exclusion_summary || null;
         searchState.searched = true;
       }
     } catch (error) {

@@ -1,0 +1,376 @@
+{
+  "timestamp": "2026-12-12T18:23:50.158Z",
+  "frontendUrl": "http://localhost:5173/service_owner/",
+  "backendUrl": "http://localhost:5000",
+  "browser": "Microsoft Edge (Playwright channel: msedge)",
+  "playwrightVersion": "1.66.0",
+  "results": [
+    {
+      "name": "Service Owner login",
+      "status": "PASS",
+      "detail": "Login form rendered, SO-101 authenticated, dashboard opened (Apex Electrical & Engineering Solutions).",
+      "screenshot": "01_login_page.png, 02_dashboard_workers.png"
+    },
+    {
+      "name": "Existing Worker Dossier modal",
+      "status": "PASS",
+      "detail": "Opened \"Worker Dossier — Santosh Kumar\" showing WK-201 profile, schedule, skills, and workload; closed cleanly.",
+      "screenshot": "03_worker_details_modal.png"
+    },
+    {
+      "name": "Worker search",
+      "status": "PASS",
+      "detail": "Returned 1 candidate(s) (WK-201 Santosh Kumar) via POST /api/owner/candidates/search.",
+      "screenshot": "04_worker_search_results.png"
+    },
+    {
+      "name": "Candidate ranking",
+      "status": "PASS",
+      "detail": "Rendered 2 candidates matching backend order: WK-201(0), WK-203(4).",
+      "screenshot": "05_worker_search_multi_ranked.png"
+    },
+    {
+      "name": "Candidate details",
+      "status": "PASS",
+      "detail": "Verified worker_name, worker_id, worker_type, Rank #, workload_jobs, schedule_fit, and matched_skills across 2 card(s).",
+      "screenshot": "04_worker_search_results.png, 05_worker_search_multi_ranked.png"
+    },
+    {
+      "name": "Exclusion summary",
+      "status": "PASS",
+      "detail": "Rendered exclusion summary counts, reason pills (3), and per-worker exclusion details (4).",
+      "screenshot": "04_worker_search_results.png, 05_worker_search_multi_ranked.png"
+    },
+    {
+      "name": "Empty candidate handling",
+      "status": "PASS",
+      "detail": "Empty search rendered \"No eligible workers found\" with 6 exclusions.",
+      "screenshot": "06_worker_search_empty.png"
+    },
+    {
+      "name": "Invalid input handling",
+      "status": "PASS",
+      "detail": "Invalid time range (14:00 >= 10:00) showed toast \"End time must be later than start time.\" without sending an API request.",
+      "screenshot": "07_worker_search_validation.png"
+    },
+    {
+      "name": "Assignment modal",
+      "status": "PASS",
+      "detail": "Modal opened with loading state, rendered Engine 3 BK-3029 candidate (WK-201 Santosh Kumar), and kept Assign & Accept disabled with 0 auto-selected/auto-assigned workers.",
+      "screenshot": "09_assignment_modal.png"
+    },
+    {
+      "name": "Manual candidate selection",
+      "status": "PASS",
+      "detail": "Verified zero auto-selection on load, manual selection of WK-201 (\"Selected Worker: Santosh Kumar (ID: WK-201)\"), button enablement, and multi-candidate switching (WK-201 -> WK-203).",
+      "screenshot": "09b_manual_selection_active.png"
+    },
+    {
+      "name": "Cancel and close behavior",
+      "status": "PASS",
+      "detail": "Cancel button and Escape closed modal cleanly; live DB confirmed BK-3029 remained Pending and Unassigned.",
+      "screenshot": "09_assignment_modal.png"
+    },
+    {
+      "name": "Assignment request construction",
+      "status": "PASS",
+      "detail": "Verified ownerApiAssignWorker sends POST /api/owner/requests/BK-3029/assign with {\"worker_id\":\"WK-201\",\"owner_id\":\"SO-101\"} (intercepted before DB write).",
+      "screenshot": "09b_manual_selection_active.png"
+    },
+    {
+      "name": "Desktop and mobile UI",
+      "status": "PASS",
+      "detail": "Engine 3 .candidate-search-view fits desktop (1235px <= 1235px) and mobile (345px <= 345px); pre-existing #app-header overflows 390px viewport (423px > 390px).",
+      "screenshot": "10_mobile_viewport.png"
+    },
+    {
+      "name": "Error handling",
+      "status": "PASS",
+      "detail": "Verified Worker Search network abort, Assignment modal 500 error UI, missing optional field fallbacks, and XSS escaping (0 injected nodes).",
+      "screenshot": "11_search_network_error.png, 13_assignment_modal_error.png"
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "simulatedConsoleErrors": [
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Failed to load resource: net::ERR_FAILED",
+    "ownerApiSearchCandidates error: TypeError: Failed to fetch\n    at ownerApiSearchCandidates (http://localhost:5173/service_owner/js/api.js:207:23)\n    at HTMLFormElement.<anonymous> (http://localhost:5173/service_owner/js/views/candidateSearchView.js:358:30)"
+  ],
+  "pageErrors": [
+    "The requested module '../modal.js' does not provide an export named 'showModal'"
+  ],
+  "failedRequests": [],
+  "e3NetworkLog": [
+    {
+      "method": "POST",
+      "url": "http://localhost:5000/api/owner/candidates/search",
+      "status": 200,
+      "reqBody": "{\"owner_id\":\"SO-101\",\"service_category\":\"Electrician\",\"required_skills\":[\"Wiring\",\"Earthing\"],\"slot_start\":\"2026-12-16T04:30:00.000Z\",\"slot_end\":\"2026-12-16T05:30:00.000Z\"}",
+      "resSummary": {
+        "success": true,
+        "count": 1,
+        "candidateIds": [
+          "WK-201"
+        ],
+        "workloads": [
+          0
+        ],
+        "exclusion_summary": {
+          "total_evaluated": 6,
+          "eligible_count": 1,
+          "excluded_count": 5,
+          "reasons": {
+            "unverified": 0,
+            "inactive": 1,
+            "absent": 0,
+            "category_mismatch": 2,
+            "skill_mismatch": 2,
+            "outside_schedule": 0,
+            "overlapping_assignment": 0
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "http://localhost:5000/api/owner/candidates/search",
+      "status": 200,
+      "reqBody": "{\"owner_id\":\"SO-101\",\"service_category\":\"Electrician\",\"required_skills\":[],\"slot_start\":\"2026-12-16T04:30:00.000Z\",\"slot_end\":\"2026-12-16T05:30:00.000Z\"}",
+      "resSummary": {
+        "success": true,
+        "count": 2,
+        "candidateIds": [
+          "WK-201",
+          "WK-203"
+        ],
+        "workloads": [
+          0,
+          4
+        ],
+        "exclusion_summary": {
+          "total_evaluated": 6,
+          "eligible_count": 2,
+          "excluded_count": 4,
+          "reasons": {
+            "unverified": 0,
+            "inactive": 1,
+            "absent": 0,
+            "category_mismatch": 2,
+            "skill_mismatch": 0,
+            "outside_schedule": 1,
+            "overlapping_assignment": 0
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "http://localhost:5000/api/owner/candidates/search",
+      "status": 200,
+      "reqBody": "{\"owner_id\":\"SO-101\",\"service_category\":\"Plumber\",\"required_skills\":[],\"slot_start\":\"2026-12-16T04:30:00.000Z\",\"slot_end\":\"2026-12-16T05:30:00.000Z\"}",
+      "resSummary": {
+        "success": true,
+        "count": 0,
+        "candidateIds": [],
+        "workloads": [],
+        "exclusion_summary": {
+          "total_evaluated": 6,
+          "eligible_count": 0,
+          "excluded_count": 6,
+          "reasons": {
+            "unverified": 0,
+            "inactive": 1,
+            "absent": 0,
+            "category_mismatch": 5,
+            "skill_mismatch": 0,
+            "outside_schedule": 0,
+            "overlapping_assignment": 0
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/owner/requests/BK-3029/candidates?owner_id=SO-101",
+      "status": 200,
+      "reqBody": null,
+      "resSummary": {
+        "success": true,
+        "count": 1,
+        "candidateIds": [
+          "WK-201"
+        ],
+        "workloads": [
+          0
+        ],
+        "exclusion_summary": {
+          "total_evaluated": 6,
+          "eligible_count": 1,
+          "excluded_count": 5,
+          "reasons": {
+            "unverified": 0,
+            "inactive": 1,
+            "absent": 0,
+            "category_mismatch": 2,
+            "skill_mismatch": 0,
+            "outside_schedule": 2,
+            "overlapping_assignment": 0
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/owner/requests/BK-3029/candidates?owner_id=SO-101",
+      "status": 200,
+      "reqBody": null,
+      "resSummary": {
+        "success": true,
+        "count": 2,
+        "candidateIds": [
+          "WK-201",
+          "WK-203"
+        ],
+        "workloads": [
+          0,
+          4
+        ],
+        "exclusion_summary": {
+          "total_evaluated": 2,
+          "eligible_count": 2,
+          "excluded_count": 0,
+          "reasons": {}
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/owner/requests/BK-3029/candidates?owner_id=SO-101",
+      "status": 200,
+      "reqBody": null,
+      "resSummary": {
+        "success": true,
+        "count": 0,
+        "candidateIds": [],
+        "workloads": [],
+        "exclusion_summary": {
+          "total_evaluated": 6,
+          "eligible_count": 0,
+          "excluded_count": 6,
+          "reasons": {
+            "outside_schedule": 6
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/owner/requests/BK-3029/candidates?owner_id=SO-101",
+      "status": 500,
+      "reqBody": null,
+      "resSummary": {
+        "success": false,
+        "count": null,
+        "candidateIds": null,
+        "workloads": null,
+        "exclusion_summary": null
+      }
+    },
+    {
+      "method": "GET",
+      "url": "http://localhost:5000/api/owner/workers/eligible?owner_id=SO-101&service_type=Ceiling+Fan+Installation+%26+Regulator+Setup&time_slot=02%3A30+PM+%E2%80%93+04%3A30+PM",
+      "status": 500,
+      "reqBody": null,
+      "resSummary": {
+        "success": false,
+        "count": null,
+        "candidateIds": null,
+        "workloads": null,
+        "exclusion_summary": null
+      }
+    },
+    {
+      "method": "POST",
+      "url": "http://localhost:5000/api/owner/candidates/search",
+      "status": 200,
+      "reqBody": "{\"owner_id\":\"SO-101\",\"service_category\":\"Electrician\",\"required_skills\":[\"Wiring\",\"Earthing\"],\"slot_start\":\"2026-12-16T04:30:00.000Z\",\"slot_end\":\"2026-12-16T05:30:00.000Z\"}",
+      "resSummary": {
+        "success": true,
+        "count": 1,
+        "candidateIds": [
+          "WK-201"
+        ],
+        "workloads": [
+          0
+        ],
+        "exclusion_summary": {
+          "total_evaluated": 6,
+          "eligible_count": 1,
+          "excluded_count": 5,
+          "reasons": {
+            "unverified": 0,
+            "inactive": 1,
+            "absent": 0,
+            "category_mismatch": 2,
+            "skill_mismatch": 2,
+            "outside_schedule": 0,
+            "overlapping_assignment": 0
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "http://localhost:5000/api/owner/candidates/search",
+      "status": 200,
+      "reqBody": "{\"owner_id\":\"SO-101\",\"service_category\":\"Electrician\",\"required_skills\":[\"Wiring\",\"Earthing\"],\"slot_start\":\"2026-12-16T04:30:00.000Z\",\"slot_end\":\"2026-12-16T05:30:00.000Z\"}",
+      "resSummary": {
+        "success": true,
+        "count": 1,
+        "candidateIds": [
+          "WK-TEST-XSS"
+        ],
+        "workloads": [
+          0
+        ],
+        "exclusion_summary": {
+          "total_evaluated": 1,
+          "eligible_count": 1,
+          "excluded_count": 0,
+          "reasons": {}
+        }
+      }
+    }
+  ],
+  "assignmentRequestProbe": {
+    "method": "POST",
+    "url": "http://localhost:5000/api/owner/requests/BK-3029/assign",
+    "body": {
+      "worker_id": "WK-201",
+      "owner_id": "SO-101"
+    }
+  },
+  "securityProbes": {
+    "unauthGetStatus": 200,
+    "unauthGetCandidatesCount": 1,
+    "unauthPostStatus": 200,
+    "unauthPostCandidatesCount": 2
+  },
+  "existingFunctionalityChecks": {
+    "customerCategoriesStatus": 200,
+    "legacyEligibleWorkersStatus": 200,
+    "ownerWorkersStatus": 200,
+    "ownerRequestsStatus": 200,
+    "customerPortalLoaded": true,
+    "customerPortalTitle": "Customer Dashboard — Service & Workforce Management",
+    "tab_attendance": true,
+    "tab_verification": true,
+    "tab_payments": true,
+    "requestsRowCount": 8,
+    "bk3029Unmutated": true
+  }
+}
