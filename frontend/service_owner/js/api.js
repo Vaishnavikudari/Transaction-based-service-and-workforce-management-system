@@ -225,3 +225,67 @@ export async function ownerApiGetPayments(ownerId) {
   }
   return null;
 }
+
+
+export async function ownerApiSearchCandidates(data) {
+  try {
+    const res = await authFetch(`${BACKEND_BASE_URL}/api/owner/candidates/search`, {
+      method: 'POST',
+      headers: getOwnerHeaders(),
+      body: JSON.stringify(data)
+    });
+
+    const json = await res.json();
+
+    if (!res.ok) {
+      return {
+        success: false,
+        message: json.message || 'Candidate search failed.',
+        candidates: []
+      };
+    }
+
+    return json;
+  } catch (e) {
+    console.error('ownerApiSearchCandidates error:', e);
+
+    return {
+      success: false,
+      message: 'Cannot connect to backend. Please check that the backend server is running.',
+      candidates: [],
+      excluded: [],
+      exclusion_summary: null
+    };
+  }
+}
+
+export async function ownerApiGetRequestCandidates(bookingId, ownerId) {
+  try {
+    const params = new URLSearchParams();
+    if (ownerId) params.append('owner_id', ownerId);
+    const res = await authFetch(
+      `${BACKEND_BASE_URL}/api/owner/requests/${encodeURIComponent(bookingId)}/candidates?${params.toString()}`,
+      { headers: getOwnerHeaders() }
+    );
+    const json = await res.json();
+    if (!res.ok) {
+      return {
+        success: false,
+        message: json?.message || 'Failed to evaluate Engine 3 candidates.',
+        candidates: [],
+        excluded: [],
+        exclusion_summary: null
+      };
+    }
+    return json;
+  } catch (e) {
+    console.warn('ownerApiGetRequestCandidates error:', e);
+    return {
+      success: false,
+      message: 'Engine 3 candidate endpoint unreachable.',
+      candidates: [],
+      excluded: [],
+      exclusion_summary: null
+    };
+  }
+}

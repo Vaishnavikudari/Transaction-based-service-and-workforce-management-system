@@ -5,6 +5,7 @@ import { renderAttendanceView } from './views/attendanceView.js';
 import { renderRequestsView } from './views/requestsView.js';
 import { renderRegistrationView } from './views/registrationView.js';
 import { renderPaymentsView } from './views/paymentsView.js';
+import { renderCandidateSearchView } from './views/candidateSearchView.js';
 import { initModalListeners } from './modal.js';
 import { showToast } from './toast.js';
 
@@ -48,6 +49,7 @@ class ServiceOwnerApp {
 
     if (header) header.style.display = 'none';
     if (mainContent) mainContent.style.display = 'none';
+
     if (loginContainer) {
       loginContainer.style.display = 'block';
       renderOwnerLoginView(loginContainer, async (session) => {
@@ -65,6 +67,7 @@ class ServiceOwnerApp {
       loginContainer.style.display = 'none';
       loginContainer.innerHTML = '';
     }
+
     if (header) header.style.display = 'block';
     if (mainContent) mainContent.style.display = 'block';
 
@@ -72,10 +75,17 @@ class ServiceOwnerApp {
 
     const enterpriseNameEl = document.getElementById('header-enterprise-name');
     const ownerAreaEl = document.getElementById('header-owner-area');
-    if (enterpriseNameEl) enterpriseNameEl.textContent = session.business_name || 'Enterprise Owner';
-    if (ownerAreaEl) ownerAreaEl.textContent = `${session.owner_id} • ${session.operating_area || 'Hubballi'}`;
+
+    if (enterpriseNameEl) {
+      enterpriseNameEl.textContent = session.business_name || 'Enterprise Owner';
+    }
+
+    if (ownerAreaEl) {
+      ownerAreaEl.textContent = `${session.owner_id} • ${session.operating_area || 'Hubballi'}`;
+    }
 
     const logoutBtn = document.getElementById('header-logout-btn');
+
     if (logoutBtn) {
       logoutBtn.onclick = () => {
         clearOwnerSession();
@@ -91,12 +101,13 @@ class ServiceOwnerApp {
 
     try {
       const synced = await ownerStore.syncWithDatabase();
+
       if (synced) {
         this.updateNavCounters();
         this.refreshCurrentView();
       }
     } catch (e) {
-      console.warn("Sync error:", e);
+      console.warn('Sync error:', e);
     }
   }
 
@@ -105,6 +116,7 @@ class ServiceOwnerApp {
     this._navInitialized = true;
 
     const navCards = document.querySelectorAll('.nav-card');
+
     navCards.forEach(card => {
       card.addEventListener('click', () => {
         const tab = card.getAttribute('data-tab');
@@ -123,22 +135,31 @@ class ServiceOwnerApp {
 
   updateNavCounters() {
     const metrics = ownerStore.getMetrics();
-    const state = ownerStore.getState();
 
     const workersCounter = document.getElementById('nav-counter-workers');
-    if (workersCounter) workersCounter.textContent = metrics.totalWorkers;
+    if (workersCounter) {
+      workersCounter.textContent = metrics.totalWorkers;
+    }
 
     const attendanceCounter = document.getElementById('nav-counter-attendance');
-    if (attendanceCounter) attendanceCounter.textContent = `${metrics.presentAttendance}/${metrics.totalAttendance || metrics.totalWorkers}`;
+    if (attendanceCounter) {
+      attendanceCounter.textContent = `${metrics.presentAttendance}/${metrics.totalAttendance || metrics.totalWorkers}`;
+    }
 
     const requestsCounter = document.getElementById('nav-counter-requests');
-    if (requestsCounter) requestsCounter.textContent = metrics.pendingRequests;
+    if (requestsCounter) {
+      requestsCounter.textContent = metrics.pendingRequests;
+    }
 
     const capacityCounter = document.getElementById('nav-counter-verification');
-    if (capacityCounter) capacityCounter.textContent = `${metrics.totalWorkers}/6`;
+    if (capacityCounter) {
+      capacityCounter.textContent = `${metrics.totalWorkers}/6`;
+    }
 
     const paymentsCounter = document.getElementById('nav-counter-payments');
-    if (paymentsCounter) paymentsCounter.textContent = `₹${metrics.todayRevenue.toLocaleString()}`;
+    if (paymentsCounter) {
+      paymentsCounter.textContent = `₹${metrics.todayRevenue.toLocaleString()}`;
+    }
   }
 
   switchTab(tabId) {
@@ -165,18 +186,27 @@ class ServiceOwnerApp {
       case 'workers':
         renderWorkersView(container);
         break;
+
       case 'attendance':
         renderAttendanceView(container);
         break;
+
       case 'requests':
         renderRequestsView(container);
         break;
+
       case 'verification':
         renderRegistrationView(container);
         break;
+
       case 'payments':
         renderPaymentsView(container);
         break;
+
+      case 'candidate-search':
+        renderCandidateSearchView(container);
+        break;
+
       default:
         renderWorkersView(container);
     }

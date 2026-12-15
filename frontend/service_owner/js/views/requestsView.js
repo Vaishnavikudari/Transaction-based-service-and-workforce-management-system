@@ -1,7 +1,25 @@
 import { ownerStore } from '../store.js';
-import { ownerApiGetRequests, ownerApiGetEligibleWorkers, ownerApiAssignWorker } from '../api.js';
+import {
+  ownerApiGetRequests,
+  ownerApiGetEligibleWorkers,
+  ownerApiGetRequestCandidates,
+  ownerApiAssignWorker
+} from '../api.js';
 import { showToast } from '../toast.js';
 import { openModal, closeModal } from '../modal.js';
+
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => {
+    const entities = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    };
+    return entities[char];
+  });
+}
 
 export function renderRequestsView(container) {
   let requests = [];
@@ -214,6 +232,7 @@ export function renderRequestsView(container) {
 
     openModal({
       id: modalId,
+      size: 'lg',
       title: `Assign Worker to Request ${request.request_id}`,
       content: `
         <div style="padding: 1.5rem 0; text-align: center;">
@@ -221,20 +240,60 @@ export function renderRequestsView(container) {
             Analyzing Service Requirements & Checking Fleet Availability...
           </div>
           <p class="text-muted" style="font-size: 0.88rem;">
-            Evaluating qualified personnel for <strong>${request.service_name}</strong> during slot <strong>${request.preferred_time_slot}</strong>
+            Evaluating qualified personnel for <strong>${escapeHTML(request.service_name)}</strong> during slot <strong>${escapeHTML(request.preferred_time_slot)}</strong>
           </p>
         </div>
       `,
-      actions: []
+      actions: [
+        { label: 'Cancel', variant: 'secondary', onClick: () => true }
+      ]
     });
 
-    const eligibleWorkers = await ownerApiGetEligibleWorkers(
-      ownerStore.getOwnerId(),
-      request.service_name,
-      request.preferred_time_slot,
-      request.booking_id
+    let usingEngine3 = false;
+    let eligibleWorkers = [];
+    let exclusionSummary = null;
+    let engine3Error = '';
+
+    const e3Response = await ownerApiGetRequestCandidates(
+      request.booking_id,
+      ownerStore.getOwnerId()
     );
 
+    const currentModalEl = document.getElementById(modalId);
+    if (currentModalEl && !currentModalEl.classList.contains('open')) {
+      return;
+    }
+
+    if (e3Response && e3Response.success && Array.isArray(e3Response.candidates)) {
+      usingEngine3 = true;
+      exclusionSummary = e3Response.exclusion_summary || null;
+      eligibleWorkers = e3Response.candidates.map((w, idx) => ({
+        worker_id: w.worker_id,
+        name: w.worker_name || w.name || w.worker_id,
+        rank: w.rank || idx + 1,
+        assigned_time_slot: w.schedule_fit
+          ? `${w.schedule_fit.working_days ? `${w.schedule_fit.working_days} • ` : ''}${w.schedule_fit.slot_start} – ${w.schedule_fit.slot_end}`
+          : request.preferred_time_slot,
+        workload_jobs: Number(w.workload_jobs ?? 0),
+        matched_skills: Array.isArray(w.matched_skills) ? w.matched_skills : [],
+        is_recommended_for_distribution: idx === 0,
+        has_conflict: Boolean(w.has_conflict),
+        conflict_details: w.conflict_details || ''
+      }));
+    } else {
+      engine3Error = e3Response?.message || 'Failed to evaluate Engine 3 candidates.';
+      eligibleWorkers = await ownerApiGetEligibleWorkers(
+        ownerStore.getOwnerId(),
+        request.service_name,
+        request.preferred_time_slot,
+        request.booking_id
+      );
+    }
+
+    const postFetchModalEl = document.getElementById(modalId);
+    if (postFetchModalEl && !postFetchModalEl.classList.contains('open')) {
+      return;
+    }
     const content = `
       <div style="padding: 0.5rem 0;">
         
@@ -243,36 +302,42 @@ export function renderRequestsView(container) {
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem;">
             <div>
               <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Customer</div>
-              <div style="font-weight: 700; color: var(--text-primary); font-size: 0.9rem;">${request.customer_name}</div>
+              <div style="font-weight: 700; color: var(--text-primary); font-size: 0.9rem;">${escapeHTML(request.customer_name)}</div>
             </div>
             <div>
               <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Service Type</div>
-              <div style="font-weight: 700; color: var(--primary-maroon); font-size: 0.9rem;">${request.service_name}</div>
+              <div style="font-weight: 700; color: var(--primary-maroon); font-size: 0.9rem;">${escapeHTML(request.service_name)}</div>
             </div>
             <div>
               <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Requested Slot</div>
-              <div class="font-mono" style="font-weight: 700; font-size: 0.85rem;">${request.preferred_time_slot}</div>
+              <div class="font-mono" style="font-weight: 700; font-size: 0.85rem;">${escapeHTML(request.preferred_time_slot)}</div>
             </div>
             <div>
               <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Guaranteed Tariff</div>
-              <div class="font-mono" style="font-weight: 750; color: var(--primary-maroon); font-size: 0.9rem;">₹${request.price}</div>
+              <div class="font-mono" style="font-weight: 750; color: var(--primary-maroon); font-size: 0.9rem;">₹${escapeHTML(request.price)}</div>
             </div>
           </div>
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
+        ${engine3Error && eligibleWorkers.length > 0 ? `
+          <div class="card" style="padding: 0.65rem 0.9rem; background: #fff8eb; border: 1px solid #e6c589; margin-bottom: 0.9rem; font-size: 0.8rem; color: #6b4400;">
+            Engine 3 notice: ${escapeHTML(engine3Error)} Showing legacy eligible worker ranking.
+          </div>
+        ` : ''}
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; gap: 0.5rem; flex-wrap: wrap;">
           <div style="font-size: 0.95rem; font-weight: 800; color: var(--primary-maroon);">
             Eligible Workers Ranked by Workload (${eligibleWorkers.length})
           </div>
           <span class="badge badge-neutral" style="font-size: 0.75rem;">
-            Rank 1 = Highest Workload
+            ${usingEngine3 ? 'Rank 1 = Lowest Active Workload (Engine 3)' : (engine3Error && eligibleWorkers.length === 0 ? 'Engine 3 Unavailable' : 'Rank 1 = Highest Workload')}
           </span>
         </div>
 
         ${eligibleWorkers.length === 0 ? `
           <div class="empty-state" style="padding: 1.5rem;">
-            <div class="empty-state-title">No Eligible Workers Available</div>
-            <p class="empty-state-desc">All workers with required skills are either fully booked or off duty for this slot.</p>
+            <div class="empty-state-title">${engine3Error ? 'Unable to Load Candidate Recommendations' : 'No Eligible Workers Available'}</div>
+            <p class="empty-state-desc">${engine3Error ? escapeHTML(engine3Error) : 'All workers with required skills are either fully booked, absent, or off duty for this slot.'}</p>
           </div>
         ` : `
           <div class="table-container" style="max-height: 280px; overflow-y: auto;">
@@ -280,31 +345,46 @@ export function renderRequestsView(container) {
               <thead>
                 <tr>
                   <th style="width: 60px;">Rank</th>
-                  <th>Worker Name</th>
-                  <th>Today's Load</th>
+                  <th>Worker & Schedule</th>
+                  <th>Active Workload</th>
                   <th>Recommendation</th>
-                  <th style="text-align: right;">Selection</th>
+                  <th style="text-align: right;">Select</th>
                 </tr>
               </thead>
               <tbody>
                 ${eligibleWorkers.map(w => {
-                  const isConflicted = w.has_conflict;
+                  const isConflicted = Boolean(w.has_conflict);
                   return `
-                  <tr style="${isConflicted ? 'background: rgba(220, 53, 69, 0.04);' : ''}">
+                  <tr
+                    class="candidate-select-row"
+                    data-worker-id="${escapeHTML(w.worker_id)}"
+                    data-worker-name="${escapeHTML(w.name)}"
+                    style="cursor: pointer; ${isConflicted ? 'background: rgba(220, 53, 69, 0.04);' : ''}"
+                  >
                     <td>
                       <span class="font-mono" style="font-weight: 800; color: ${w.rank === 1 ? 'var(--primary-maroon)' : 'var(--text-primary)'};">
                         #${w.rank}
                       </span>
                     </td>
                     <td>
-                      <div style="font-weight: 700; color: var(--primary-maroon);">${w.name}</div>
-                      <div class="font-mono text-muted" style="font-size: 0.78rem;">${w.assigned_time_slot}</div>
+                      <div style="font-weight: 700; color: var(--primary-maroon);">${escapeHTML(w.name)}</div>
+                      <div class="font-mono text-muted" style="font-size: 0.78rem;">ID: ${escapeHTML(w.worker_id)}</div>
+                      <div class="font-mono text-muted" style="font-size: 0.76rem;">${escapeHTML(w.assigned_time_slot)}</div>
                     </td>
                     <td>
-                      <div class="font-mono" style="font-size: 0.82rem; font-weight: 600;">
-                        ${w.bookings_today} Jobs Today
-                      </div>
-                      <div class="text-muted" style="font-size: 0.75rem;">${w.pending_jobs} active</div>
+                      ${usingEngine3 ? `
+                        <div class="font-mono" style="font-size: 0.82rem; font-weight: 600;">
+                          ${Number(w.workload_jobs ?? 0)} Active Job(s)
+                        </div>
+                        <div class="text-muted" style="font-size: 0.75rem;">
+                          ${w.matched_skills.length ? escapeHTML(w.matched_skills.join(', ')) : 'Category matched'}
+                        </div>
+                      ` : `
+                        <div class="font-mono" style="font-size: 0.82rem; font-weight: 600;">
+                          ${Number(w.bookings_today ?? 0)} Jobs Today
+                        </div>
+                        <div class="text-muted" style="font-size: 0.75rem;">${Number(w.pending_jobs ?? 0)} active</div>
+                      `}
                     </td>
                     <td>
                       ${isConflicted ? `
@@ -312,26 +392,29 @@ export function renderRequestsView(container) {
                           ⚠️ Slot Conflict
                         </span>
                         <div style="font-size: 0.72rem; color: #dc3545; margin-top: 0.2rem; font-weight: 500;">
-                          ${w.conflict_details || 'Already booked'}
+                          ${escapeHTML(w.conflict_details || 'Already booked')}
                         </div>
                       ` : (w.is_recommended_for_distribution ? `
-                        <span class="badge badge-approved" style="font-size: 0.75rem; font-weight: 700;">Recommended (Low Load)</span>
-                      ` : (w.rank === 1 ? `
+                        <span class="badge badge-approved" style="font-size: 0.75rem; font-weight: 700;">Recommended (Lowest Load)</span>
+                      ` : (!usingEngine3 && w.rank === 1 ? `
                         <span class="badge badge-pending" style="font-size: 0.75rem; color: var(--primary-maroon);">Heavy Load</span>
                       ` : `
                         <span class="badge badge-neutral" style="font-size: 0.75rem;">Available</span>
                       `))}
                     </td>
-                    <td style="text-align: right; min-width: 140px;">
-                      <button 
-                        class="btn ${isConflicted ? 'btn-secondary' : 'btn-primary'} execute-assignment-btn" 
-                        data-worker-id="${w.worker_id}" 
-                        data-worker-name="${w.name}"
-                        style="padding: 0.35rem 0.8rem; font-size: 0.8rem; white-space: nowrap; ${isConflicted ? 'background: #fff; color: #dc3545; border: 1.5px solid #dc3545; font-weight: 700;' : ''}"
-                        title="${isConflicted ? 'Click to view slot conflict details for this worker' : 'Assign worker to this booking'}"
-                      >
-                        ${isConflicted ? '⚠️ Assign Worker' : 'Assign & Accept'}
-                      </button>
+                    <td style="text-align: right;">
+                      <label style="display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; font-weight: 600; font-size: 0.82rem; color: var(--primary-maroon);">
+                        <input
+                          type="radio"
+                          name="selected-candidate-worker"
+                          class="select-candidate-radio"
+                          value="${escapeHTML(w.worker_id)}"
+                          data-worker-name="${escapeHTML(w.name)}"
+                          aria-label="Select ${escapeHTML(w.name)} (${escapeHTML(w.worker_id)})"
+                        />
+                        <span class="select-candidate-status">Select</span>
+                      </label>
+                    </td>
                     </td>
                   </tr>
                 `;
@@ -339,16 +422,44 @@ export function renderRequestsView(container) {
               </tbody>
             </table>
           </div>
+
+          <div
+            id="selected-candidate-bar"
+            data-selected-worker-id=""
+            style="margin-top: 0.9rem; padding: 0.85rem 1rem; border-radius: var(--radius-sm); border: 1.5px solid var(--subtle-maroon-border); background: var(--soft-maroon-subtle); display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;"
+          >
+            <div id="selected-candidate-summary" style="font-size: 0.85rem; color: var(--text-secondary);">
+              No worker selected. Select a candidate above to enable final assignment.
+            </div>
+            <button
+              type="button"
+              id="confirm-assign-worker-btn"
+              class="btn btn-primary execute-assignment-btn"
+              data-worker-id=""
+              data-worker-name=""
+              disabled
+              style="padding: 0.45rem 1rem; font-size: 0.84rem;"
+            >
+              Assign & Accept
+            </button>
+          </div>
         `}
 
+        ${usingEngine3 && exclusionSummary && exclusionSummary.excluded_count > 0 ? `
+          <div style="margin-top: 0.75rem; font-size: 0.78rem; color: var(--text-muted);">
+            Engine 3 evaluated ${Number(exclusionSummary.total_evaluated)} worker(s): ${Number(exclusionSummary.excluded_count)} excluded (${Object.entries(exclusionSummary.reasons || {}).filter(([, c]) => c > 0).map(([r, c]) => `${escapeHTML(r.replace(/_/g, ' '))}: ${Number(c)}`).join(', ')}).
+          </div>
+        ` : ''}
+
         <div style="margin-top: 1rem; font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
-          * Selecting a worker will persist the assignment in the database, automatically transition request status from <strong>Pending</strong> to <strong>Accepted</strong>, and update fleet workload.
+          * Selecting a worker retains your manual choice until you click <strong>Assign &amp; Accept</strong>, which persists the assignment in the database and transitions status from <strong>Pending</strong> to <strong>Accepted</strong>.
         </div>
       </div>
     `;
 
     openModal({
       id: modalId,
+      size: 'lg',
       title: `Assign Worker to Request ${request.request_id}`,
       content: content,
       actions: [
@@ -358,52 +469,94 @@ export function renderRequestsView(container) {
 
     const modalEl = document.getElementById(modalId);
     if (modalEl) {
-      modalEl.querySelectorAll('.execute-assignment-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const workerId = btn.getAttribute('data-worker-id');
-          const worker = eligibleWorkers.find(ew => ew.worker_id === workerId);
-          const workerName = worker?.name || btn.getAttribute('data-worker-name') || 'Worker';
+      let selectedWorkerId = null;
+      let selectedWorkerName = '';
 
-          if (worker?.has_conflict) {
-            showToast(
-              `Slot Conflict: Worker ${workerName} is already assigned to another booking (${worker.conflict_details || request.preferred_time_slot}). A worker cannot be assigned to overlapping bookings at the same time. Please choose another available worker.`,
-              'warning',
-              '⚠️ Worker Slot Conflict'
-            );
+      const selectedBar = modalEl.querySelector('#selected-candidate-bar');
+      const selectedSummary = modalEl.querySelector('#selected-candidate-summary');
+      const confirmBtn = modalEl.querySelector('#confirm-assign-worker-btn');
+      const rows = Array.from(modalEl.querySelectorAll('.candidate-select-row'));
+
+      const selectCandidate = (workerId, workerName) => {
+        selectedWorkerId = workerId;
+        selectedWorkerName = workerName;
+
+        rows.forEach(row => {
+          const rowId = row.getAttribute('data-worker-id');
+          const isMatch = rowId === workerId;
+          row.style.background = isMatch ? 'var(--soft-maroon-tint)' : '';
+          row.style.outline = isMatch ? '2px solid var(--primary-maroon)' : '';
+          row.setAttribute('data-selected', isMatch ? 'true' : 'false');
+
+          const radio = row.querySelector('.select-candidate-radio');
+          const statusLabel = row.querySelector('.select-candidate-status');
+          if (radio) radio.checked = isMatch;
+          if (statusLabel) statusLabel.textContent = isMatch ? 'Selected' : 'Select';
+        });
+
+        if (selectedBar) {
+          selectedBar.setAttribute('data-selected-worker-id', workerId);
+          selectedBar.style.borderColor = 'var(--primary-maroon)';
+          selectedBar.style.background = 'var(--soft-maroon-tint)';
+        }
+        if (selectedSummary) {
+          selectedSummary.innerHTML = `Selected Worker: <strong style="color: var(--primary-maroon);">${escapeHTML(workerName)}</strong> <span class="font-mono">(ID: ${escapeHTML(workerId)})</span>`;
+        }
+        if (confirmBtn) {
+          confirmBtn.disabled = false;
+          confirmBtn.setAttribute('data-worker-id', workerId);
+          confirmBtn.setAttribute('data-worker-name', workerName);
+        }
+      };
+
+      rows.forEach(row => {
+        row.addEventListener('click', () => {
+          const workerId = row.getAttribute('data-worker-id') || '';
+          const workerName = row.getAttribute('data-worker-name') || '';
+          if (workerId) {
+            selectCandidate(workerId, workerName);
+          }
+        });
+      });
+
+      if (confirmBtn) {
+        confirmBtn.addEventListener('click', async () => {
+          if (!selectedWorkerId) {
+            showToast('Please select a worker before confirming assignment.', 'warning', 'Selection Required');
             return;
           }
 
-          btn.disabled = true;
-          btn.textContent = 'Assigning...';
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = 'Assigning...';
 
           try {
             const assignRes = await ownerApiAssignWorker(
               request.booking_id,
-              workerId,
+              selectedWorkerId,
               ownerStore.getOwnerId()
             );
 
             if (assignRes && assignRes.success) {
               closeModal(modalId);
               showToast(
-                `Worker ${workerName} assigned to Request ${request.request_id}. Status automatically updated to Accepted.`,
+                `Worker ${selectedWorkerName} assigned to Request ${request.request_id}. Status automatically updated to Accepted.`,
                 'success',
                 'Request Accepted & Assigned'
               );
               await ownerStore.syncWithDatabase();
               loadData();
             } else {
-              btn.disabled = false;
-              btn.textContent = 'Assign & Accept';
-              showToast(assignRes?.message || 'Assignment failed.', 'warning', '⚠️ Assignment Conflict');
+              confirmBtn.disabled = false;
+              confirmBtn.textContent = 'Assign & Accept';
+              showToast(assignRes?.message || 'Assignment failed.', 'warning', 'Assignment Conflict');
             }
           } catch (e) {
-            btn.disabled = false;
-            btn.textContent = 'Assign & Accept';
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'Assign & Accept';
             showToast('Assignment error: ' + e.message, 'error', 'Error');
           }
         });
-      });
+      }
     }
   }
 

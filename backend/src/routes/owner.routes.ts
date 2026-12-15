@@ -7,8 +7,9 @@ import { authenticateToken, authorizeRoles } from "../middleware/auth.middleware
 import { generateToken } from "../utils/jwt";
 import { withTransactionRetry } from "../utils/db_errors";
 import { runPrismaTransaction, formatDatabaseErrorResponse } from "../services/transaction.service";
-
+import { searchCandidatesController, getBookingCandidatesController } from "../controllers/owner.controller";
 const router = Router();
+
 
 function resolveOwnerId(req: Request): string {
   if (!req.user) {
@@ -213,6 +214,9 @@ router.post("/login", async (req: Request, res: Response) => {
 });
 router.use(authenticateToken);
 router.use(authorizeRoles("SERVICE_OWNER", "ADMIN"));
+
+router.post("/candidates/search", searchCandidatesController);
+router.get("/requests/:booking_id/candidates", getBookingCandidatesController);
 
 router.get("/me", async (req: Request, res: Response) => {
   try {
