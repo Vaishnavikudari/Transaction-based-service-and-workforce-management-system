@@ -2,29 +2,38 @@ export const BACKEND_BASE_URL = window.location.hostname === 'localhost' || wind
   ? 'http://localhost:5000'
   : '';
 
-function getWorkerHeaders(extra = {}) {
-  let token = null;
-  try {
-    const raw = sessionStorage.getItem('swm_worker_session') || localStorage.getItem('swm_worker_session');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      token = parsed.token;
-    }
-  } catch (e) {}
+const SESSION_KEY = 'swm_worker_session';
 
+function getAuthToken() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const session = JSON.parse(raw);
+    return session?.token || null;
+  } catch {
+    return null;
+  }
+}
+
+function getWorkerHeaders(extra = {}) {
+  const token = getAuthToken();
   return {
     'Content-Type': 'application/json',
-    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...extra
   };
 }
 
-async function authFetch(url, options = {}) {
-  const res = await fetch(url, options);
+async function handleApiResponse(res) {
   if (res.status === 401) {
     window.dispatchEvent(new CustomEvent('swm_worker_auth_expired'));
+    return null;
   }
-  return res;
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
 }
 
 export async function workerApiGetWorkerList() {
@@ -40,15 +49,14 @@ export async function workerApiGetWorkerList() {
   return [];
 }
 
-export async function workerApiLogin(workerId, phone, password = '1234') {
+export async function workerApiLogin(workerId, phone, password = '') {
   try {
     const res = await fetch(`${BACKEND_BASE_URL}/api/worker/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ worker_id: workerId, phone, password })
     });
-    const json = await res.json();
-    return json;
+    return await res.json();
   } catch (e) {
     return { success: false, message: 'Backend service unreachable. Check server connection.' };
   }
@@ -56,13 +64,12 @@ export async function workerApiLogin(workerId, phone, password = '1234') {
 
 export async function workerApiGetProfile(workerId) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/worker/me?worker_id=${encodeURIComponent(workerId)}`, {
+    const q = workerId ? `?worker_id=${encodeURIComponent(workerId)}` : '';
+    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/me${q}`, {
       headers: getWorkerHeaders()
     });
-    if (res.ok) {
-      const json = await res.json();
-      return json.data;
-    }
+    const json = await handleApiResponse(res);
+    if (json?.success) return json.data;
   } catch (e) {
     console.warn("workerApiGetProfile error:", e);
   }
@@ -71,53 +78,64 @@ export async function workerApiGetProfile(workerId) {
 
 export async function workerApiGetAssignments(workerId) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/worker/assignments?worker_id=${encodeURIComponent(workerId)}`, {
+    const q = workerId ? `?worker_id=${encodeURIComponent(workerId)}` : '';
+    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/assignments${q}`, {
       headers: getWorkerHeaders()
     });
-    if (res.ok) {
-      const json = await res.json();
-      return json.data;
-    }
+    const json = await handleApiResponse(res);
+    if (json?.success) return json.data;
   } catch (e) {
     console.warn("workerApiGetAssignments error:", e);
   }
   return { active_assignments: [], history_assignments: [], all: [] };
 }
 
-export async function workerApiUpdateStatus(bookingId, status, workerId, latitude = null, longitude = null) {
+export async function workerApiUpdateStatus(bookingId, status, workerIdOrLat = null, latOrLng = null, maybeLng = null) {
   try {
-    const payload = {
-      status,
-      worker_id: workerId,
-      latitude,
-      longitude
-    };
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/worker/assignments/${encodeURIComponent(bookingId)}/status`, {
+    let latitude = null;
+    let longitude = null;
+    if (typeof workerIdOrLat === 'number' && typeof latOrLng === 'number') {
+      latitude = workerIdOrLat;
+      longitude = latOrLng;
+    } else if (typeof latOrLng === 'number' && typeof maybeLng === 'number') {
+      latitude = latOrLng;
+      longitude = maybeLng;
+    }
+
+    const payload = { status };
+    if (latitude !== null && longitude !== null) {
+      payload.latitude = latitude;
+      payload.longitude = longitude;
+    }
+
+    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/assignments/${encodeURIComponent(bookingId)}/status`, {
       method: 'POST',
       headers: getWorkerHeaders(),
       body: JSON.stringify(payload)
     });
-    const json = await res.json();
-    return json;
+    const json = await handleApiResponse(res);
+    return json || { success: false, message: 'Failed to update status.' };
   } catch (e) {
     return { success: false, message: 'Network error updating work status.' };
   }
 }
 
-export async function workerApiSendLocation(bookingId, workerId, latitude, longitude) {
+export async function workerApiSendLocation(bookingId, workerIdOrLat, latOrLng, maybeLng) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/worker/location`, {
+    const latitude = typeof workerIdOrLat === 'number' ? workerIdOrLat : latOrLng;
+    const longitude = typeof workerIdOrLat === 'number' ? latOrLng : maybeLng;
+
+    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/location`, {
       method: 'POST',
       headers: getWorkerHeaders(),
       body: JSON.stringify({
         booking_id: bookingId,
-        worker_id: workerId,
         latitude,
         longitude
       })
     });
-    const json = await res.json();
-    return json;
+    const json = await handleApiResponse(res);
+    return json || { success: false, message: 'Failed to push GPS coordinates.' };
   } catch (e) {
     return { success: false, message: 'Network error pushing GPS coordinates.' };
   }
@@ -125,13 +143,11 @@ export async function workerApiSendLocation(bookingId, workerId, latitude, longi
 
 export async function workerApiGetLocation(bookingId) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/worker/assignments/${encodeURIComponent(bookingId)}/location`, {
+    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/assignments/${encodeURIComponent(bookingId)}/location`, {
       headers: getWorkerHeaders()
     });
-    if (res.ok) {
-      const json = await res.json();
-      return json.data;
-    }
+    const json = await handleApiResponse(res);
+    if (json?.success) return json.data;
   } catch (e) {
     console.warn("workerApiGetLocation error:", e);
   }
@@ -140,13 +156,12 @@ export async function workerApiGetLocation(bookingId) {
 
 export async function workerApiGetPayments(workerId) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/worker/payments?worker_id=${encodeURIComponent(workerId)}`, {
+    const q = workerId ? `?worker_id=${encodeURIComponent(workerId)}` : '';
+    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/payments${q}`, {
       headers: getWorkerHeaders()
     });
-    if (res.ok) {
-      const json = await res.json();
-      return json.data || [];
-    }
+    const json = await handleApiResponse(res);
+    if (json?.success) return json.data || [];
   } catch (e) {
     console.warn("workerApiGetPayments error:", e);
   }

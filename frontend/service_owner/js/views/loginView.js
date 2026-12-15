@@ -21,21 +21,8 @@ export function renderOwnerLoginView(container, onLoginSuccess) {
           <div class="form-group">
             <label class="form-label" for="owner-select">Select Enterprise Account <span class="required">*</span></label>
             <select id="owner-select" class="form-select" required>
-              <option value="" disabled selected>Loading registered enterprises...</option>
+              <option value="" disabled selected>Loading verified service owners...</option>
             </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="owner-email">Enterprise Official Email <span class="required">*</span></label>
-            <input 
-              type="email" 
-              id="owner-email" 
-              name="email" 
-              class="form-input" 
-              placeholder="e.g. apex.electricals@hubballi.in" 
-              autocomplete="off" 
-              required
-            />
           </div>
 
           <div class="form-group">
@@ -46,9 +33,8 @@ export function renderOwnerLoginView(container, onLoginSuccess) {
                 id="owner-password" 
                 name="password" 
                 class="form-input" 
-                placeholder="Enter password" 
-                autocomplete="new-password" 
-                value="owner123"
+                placeholder="Enter your password"
+                autocomplete="current-password"
                 required
               />
               <button type="button" id="toggle-owner-pwd-btn" class="password-toggle-btn" aria-label="Toggle password visibility">
@@ -58,7 +44,7 @@ export function renderOwnerLoginView(container, onLoginSuccess) {
                 </svg>
               </button>
             </div>
-            <div class="form-input-help">Role: <span class="badge badge-neutral">SERVICE_OWNER</span> • Default Password: <code class="font-mono">owner123</code></div>
+            <div class="form-input-help">Role: <span class="badge badge-neutral">SERVICE_OWNER</span> • Verified enterprise credentials required</div>
           </div>
 
           <button type="submit" id="owner-login-btn" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.75rem;">
@@ -70,7 +56,6 @@ export function renderOwnerLoginView(container, onLoginSuccess) {
   `;
 
   const selectEl = container.querySelector('#owner-select');
-  const emailInput = container.querySelector('#owner-email');
   const pwdInput = container.querySelector('#owner-password');
   const toggleBtn = container.querySelector('#toggle-owner-pwd-btn');
   const eyeIcon = container.querySelector('#owner-eye-icon');
@@ -80,20 +65,13 @@ export function renderOwnerLoginView(container, onLoginSuccess) {
   ownerApiGetOwnerList().then(owners => {
     if (owners && owners.length > 0) {
       selectEl.innerHTML = owners.map((o, idx) => `
-        <option value="${o.owner_id}" data-email="${o.email}" ${idx === 0 ? 'selected' : ''}>
+        <option value="${o.owner_id}" ${idx === 0 ? 'selected' : ''}>
           ${o.business_name} (${o.owner_id} • ${o.operating_area})
         </option>
       `).join('');
-
-      emailInput.value = owners[0].email;
-
-      selectEl.addEventListener('change', () => {
-        const opt = selectEl.options[selectEl.selectedIndex];
-        emailInput.value = opt.getAttribute('data-email') || '';
-      });
     } else {
-      selectEl.innerHTML = `<option value="SO-101" data-email="apex.electricals@hubballi.in">Apex Electrical Solutions (SO-101)</option>`;
-      emailInput.value = 'apex.electricals@hubballi.in';
+      selectEl.innerHTML = `<option value="" disabled selected>No verified service owners found in database</option>`;
+      submitBtn.disabled = true;
     }
   });
 
@@ -110,11 +88,10 @@ export function renderOwnerLoginView(container, onLoginSuccess) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const ownerId = selectEl.value;
-    const email = emailInput.value.trim();
-    const password = pwdInput.value.trim();
+    const password = pwdInput.value;
 
-    if (!email || !password) {
-      showToast('Please enter both official email and access password.', 'warning', 'Required');
+    if (!ownerId || !password) {
+      showToast('Please select an enterprise account and enter your password.', 'warning', 'Required');
       return;
     }
 
@@ -122,9 +99,10 @@ export function renderOwnerLoginView(container, onLoginSuccess) {
     submitBtn.textContent = 'Verifying Enterprise Credentials...';
 
     try {
-      const authRes = await ownerApiLogin(email, password, ownerId);
+      const authRes = await ownerApiLogin(ownerId, password);
 
-      if (authRes && authRes.success && authRes.data) {
+      if (authRes && authRes.success && authRes.data && authRes.data.token) {
+        setOwnerSession(authRes.data);
         ownerStore.setOwner(authRes.data);
         showToast(`Authenticated as ${authRes.data.business_name}`, 'success', 'Session Established');
         if (onLoginSuccess) {

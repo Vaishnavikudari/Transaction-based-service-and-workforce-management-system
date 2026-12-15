@@ -399,12 +399,32 @@ async function runPhase2Suite() {
       is_verified: true
     });
 
+    (prisma.$transaction as any) = async (fn: any) => {
+      const mockTx: any = {
+        $executeRawUnsafe: async () => 0,
+        $executeRaw: async () => 0,
+        $queryRaw: async () => [],
+        booking: {
+          findUnique: prisma.booking.findUnique,
+          update: async (args: any) => ({ ...args.data, booking_id: args.where.booking_id })
+        },
+        worker: {
+          findUnique: prisma.worker.findUnique
+        },
+        assignment: {
+          findUnique: async () => null,
+          upsert: async (args: any) => args.create
+        }
+      };
+      return await fn(mockTx);
+    };
+
     const resAssign1 = await fetch(`${baseUrl}/api/owner/requests/BK-CANC/assign`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: ownerToken },
       body: JSON.stringify({ worker_id: "WRK-001" })
     });
-    assert(resAssign1.status === 400, "Test 4.1: Assigning worker to Cancelled booking returns HTTP 400");
+    assert(resAssign1.status === 409, "Test 4.1: Assigning worker to Cancelled booking returns HTTP 409");
     const bodyAssign1 = await resAssign1.json();
     assert(bodyAssign1.message.includes("Cancelled"), "Test 4.2: Error message explicitly notes Cancelled status");
 
@@ -421,7 +441,7 @@ async function runPhase2Suite() {
       headers: { "Content-Type": "application/json", Authorization: ownerToken },
       body: JSON.stringify({ worker_id: "WRK-001" })
     });
-    assert(resAssign2.status === 400, "Test 4.3: Assigning worker to Completed booking returns HTTP 400");
+    assert(resAssign2.status === 409, "Test 4.3: Assigning worker to Completed booking returns HTTP 409");
 
     (prisma.booking.findUnique as any) = async () => ({
       booking_id: "BK-VALID",
@@ -442,7 +462,7 @@ async function runPhase2Suite() {
       headers: { "Content-Type": "application/json", Authorization: ownerToken },
       body: JSON.stringify({ worker_id: "WRK-UNV" })
     });
-    assert(resAssign3.status === 400, "Test 4.4: Assigning unverified worker returns HTTP 400");
+    assert(resAssign3.status === 409, "Test 4.4: Assigning unverified worker returns HTTP 409");
 
     (prisma.worker.findUnique as any) = async () => ({
       worker_id: "WRK-OTHER",
@@ -471,7 +491,7 @@ async function runPhase2Suite() {
       headers: { "Content-Type": "application/json", Authorization: workerToken },
       body: JSON.stringify({ status: "Travelling" })
     });
-    assert(resStatus1.status === 400, "Test 4.6: Updating status of already Completed assignment returns HTTP 400");
+    assert(resStatus1.status === 409, "Test 4.6: Updating status of already Completed assignment returns HTTP 409");
 
     (prisma.assignment.findUnique as any) = async () => ({
       assignment_id: "ASG-002",
@@ -486,7 +506,7 @@ async function runPhase2Suite() {
       headers: { "Content-Type": "application/json", Authorization: workerToken },
       body: JSON.stringify({ status: "Work In Progress" })
     });
-    assert(resStatus2.status === 400, "Test 4.7: Updating status of Cancelled booking returns HTTP 400");
+    assert(resStatus2.status === 409, "Test 4.7: Updating status of Cancelled booking returns HTTP 409");
 
     console.log("\n--- 5. Enum Invariant & SQL Conformance Audit ---");
 

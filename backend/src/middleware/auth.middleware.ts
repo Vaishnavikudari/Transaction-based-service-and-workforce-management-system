@@ -1,6 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 import { verifyToken, AuthPayload } from "../utils/jwt";
 
+export type AuthenticatedRequest = Request & {
+  user?: AuthPayload;
+};
+
 declare global {
   namespace Express {
     interface Request {
@@ -24,16 +28,14 @@ export const authenticateToken = (
     return;
   }
 
-  const parts = authHeader.split(" ");
-  if (parts.length !== 2 || !parts[1]) {
+  const token = authHeader.slice(7).trim();
+  if (!token) {
     res.status(401).json({
       success: false,
       message: "Authentication token is required.",
     });
     return;
   }
-
-  const token = parts[1];
 
   try {
     const payload = verifyToken(token);
@@ -72,3 +74,5 @@ export const authorizeRoles = (...allowedRoles: AuthPayload["role"][]) => {
     next();
   };
 };
+
+export const requireRole = authorizeRoles;

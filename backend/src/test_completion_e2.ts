@@ -314,6 +314,14 @@ async function runCompletionTransactionTests() {
     let scenarioGAssignmentUpdated: any = false;
     let scenarioGBookingUpdated: any = false;
 
+    (prisma.assignment.findUnique as any) = async () => ({
+      assignment_id: "ASG-1001",
+      booking_id: "BKG-2001",
+      worker_id: "WRK-001",
+      work_status: "Scheduled",
+      booking: { booking_id: "BKG-2001", status: "Assigned" }
+    });
+
     (prisma.$transaction as any) = async () => {
       scenarioGTxCalled = true;
     };

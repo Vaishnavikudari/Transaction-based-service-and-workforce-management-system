@@ -407,8 +407,48 @@ router.post("/services", async (req: Request, res: Response) => {
   try {
     const { service_name, owner_id, category, price, duration_min, description } = req.body;
 
-    if (!service_name || !owner_id || !category || !price || !duration_min) {
-      return res.status(400).json({ success: false, message: "All fields are required" });
+    if (
+      typeof service_name !== "string" ||
+      typeof owner_id !== "string" ||
+      typeof category !== "string" ||
+      service_name.trim().length === 0 ||
+      owner_id.trim().length === 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid service name, owner ID, and category are required."
+      });
+    }
+
+    const validCategories = ["Electrician", "Technician", "Plumber"];
+    if (!validCategories.includes(category)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid service category."
+      });
+    }
+
+    const numericPrice = Number(price);
+    const numericDuration = Number(duration_min);
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Price must be a valid positive number."
+      });
+    }
+
+    if (!Number.isInteger(numericDuration) || numericDuration <= 0 || numericDuration > 1440) {
+      return res.status(400).json({
+        success: false,
+        message: "Duration must be a positive whole number up to 1440 minutes."
+      });
+    }
+
+    if (description !== undefined && typeof description !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Description must be text."
+      });
     }
 
     const owner = await prisma.service_owner.findUnique({
@@ -978,6 +1018,11 @@ router.post("/owners/:ownerId/set-password", async (req: Request, res: Response)
         password_hash: passwordHash
       }
     });
+
+    await prisma.service_owner.update({
+      where: { owner_id: owner.owner_id },
+      data: { password_hash: passwordHash }
+    }).catch(() => {});
 
     return res.json({
       success: true,

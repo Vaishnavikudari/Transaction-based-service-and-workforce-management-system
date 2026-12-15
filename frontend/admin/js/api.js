@@ -74,8 +74,7 @@ export async function checkBackendHealth() {
       const data = await res.json();
       return { connected: true, data };
     }
-  } catch (e) {
-  }
+  } catch (e) {}
   return { connected: false };
 }
 
@@ -137,8 +136,7 @@ export async function apiDecommissionWorker(workerId, reason) {
       method: 'POST',
       body: JSON.stringify({ reason })
     });
-    const json = await res.json();
-    return json;
+    return await res.json();
   } catch (e) {
     return { success: false, message: e.message || 'Network error while decommissioning worker' };
   }
@@ -163,8 +161,7 @@ export async function apiCreateService(serviceData) {
       method: 'POST',
       body: JSON.stringify(serviceData)
     });
-    const json = await res.json();
-    return json;
+    return await res.json();
   } catch (e) {
     return { success: false, message: e.message || 'Network error while creating service' };
   }
@@ -188,8 +185,7 @@ export async function apiAcceptRequest(requestId) {
     const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/requests/${encodeURIComponent(requestId)}/accept`, {
       method: 'POST'
     });
-    const json = await res.json();
-    return json;
+    return await res.json();
   } catch (e) {
     return { success: false, message: e.message || 'Network error while accepting request' };
   }
@@ -201,8 +197,7 @@ export async function apiRejectRequest(requestId, category, remarks) {
       method: 'POST',
       body: JSON.stringify({ category, remarks })
     });
-    const json = await res.json();
-    return json;
+    return await res.json();
   } catch (e) {
     return { success: false, message: e.message || 'Network error while rejecting request' };
   }
@@ -210,7 +205,7 @@ export async function apiRejectRequest(requestId, category, remarks) {
 
 export async function apiLogin(email, password) {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/auth/login`, {
+    const res = await fetch(`${BACKEND_BASE_URL}/api/admin/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password })

@@ -1,66 +1,66 @@
-export function openModal(options) {
-  if (typeof options === 'string') {
-    const modal = document.getElementById(options);
-    if (!modal) return;
-    modal.classList.add('open');
-    modal.style.display = 'flex';
-    modal.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
-    return;
-  }
+export function openModal(modalOrConfig) {
+  let modal = null;
 
-  const { id = 'dynamic-modal', title = 'Modal', content = '', actions = [] } = options;
+  if (typeof modalOrConfig === 'string') {
+    modal = document.getElementById(modalOrConfig);
+  } else if (modalOrConfig && typeof modalOrConfig === 'object') {
+    const id = modalOrConfig.id || 'dynamic-app-modal';
+    modal = document.getElementById(id);
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = id;
+      modal.className = 'modal-backdrop';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      document.body.appendChild(modal);
+    }
 
-  let modal = document.getElementById(id);
-  if (!modal) {
-    modal = document.createElement('div');
-    modal.id = id;
-    modal.className = 'modal-backdrop';
-    document.body.appendChild(modal);
-  }
-
-  modal.innerHTML = `
-    <div class="modal-dialog" style="max-width: 650px; width: 92%; max-height: 90vh; overflow-y: auto; background: #ffffff; border-radius: 12px; border: 1.5px solid var(--subtle-maroon-border); box-shadow: 0 10px 30px rgba(0,0,0,0.15); margin: auto;">
-      <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 1.5rem; border-bottom: 1.5px solid var(--subtle-maroon-border); background: var(--soft-maroon-tint);">
-        <h3 class="modal-title" style="margin: 0; font-size: 1.15rem; font-weight: 750; color: var(--primary-maroon);">${title}</h3>
-        <button type="button" class="modal-close-btn" data-modal-close style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); line-height: 1;">&times;</button>
-      </div>
-      <div class="modal-body" style="padding: 1.5rem;">
-        ${content}
-      </div>
-      ${actions && actions.length > 0 ? `
-        <div class="modal-footer" style="display: flex; gap: 0.75rem; justify-content: flex-end; padding: 1rem 1.5rem; border-top: 1.5px solid var(--subtle-maroon-border); background: #fafafa;">
-          ${actions.map((act, idx) => `
-            <button type="button" class="btn ${act.variant === 'primary' ? 'btn-primary' : 'btn-outline'} modal-action-btn-${idx}" style="padding: 0.5rem 1.25rem; font-size: 0.85rem; cursor: pointer;">
-              ${act.label}
-            </button>
-          `).join('')}
+    const actions = Array.isArray(modalOrConfig.actions) ? modalOrConfig.actions : [];
+    modal.innerHTML = `
+      <div class="modal-dialog" style="max-width: 680px; width: 92%;">
+        <div class="modal-header">
+          <h3 class="modal-title">${modalOrConfig.title || ''}</h3>
+          <button type="button" class="modal-close-btn" data-modal-close aria-label="Close modal">&times;</button>
         </div>
-      ` : ''}
-    </div>
-  `;
+        <div class="modal-body">
+          ${modalOrConfig.content || ''}
+        </div>
+        ${actions.length > 0 ? `
+          <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 0.75rem; padding: 1rem 1.5rem; border-top: 1px solid var(--subtle-maroon-border);">
+            ${actions.map((a, idx) => `
+              <button type="button" class="btn ${a.variant === 'primary' ? 'btn-primary' : 'btn-outline'} dynamic-modal-action" data-action-idx="${idx}">
+                ${a.label || 'OK'}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
 
-  if (actions && actions.length > 0) {
-    actions.forEach((act, idx) => {
-      const btn = modal.querySelector(`.modal-action-btn-${idx}`);
-      if (btn && act.onClick) {
-        btn.addEventListener('click', () => {
-          const close = act.onClick();
-          if (close !== false) closeModal(id);
+    modal.querySelectorAll('.dynamic-modal-action').forEach((btn) => {
+      const idx = Number(btn.getAttribute('data-action-idx'));
+      const action = actions[idx];
+      if (action && typeof action.onClick === 'function') {
+        btn.addEventListener('click', async () => {
+          const shouldClose = await action.onClick();
+          if (shouldClose !== false) {
+            closeModal(id);
+          }
         });
       }
     });
   }
 
-  const closeBtn = modal.querySelector('[data-modal-close]');
-  if (closeBtn) {
-    closeBtn.addEventListener('click', () => closeModal(id));
-  }
-
+  if (!modal) return;
   modal.classList.add('open');
   modal.style.display = 'flex';
   modal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
+
+  const focusable = modal.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+  if (focusable) {
+    setTimeout(() => focusable.focus(), 50);
+  }
 }
 
 export function closeModal(modalId) {
@@ -69,7 +69,7 @@ export function closeModal(modalId) {
   modal.classList.remove('open');
   modal.style.display = 'none';
   modal.setAttribute('aria-hidden', 'true');
-  
+
   if (!document.querySelector('.modal-backdrop.open')) {
     document.body.style.overflow = '';
   }
@@ -79,6 +79,7 @@ export function closeAllModals() {
   const openModals = document.querySelectorAll('.modal-backdrop.open');
   openModals.forEach(modal => {
     modal.classList.remove('open');
+    modal.style.display = 'none';
     modal.setAttribute('aria-hidden', 'true');
   });
   document.body.style.overflow = '';
@@ -103,4 +104,3 @@ export function initModalListeners() {
     }
   });
 }
-

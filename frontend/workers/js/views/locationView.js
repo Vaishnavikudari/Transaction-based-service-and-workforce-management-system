@@ -15,7 +15,7 @@ export function renderLocationView(container) {
   async function loadData() {
     isLoading = true;
     try {
-      const data = await workerApiGetAssignments(workerStore.getWorkerId());
+      const data = await workerApiGetAssignments();
       activeAssignments = data?.active_assignments || [];
 
       const stateSelectedId = workerStore.getState().selectedBookingId;
@@ -440,32 +440,39 @@ export function renderLocationView(container) {
         startBtn.disabled = true;
         startBtn.textContent = 'Acquiring GPS Signal...';
 
-        const workerId = workerStore.getWorkerId();
         const bookingId = selectedAssignment.booking_id;
         const currentCoords = workerStore.getState().currentCoords || { lat: 15.364708, lng: 75.123955 };
         const destCoords = { lat: currentCoords.lat + 0.0075, lng: currentCoords.lng + 0.0055 };
 
         const started = locationTracker.startTracking(
           bookingId,
-          workerId,
-          destCoords,
           (coords) => {
             updateMapPosition(coords.lat, coords.lng);
           },
-          (err) => {
-            console.warn("Tracker callback error:", err);
+          (_err, userMsg) => {
+            const statusEl = document.getElementById('telemetry-status');
+            if (statusEl) {
+              statusEl.textContent = userMsg || 'Location Unavailable';
+              statusEl.style.color = '#b71c1c';
+            }
           }
         );
 
-        if (started) {
-          await workerApiUpdateStatus(bookingId, 'Travelling', workerId);
+        const res = await workerApiUpdateStatus(bookingId, 'Travelling');
+        if (res && res.success) {
           selectedAssignment.assignment_status = 'Travelling';
-
-          showToast('Live GPS broadcasting started. Location is now visible to Customer, Service Owner & Admin.', 'success', 'Location Sharing Active');
-          updateUIControls(true, currentCoords);
+          showToast(
+            started
+              ? 'Service started. Live GPS broadcasting active.'
+              : 'Status updated to Travelling. Live GPS unavailable.',
+            started ? 'success' : 'info',
+            started ? 'Location Sharing Active' : 'Status Updated'
+          );
+          updateUIControls(started, workerStore.getState().currentCoords);
         } else {
           startBtn.disabled = false;
           startBtn.textContent = 'START SERVICE / SHARE LOCATION';
+          showToast(res?.message || 'Failed to update work status.', 'error', 'Update Rejected');
         }
       });
     }
@@ -474,10 +481,16 @@ export function renderLocationView(container) {
     if (travBtn) {
       travBtn.addEventListener('click', async () => {
         if (!selectedAssignment) return;
-        await workerApiUpdateStatus(selectedAssignment.booking_id, 'Travelling', workerStore.getWorkerId());
-        selectedAssignment.assignment_status = 'Travelling';
-        showToast('Work status updated to Travelling.', 'info', 'Status Updated');
-        updateUIControls(locationTracker.isTracking(), workerStore.getState().currentCoords);
+        travBtn.disabled = true;
+        const res = await workerApiUpdateStatus(selectedAssignment.booking_id, 'Travelling');
+        if (res && res.success) {
+          selectedAssignment.assignment_status = 'Travelling';
+          showToast('Work status updated to Travelling.', 'info', 'Status Updated');
+          updateUIControls(locationTracker.isTracking(), workerStore.getState().currentCoords);
+        } else {
+          travBtn.disabled = false;
+          showToast(res?.message || 'Cannot update status to Travelling.', 'error', 'Update Rejected');
+        }
       });
     }
 
@@ -485,10 +498,16 @@ export function renderLocationView(container) {
     if (progBtn) {
       progBtn.addEventListener('click', async () => {
         if (!selectedAssignment) return;
-        await workerApiUpdateStatus(selectedAssignment.booking_id, 'Work In Progress', workerStore.getWorkerId());
-        selectedAssignment.assignment_status = 'Work In Progress';
-        showToast('Arrived at customer premises. Work status is now Work In Progress.', 'success', 'Service Commenced');
-        updateUIControls(locationTracker.isTracking(), workerStore.getState().currentCoords);
+        progBtn.disabled = true;
+        const res = await workerApiUpdateStatus(selectedAssignment.booking_id, 'Work In Progress');
+        if (res && res.success) {
+          selectedAssignment.assignment_status = 'Work In Progress';
+          showToast('Arrived at customer premises. Work status is now Work In Progress.', 'success', 'Service Commenced');
+          updateUIControls(locationTracker.isTracking(), workerStore.getState().currentCoords);
+        } else {
+          progBtn.disabled = false;
+          showToast(res?.message || 'Cannot update status to Work In Progress.', 'error', 'Update Rejected');
+        }
       });
     }
 
@@ -538,7 +557,7 @@ export function renderLocationView(container) {
           onClick: async () => {
             locationTracker.stopTracking();
 
-            const res = await workerApiUpdateStatus(assignment.booking_id, 'Completed', workerStore.getWorkerId());
+            const res = await workerApiUpdateStatus(assignment.booking_id, 'Completed');
 
             if (res && res.success) {
               showToast(

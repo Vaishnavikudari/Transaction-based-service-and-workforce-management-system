@@ -113,6 +113,11 @@ function initCustomerApp() {
     updateCounters(customer);
   }
 
+  window.addEventListener('customer:unauthorized', () => {
+    store.logout();
+    showToast('Session expired. Please sign in again.', 'warning');
+  });
+
   store.subscribe(render);
 
   store.init();

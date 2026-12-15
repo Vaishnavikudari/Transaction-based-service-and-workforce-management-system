@@ -47,11 +47,11 @@ export function renderWorkerLoginView(container, onLoginSuccess) {
               id="worker-pin" 
               name="pin" 
               class="form-input font-mono" 
-              placeholder="Enter 4-digit PIN" 
-              value="1234"
+              placeholder="Enter password / PIN"
+              autocomplete="current-password"
               required
             />
-            <div class="form-input-help">Role: <span class="badge badge-neutral">WORKER</span> • Default Test PIN: <code class="font-mono">1234</code></div>
+            <div class="form-input-help">Role: <span class="badge badge-neutral">WORKER</span> • Verified worker credentials required</div>
           </div>
 
           <button type="submit" id="worker-login-btn" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.75rem;">
@@ -82,8 +82,9 @@ export function renderWorkerLoginView(container, onLoginSuccess) {
         phoneInput.value = opt.getAttribute('data-phone') || '';
       });
     } else {
-      selectEl.innerHTML = `<option value="WK-201" data-phone="+91 94480 67890">Santosh Kumar (WK-201 • Apex Electrical)</option>`;
-      phoneInput.value = '+91 94480 67890';
+      selectEl.innerHTML = `<option value="" disabled selected>No active verified workers found in database</option>`;
+      phoneInput.value = '';
+      submitBtn.disabled = true;
     }
   });
 
@@ -92,7 +93,11 @@ export function renderWorkerLoginView(container, onLoginSuccess) {
     const workerId = selectEl.value;
     const phone = phoneInput.value.trim();
     const pinInput = container.querySelector('#worker-pin');
-    const password = pinInput ? pinInput.value.trim() : '1234';
+    const password = pinInput ? pinInput.value.trim() : '';
+    if (!workerId || !phone || !password) {
+      showToast('Please select worker and enter phone and password/PIN.', 'warning', 'Required');
+      return;
+    }
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Verifying Worker Record...';
@@ -100,7 +105,8 @@ export function renderWorkerLoginView(container, onLoginSuccess) {
     try {
       const authRes = await workerApiLogin(workerId, phone, password);
 
-      if (authRes && authRes.success && authRes.data) {
+      if (authRes && authRes.success && authRes.data && authRes.data.token) {
+        setWorkerSession(authRes.data);
         workerStore.setWorker(authRes.data);
         showToast(`Authenticated as ${authRes.data.name}`, 'success', 'Session Established');
         if (onLoginSuccess) {

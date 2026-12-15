@@ -9,8 +9,14 @@ import { errorHandler } from "./middleware/error.middleware";
 
 const app = express();
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : [])
+];
+
 app.use(cors({
-  origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
+  origin: allowedOrigins,
   credentials: true,
 }));
 app.use(express.json());
@@ -53,7 +59,6 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/owner", ownerRoutes);
 app.use("/api/worker", workerRoutes);
 app.use("/api/customer", customerRoutes);
-app.use("/api", adminRoutes);
 
 app.use(errorHandler);
 

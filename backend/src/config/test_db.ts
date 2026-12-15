@@ -219,6 +219,15 @@ export async function provisionIsolatedSchemaIfNeeded(testPool: Pool): Promise<v
     const integritySql = fs.readFileSync(integritySqlPath, "utf-8");
     await client.query(integritySql);
 
+    const ownerPwdSqlPath = path.join(migrationsDir, "20261125162500_add_service_owner_password_hash", "migration.sql");
+    if (fs.existsSync(ownerPwdSqlPath)) {
+      console.log(" -> Applying 20261125162500_add_service_owner_password_hash...");
+      const ownerPwdSql = fs.readFileSync(ownerPwdSqlPath, "utf-8");
+      await client.query("BEGIN;");
+      await client.query(ownerPwdSql);
+      await client.query("COMMIT;");
+    }
+
     const indexSqlPath = path.join(migrationsDir, "20261125230000_add_performance_indexes", "migration.sql");
     if (fs.existsSync(indexSqlPath)) {
       console.log(" -> Applying 20261125230000_add_performance_indexes...");

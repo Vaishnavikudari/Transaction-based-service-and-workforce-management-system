@@ -9,7 +9,10 @@ const SESSION_KEY = 'swm_worker_session';
 export function getWorkerSession() {
   try {
     const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const session = JSON.parse(raw);
+    if (!session || !session.token || !session.worker_id) return null;
+    return session;
   } catch (e) {
     return null;
   }
@@ -33,14 +36,7 @@ class WorkerStore {
   constructor() {
     this.listeners = new Set();
     this.state = {
-      worker: getWorkerSession() || {
-        worker_id: 'WK-201',
-        name: 'Santosh Kumar',
-        phone: '+91 94480 67890',
-        role: 'WORKER',
-        owner_id: 'SO-101',
-        service_owner_name: 'Apex Electrical & Engineering Solutions'
-      },
+      worker: getWorkerSession() || null,
       assignments: {
         active_assignments: [],
         history_assignments: [],
@@ -59,10 +55,10 @@ class WorkerStore {
     return () => this.listeners.delete(listener);
   }
 
-  _notify(type = 'update') {
+  _notify(eventType = 'data') {
     for (const listener of this.listeners) {
       try {
-        listener(this.state, type);
+        listener(this.state, eventType);
       } catch (e) {
         console.error("WorkerStore listener error:", e);
       }
@@ -74,19 +70,19 @@ class WorkerStore {
   }
 
   getWorkerId() {
-    return this.state.worker?.worker_id || 'WK-201';
+    return this.state.worker?.worker_id || null;
   }
 
   setWorker(workerData) {
     const existing = getWorkerSession();
     this.state.worker = { ...this.state.worker, ...existing, ...workerData };
     setWorkerSession(this.state.worker);
-    this._notify('worker');
+    this._notify('data');
   }
 
   setSelectedBooking(bookingId) {
     this.state.selectedBookingId = bookingId;
-    this._notify('booking');
+    this._notify('selection');
   }
 
   setTrackingState(isActive, coords = null) {
@@ -99,11 +95,13 @@ class WorkerStore {
 
   async syncWithDatabase() {
     const workerId = this.getWorkerId();
+    if (!workerId) return false;
+
     try {
       const [profile, assignments, payments] = await Promise.all([
-        workerApiGetProfile(workerId),
-        workerApiGetAssignments(workerId),
-        workerApiGetPayments(workerId)
+        workerApiGetProfile(),
+        workerApiGetAssignments(),
+        workerApiGetPayments()
       ]);
 
       if (profile) {

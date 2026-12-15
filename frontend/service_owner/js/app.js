@@ -25,17 +25,20 @@ class ServiceOwnerApp {
     });
 
     let isHandlingExpiry = false;
-    window.addEventListener('swm_owner_auth_expired', () => {
+    const handleAuthExpired = () => {
       if (isHandlingExpiry) return;
       isHandlingExpiry = true;
       clearOwnerSession();
       showToast('Your enterprise session has expired. Please log in again.', 'warning', 'Session Expired');
       this.showLogin();
       setTimeout(() => { isHandlingExpiry = false; }, 3000);
-    });
+    };
+    window.addEventListener('swm_owner_auth_expired', handleAuthExpired);
+    window.addEventListener('owner:unauthorized', handleAuthExpired);
 
     const session = getOwnerSession();
     if (!session || session.role !== 'SERVICE_OWNER' || !session.token) {
+      clearOwnerSession();
       this.showLogin();
     } else {
       await this.showDashboard(session);

@@ -10,7 +10,7 @@ export function renderAssignmentsView(container, onNavigateToLocation = null) {
     isLoading = true;
     render();
     try {
-      const data = await workerApiGetAssignments(workerStore.getWorkerId());
+      const data = await workerApiGetAssignments();
       if (data) {
         assignmentsData = data;
       }
@@ -173,6 +173,7 @@ export function renderAssignmentsView(container, onNavigateToLocation = null) {
                   <th>Tariff</th>
                   <th>Status</th>
                   <th>Payment Status</th>
+                  <th>Customer Review</th>
                 </tr>
               </thead>
               <tbody>
@@ -206,6 +207,12 @@ export function renderAssignmentsView(container, onNavigateToLocation = null) {
                       <span class="badge ${h.payment_status === 'Completed' ? 'badge-approved' : 'badge-neutral'} font-mono" style="font-size: 0.78rem;">
                         ${h.payment_status}
                       </span>
+                    </td>
+                    <td style="max-width: 200px;">
+                      ${h.review ? `
+                        <div style="font-weight: 700; color: #854d0e; font-size: 0.82rem;">★ ${h.review.rating.toFixed(1)} / 5.0</div>
+                        <div class="text-muted" style="font-size: 0.78rem; font-style: italic;" title="${h.review.comment}">${h.review.comment || 'No comment'}</div>
+                      ` : `<span class="text-muted" style="font-size: 0.78rem;">Awaiting review</span>`}
                     </td>
                   </tr>
                 `).join('')}

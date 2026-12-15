@@ -22,17 +22,19 @@ class App {
     });
 
     let isHandlingAuth = false;
-    window.addEventListener('swm_admin_auth_required', (e) => {
+    const handleAuthRequired = (e) => {
       if (isHandlingAuth) return;
       isHandlingAuth = true;
       clearSession();
       showToast(e?.detail?.message || 'Administrator authentication required.', 'warning', 'Session Required');
       this.showLogin();
       setTimeout(() => { isHandlingAuth = false; }, 3000);
-    });
+    };
+    window.addEventListener('swm_admin_auth_required', handleAuthRequired);
+    window.addEventListener('admin:unauthorized', handleAuthRequired);
 
     const session = getSession();
-    if (!session || session.role !== 'ADMIN' || !session.token) {
+    if (!session || session.role !== 'ADMIN' || !session.token || String(session.token).startsWith('auth_')) {
       clearSession();
       this.showLogin();
     } else {

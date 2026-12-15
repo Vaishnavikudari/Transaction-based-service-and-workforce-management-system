@@ -2,29 +2,51 @@ export const BACKEND_BASE_URL = window.location.hostname === 'localhost' || wind
   ? 'http://localhost:5000'
   : '';
 
-function getOwnerHeaders(extra = {}) {
-  let token = null;
-  try {
-    const raw = sessionStorage.getItem('swm_owner_session') || localStorage.getItem('swm_owner_session');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      token = parsed.token;
-    }
-  } catch (e) {}
+const SESSION_KEY = 'swm_owner_session';
 
+function getAuthToken() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.token || null;
+  } catch {
+    return null;
+  }
+}
+
+function getOwnerHeaders(extra = {}) {
+  const token = getAuthToken();
   return {
     'Content-Type': 'application/json',
-    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...extra
   };
 }
 
-async function authFetch(url, options = {}) {
-  const res = await fetch(url, options);
+function getMultipartHeaders(extra = {}) {
+  const token = getAuthToken();
+  return {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...extra
+  };
+}
+
+async function handleApiResponse(res) {
+  let json = null;
+  try {
+    json = await res.json();
+  } catch {
+    json = null;
+  }
+
   if (res.status === 401) {
+    sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SESSION_KEY);
     window.dispatchEvent(new CustomEvent('swm_owner_auth_expired'));
   }
-  return res;
+
+  return { ok: res.ok, status: res.status, json };
 }
 
 export async function ownerApiGetOwnerList() {
@@ -40,15 +62,19 @@ export async function ownerApiGetOwnerList() {
   return [];
 }
 
-export async function ownerApiLogin(email, password, ownerId) {
+export async function ownerApiLogin(identifier, password, ownerId) {
   try {
+    const isEmail = typeof identifier === 'string' && identifier.includes('@');
+    const payload = isEmail
+      ? { email: identifier, password, ...(ownerId ? { owner_id: ownerId } : {}) }
+      : { owner_id: identifier, password };
+
     const res = await fetch(`${BACKEND_BASE_URL}/api/owner/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, owner_id: ownerId })
+      body: JSON.stringify(payload)
     });
-    const json = await res.json();
-    return json;
+    return await res.json();
   } catch (e) {
     return { success: false, message: 'Backend unreachable. Check server.' };
   }
@@ -56,13 +82,12 @@ export async function ownerApiLogin(email, password, ownerId) {
 
 export async function ownerApiGetProfile(ownerId) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/owner/me?owner_id=${encodeURIComponent(ownerId)}`, {
+    const q = ownerId ? `?owner_id=${encodeURIComponent(ownerId)}` : '';
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/me${q}`, {
       headers: getOwnerHeaders()
     });
-    if (res.ok) {
-      const json = await res.json();
-      return json.data;
-    }
+    const { ok, json } = await handleApiResponse(res);
+    if (ok && json) return json.data;
   } catch (e) {
     console.warn("ownerApiGetProfile error:", e);
   }
@@ -71,53 +96,57 @@ export async function ownerApiGetProfile(ownerId) {
 
 export async function ownerApiGetWorkers(ownerId) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/owner/workers?owner_id=${encodeURIComponent(ownerId)}`, {
+    const q = ownerId ? `?owner_id=${encodeURIComponent(ownerId)}` : '';
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/workers${q}`, {
       headers: getOwnerHeaders()
     });
-    if (res.ok) {
-      const json = await res.json();
-      return json.data || [];
-    }
+    const { ok, json } = await handleApiResponse(res);
+    if (ok && json) return json.data || [];
   } catch (e) {
     console.warn("ownerApiGetWorkers error:", e);
   }
   return [];
 }
 
-export async function ownerApiGetEligibleWorkers(ownerId, serviceType = '', timeSlot = '', bookingId = '') {
+export async function ownerApiGetEligibleWorkers(_ownerId, serviceType = '', timeSlot = '', dateOrBooking = '', bookingId = '') {
   try {
-    const params = new URLSearchParams({
-      owner_id: ownerId,
-      service_type: serviceType,
-      time_slot: timeSlot
-    });
-    if (bookingId) {
-      params.append('booking_id', bookingId);
+    let resolvedDate = dateOrBooking;
+    let resolvedBookingId = bookingId;
+    if (dateOrBooking && !/^\d{4}-\d{2}-\d{2}$/.test(dateOrBooking) && !bookingId) {
+      resolvedBookingId = dateOrBooking;
+      resolvedDate = '';
     }
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/owner/workers/eligible?${params.toString()}`, {
+
+    const params = new URLSearchParams();
+    if (serviceType) params.append('service_type', serviceType);
+    if (timeSlot) params.append('time_slot', timeSlot);
+    if (resolvedDate) params.append('date', resolvedDate);
+    if (resolvedBookingId) params.append('booking_id', resolvedBookingId);
+
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/workers/eligible?${params.toString()}`, {
       headers: getOwnerHeaders()
     });
-    if (res.ok) {
-      const json = await res.json();
-      return json.data || [];
-    }
+    const { ok, json } = await handleApiResponse(res);
+    if (ok && json) return json.data || [];
   } catch (e) {
     console.warn("ownerApiGetEligibleWorkers error:", e);
   }
   return [];
 }
 
-export async function ownerApiGetAttendance(ownerId, date = '') {
+export async function ownerApiGetAttendance(_ownerId, date = '') {
   try {
-    const params = new URLSearchParams({ owner_id: ownerId });
+    const params = new URLSearchParams();
     if (date) params.append('date', date);
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/owner/attendance?${params.toString()}`, {
+    const queryStr = params.toString();
+    const url = queryStr
+      ? `${BACKEND_BASE_URL}/api/owner/attendance?${queryStr}`
+      : `${BACKEND_BASE_URL}/api/owner/attendance`;
+    const res = await fetch(url, {
       headers: getOwnerHeaders()
     });
-    if (res.ok) {
-      const json = await res.json();
-      return json;
-    }
+    const { json } = await handleApiResponse(res);
+    if (json) return json;
   } catch (e) {
     console.warn("ownerApiGetAttendance error:", e);
   }
@@ -126,13 +155,12 @@ export async function ownerApiGetAttendance(ownerId, date = '') {
 
 export async function ownerApiGetRequests(ownerId) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/owner/requests?owner_id=${encodeURIComponent(ownerId)}`, {
+    const q = ownerId ? `?owner_id=${encodeURIComponent(ownerId)}` : '';
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/requests${q}`, {
       headers: getOwnerHeaders()
     });
-    if (res.ok) {
-      const json = await res.json();
-      return json.data || [];
-    }
+    const { ok, json } = await handleApiResponse(res);
+    if (ok && json) return json.data || [];
   } catch (e) {
     console.warn("ownerApiGetRequests error:", e);
   }
@@ -141,13 +169,13 @@ export async function ownerApiGetRequests(ownerId) {
 
 export async function ownerApiAssignWorker(bookingId, workerId, ownerId) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/owner/requests/${encodeURIComponent(bookingId)}/assign`, {
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/requests/${encodeURIComponent(bookingId)}/assign`, {
       method: 'POST',
       headers: getOwnerHeaders(),
-      body: JSON.stringify({ worker_id: workerId, owner_id: ownerId })
+      body: JSON.stringify({ worker_id: workerId, ...(ownerId ? { owner_id: ownerId } : {}) })
     });
-    const json = await res.json();
-    return json;
+    const { json } = await handleApiResponse(res);
+    return json || { success: false, message: 'Unexpected server response.' };
   } catch (e) {
     return { success: false, message: 'Network error while assigning worker.' };
   }
@@ -155,13 +183,13 @@ export async function ownerApiAssignWorker(bookingId, workerId, ownerId) {
 
 export async function ownerApiRequestAddWorker(data) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/owner/workers/request-add`, {
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/workers/request-add`, {
       method: 'POST',
       headers: getOwnerHeaders(),
       body: JSON.stringify(data)
     });
-    const json = await res.json();
-    return json;
+    const { json } = await handleApiResponse(res);
+    return json || { success: false, message: 'Unexpected server response.' };
   } catch (e) {
     return { success: false, message: 'Network error while submitting worker request.' };
   }
@@ -169,28 +197,28 @@ export async function ownerApiRequestAddWorker(data) {
 
 export async function ownerApiGetWorkerRequests(ownerId) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/owner/workers/requests?owner_id=${encodeURIComponent(ownerId)}`, {
+    const q = ownerId ? `?owner_id=${encodeURIComponent(ownerId)}` : '';
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/workers/requests${q}`, {
       headers: getOwnerHeaders()
     });
-    if (res.ok) {
-      const json = await res.json();
-      return json.data || [];
-    }
+    const { ok, json } = await handleApiResponse(res);
+    if (ok && json) return json.data || [];
   } catch (e) {
     console.warn("ownerApiGetWorkerRequests error:", e);
   }
   return [];
 }
 
-export async function ownerApiSubmitDocument(data) {
+export async function ownerApiSubmitDocument(payload) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/owner/workers/submit-document`, {
+    const isFormData = typeof FormData !== 'undefined' && payload instanceof FormData;
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/workers/submit-document`, {
       method: 'POST',
-      headers: getOwnerHeaders(),
-      body: JSON.stringify(data)
+      headers: isFormData ? getMultipartHeaders() : getOwnerHeaders(),
+      body: isFormData ? payload : JSON.stringify(payload)
     });
-    const json = await res.json();
-    return json;
+    const { json } = await handleApiResponse(res);
+    return json || { success: false, message: 'Unexpected server response.' };
   } catch (e) {
     return { success: false, message: 'Network error while submitting document.' };
   }
@@ -198,13 +226,12 @@ export async function ownerApiSubmitDocument(data) {
 
 export async function ownerApiGetWorkerDocuments(ownerId) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/owner/workers/documents?owner_id=${encodeURIComponent(ownerId)}`, {
+    const q = ownerId ? `?owner_id=${encodeURIComponent(ownerId)}` : '';
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/workers/documents${q}`, {
       headers: getOwnerHeaders()
     });
-    if (res.ok) {
-      const json = await res.json();
-      return json.data || [];
-    }
+    const { ok, json } = await handleApiResponse(res);
+    if (ok && json) return json.data || [];
   } catch (e) {
     console.warn("ownerApiGetWorkerDocuments error:", e);
   }
@@ -213,42 +240,38 @@ export async function ownerApiGetWorkerDocuments(ownerId) {
 
 export async function ownerApiGetPayments(ownerId) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/owner/payments?owner_id=${encodeURIComponent(ownerId)}`, {
+    const q = ownerId ? `?owner_id=${encodeURIComponent(ownerId)}` : '';
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/payments${q}`, {
       headers: getOwnerHeaders()
     });
-    if (res.ok) {
-      const json = await res.json();
-      return json;
-    }
+    const { ok, json } = await handleApiResponse(res);
+    if (ok && json) return json;
   } catch (e) {
     console.warn("ownerApiGetPayments error:", e);
   }
   return null;
 }
 
-
 export async function ownerApiSearchCandidates(data) {
   try {
-    const res = await authFetch(`${BACKEND_BASE_URL}/api/owner/candidates/search`, {
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/candidates/search`, {
       method: 'POST',
       headers: getOwnerHeaders(),
       body: JSON.stringify(data)
     });
-
-    const json = await res.json();
-
-    if (!res.ok) {
+    const { ok, json } = await handleApiResponse(res);
+    if (!ok) {
       return {
         success: false,
-        message: json.message || 'Candidate search failed.',
-        candidates: []
+        message: json?.message || 'Candidate search failed.',
+        candidates: [],
+        excluded: [],
+        exclusion_summary: null
       };
     }
-
     return json;
   } catch (e) {
     console.error('ownerApiSearchCandidates error:', e);
-
     return {
       success: false,
       message: 'Cannot connect to backend. Please check that the backend server is running.',
@@ -263,12 +286,12 @@ export async function ownerApiGetRequestCandidates(bookingId, ownerId) {
   try {
     const params = new URLSearchParams();
     if (ownerId) params.append('owner_id', ownerId);
-    const res = await authFetch(
+    const res = await fetch(
       `${BACKEND_BASE_URL}/api/owner/requests/${encodeURIComponent(bookingId)}/candidates?${params.toString()}`,
       { headers: getOwnerHeaders() }
     );
-    const json = await res.json();
-    if (!res.ok) {
+    const { ok, json } = await handleApiResponse(res);
+    if (!ok) {
       return {
         success: false,
         message: json?.message || 'Failed to evaluate Engine 3 candidates.',
@@ -287,5 +310,22 @@ export async function ownerApiGetRequestCandidates(bookingId, ownerId) {
       excluded: [],
       exclusion_summary: null
     };
+  }
+}
+
+export function ownerApiGetToken() {
+  return getAuthToken();
+}
+
+export async function ownerApiGetBookingLocation(bookingId) {
+  try {
+    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/assignments/${encodeURIComponent(bookingId)}/location`, {
+      headers: getOwnerHeaders()
+    });
+    const { json } = await handleApiResponse(res);
+    return json || { success: false, message: 'Unable to retrieve worker location.' };
+  } catch (e) {
+    console.warn("ownerApiGetBookingLocation error:", e);
+    return { success: false, message: 'Network error while fetching worker location.' };
   }
 }

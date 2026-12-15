@@ -270,6 +270,25 @@ async function runOnboardingAuthTests() {
       return null;
     };
 
+    (prisma.$transaction as any) = async (fn: any) => {
+      const mockTx: any = {
+        $executeRawUnsafe: async () => 0,
+        $queryRaw: async () => [],
+        booking: {
+          findUnique: prisma.booking.findUnique,
+          update: async (args: any) => ({ ...args.data, booking_id: args.where.booking_id })
+        },
+        worker: {
+          findUnique: prisma.worker.findUnique
+        },
+        assignment: {
+          findUnique: async () => null,
+          upsert: async (args: any) => args.create
+        }
+      };
+      return await fn(mockTx);
+    };
+
     const resSpoofBooking = await makeRequest("POST", "/api/owner/requests/BKG-OWNER-A/assign", {
       worker_id: "WRK-OWNER-B"
     }, otherOwnerToken);

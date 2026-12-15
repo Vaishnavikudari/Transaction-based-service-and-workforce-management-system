@@ -94,6 +94,7 @@ model service_owner {
   phone                       String                        @db.VarChar(20)
   operating_area              String                        @db.VarChar(150)
   is_verified                 Boolean?                      @default(false)
+  password_hash               String?                       @db.VarChar(255)
   booking                     booking[]
   service                     service[]
   admin                       admin                         @relation(fields: [admin_id], references: [admin_id], onDelete: Cascade, onUpdate: NoAction)

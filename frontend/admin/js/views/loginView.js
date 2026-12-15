@@ -114,7 +114,7 @@ export function renderLoginView(container, onLoginSuccess) {
 
     const dbAuth = await apiLogin(email, password);
 
-    if (dbAuth && dbAuth.success && dbAuth.data) {
+    if (dbAuth && dbAuth.success && dbAuth.data && dbAuth.data.token) {
       const sessionData = {
         name: dbAuth.data.name || 'Administrator',
         email: dbAuth.data.email || email,
@@ -126,7 +126,7 @@ export function renderLoginView(container, onLoginSuccess) {
       try {
         localStorage.setItem('swm_admin_session', JSON.stringify(sessionData));
       } catch (e) {}
-      showToast('Authenticated via Neon PostgreSQL.', 'success', 'Session Established');
+      showToast('Authenticated via PostgreSQL.', 'success', 'Session Established');
       if (onLoginSuccess) {
         try {
           await onLoginSuccess(sessionData);

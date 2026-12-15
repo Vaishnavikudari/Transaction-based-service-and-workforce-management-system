@@ -17,15 +17,15 @@ class WorkerApp {
   async init() {
     initModalListeners();
 
-    workerStore.subscribe((state, type) => {
+    workerStore.subscribe((_state, eventType) => {
       this.updateNavCounters();
-      if (type !== 'tracking' && this.activeTab !== 'location') {
+      if (eventType !== 'tracking' && this.activeTab !== 'location') {
         this.refreshCurrentView();
       }
     });
 
     let isHandlingExpiry = false;
-    window.addEventListener('swm_worker_auth_expired', () => {
+    const handleWorkerAuthExpired = () => {
       if (isHandlingExpiry) return;
       isHandlingExpiry = true;
       if (locationTracker.isTracking()) {
@@ -35,7 +35,9 @@ class WorkerApp {
       showToast('Your worker session has expired. Please log in again.', 'warning', 'Session Expired');
       this.showLogin();
       setTimeout(() => { isHandlingExpiry = false; }, 3000);
-    });
+    };
+    window.addEventListener('swm_worker_auth_expired', handleWorkerAuthExpired);
+    window.addEventListener('worker:unauthorized', handleWorkerAuthExpired);
 
     const session = getWorkerSession();
     if (!session || session.role !== 'WORKER' || !session.token) {

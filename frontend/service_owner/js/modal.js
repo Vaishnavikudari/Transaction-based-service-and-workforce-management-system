@@ -84,8 +84,8 @@ export function openModal(modalOrOptions) {
           : 'btn-secondary';
       btn.className = `btn ${variantClass}`;
       btn.textContent = action.label || 'Close';
-      btn.addEventListener('click', () => {
-        const result = typeof action.onClick === 'function' ? action.onClick() : true;
+      btn.addEventListener('click', async () => {
+        const result = typeof action.onClick === 'function' ? await action.onClick() : true;
         if (result !== false) {
           closeModal(id);
         }
@@ -115,7 +115,7 @@ export function closeModal(modalId) {
   modal.classList.remove('open');
   modal.style.display = 'none';
   modal.setAttribute('aria-hidden', 'true');
-  
+
   if (!document.querySelector('.modal-backdrop.open')) {
     document.body.style.overflow = '';
   }
@@ -149,4 +149,3 @@ export function initModalListeners() {
     }
   });
 }
-

@@ -1,25 +1,30 @@
 const API_BASE = 'http://localhost:5000/api/customer';
 
-async function request(endpoint, options = {}) {
-  const url = `${API_BASE}${endpoint}`;
-
-  let token = null;
+function getCustomerToken() {
   try {
     const raw = localStorage.getItem('swm_customer_session');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      token = parsed.token;
-    }
-  } catch (e) {}
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.token || null;
+  } catch {
+    return null;
+  }
+}
 
+async function request(endpoint, options = {}) {
+  const url = `${API_BASE}${endpoint}`;
+  const token = getCustomerToken();
   const headers = {
     'Content-Type': 'application/json',
-    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {})
   };
 
   try {
     const res = await fetch(url, { ...options, headers });
+    if (res.status === 401 && !endpoint.startsWith('/login') && !endpoint.startsWith('/register')) {
+      window.dispatchEvent(new CustomEvent('customer:unauthorized'));
+    }
     const data = await res.json();
     if (res.status === 401 && (data?.message?.includes('token') || data?.message?.includes('expired') || data?.message?.includes('Authentication'))) {
       window.dispatchEvent(new CustomEvent('swm_auth_expired', { detail: data }));
@@ -77,5 +82,27 @@ export const customerApi = {
   submitReview: (payload) => request('/reviews', {
     method: 'POST',
     body: JSON.stringify(payload)
-  })
+  }),
+
+  // Live Worker Tracking (shared worker location endpoint, customer-scoped by JWT)
+  getToken: () => getCustomerToken(),
+
+  getBookingLocation: async (bookingId) => {
+    const token = getCustomerToken();
+    try {
+      const res = await fetch(`http://localhost:5000/api/worker/assignments/${encodeURIComponent(bookingId)}/location`, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
+      });
+      if (res.status === 401) {
+        window.dispatchEvent(new CustomEvent('customer:unauthorized'));
+      }
+      return await res.json();
+    } catch (error) {
+      console.error('Error fetching worker location:', error);
+      return { success: false, message: 'Unable to retrieve live worker location.' };
+    }
+  }
 };
