@@ -347,8 +347,9 @@ router.get("/assignments", authenticateToken, authorizeRoles("WORKER", "ADMIN"),
         ? `${formatSlotTime(b.slot_start)} – ${formatSlotTime(b.slot_end)}`
         : "Not scheduled";
 
-      const lat = tracking?.current_lat ? Number(tracking.current_lat) : (tracking?.latitude ? Number(tracking.latitude) : null);
-      const lng = tracking?.current_lng ? Number(tracking.current_lng) : (tracking?.longitude ? Number(tracking.longitude) : null);
+      const isEnded = a.work_status === "Completed" || b.status === "Completed" || b.status === "Cancelled";
+      const lat = !isEnded && tracking?.current_lat ? Number(tracking.current_lat) : (!isEnded && tracking?.latitude ? Number(tracking.latitude) : null);
+      const lng = !isEnded && tracking?.current_lng ? Number(tracking.current_lng) : (!isEnded && tracking?.longitude ? Number(tracking.longitude) : null);
 
       return {
         assignment_id: a.assignment_id,
@@ -487,7 +488,8 @@ router.post(
                  longitude = EXCLUDED.longitude,
                  tracking_status = 'En_Route',
                  is_active = TRUE,
-                 updated_at = NOW();`,
+                 last_updated = (NOW() AT TIME ZONE 'UTC'),
+                 updated_at = (NOW() AT TIME ZONE 'UTC');`,
               [trackingId, assignment.assignment_id, bookingId, assignment.worker_id, lat, lng]
             );
             emitTrackingLocation(bookingId, {
@@ -562,7 +564,7 @@ router.post(
           });
 
           await tx.$executeRawUnsafe(
-            `UPDATE worker_live_tracking SET is_active = FALSE, tracking_status = 'Completed', latitude = NULL, longitude = NULL, updated_at = NOW() WHERE booking_id = $1 OR assignment_id = $2`,
+            `UPDATE worker_live_tracking SET is_active = FALSE, tracking_status = 'Completed', latitude = NULL, longitude = NULL, current_lat = 0, current_lng = 0, updated_at = (NOW() AT TIME ZONE 'UTC') WHERE booking_id = $1 OR assignment_id = $2`,
             bookingId,
             assignment.assignment_id
           );

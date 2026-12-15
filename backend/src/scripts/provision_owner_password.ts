@@ -60,13 +60,34 @@ async function main() {
 
   const passwordHash = await bcrypt.hash(password, 12);
 
-  const updateResult = await prisma.service_owner.updateMany({
-    where: {
-      owner_id: owner.owner_id,
-      password_hash: null,
-      is_verified: true
-    },
-    data: { password_hash: passwordHash }
+  const updateResult = await prisma.$transaction(async (tx) => {
+    const res = await tx.service_owner.updateMany({
+      where: {
+        owner_id: owner.owner_id,
+        password_hash: null,
+        is_verified: true
+      },
+      data: { password_hash: passwordHash }
+    });
+
+    if (res.count === 1) {
+      await tx.auth_credential.upsert({
+        where: {
+          role_user_id: {
+            role: "SERVICE_OWNER",
+            user_id: owner.owner_id
+          }
+        },
+        update: { password_hash: passwordHash },
+        create: {
+          role: "SERVICE_OWNER",
+          user_id: owner.owner_id,
+          password_hash: passwordHash
+        }
+      });
+    }
+
+    return res;
   });
 
   if (updateResult.count !== 1) {

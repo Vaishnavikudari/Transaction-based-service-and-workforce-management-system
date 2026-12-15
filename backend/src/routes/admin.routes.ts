@@ -1002,27 +1002,29 @@ router.post("/owners/:ownerId/set-password", async (req: Request, res: Response)
     }
     const passwordHash = await hashPassword(password);
 
-    await prisma.auth_credential.upsert({
-      where: {
-        role_user_id: {
+    await runPrismaTransaction(async (tx: any) => {
+      await tx.auth_credential.upsert({
+        where: {
+          role_user_id: {
+            role: "SERVICE_OWNER",
+            user_id: owner.owner_id
+          }
+        },
+        update: {
+          password_hash: passwordHash
+        },
+        create: {
           role: "SERVICE_OWNER",
-          user_id: owner.owner_id
+          user_id: owner.owner_id,
+          password_hash: passwordHash
         }
-      },
-      update: {
-        password_hash: passwordHash
-      },
-      create: {
-        role: "SERVICE_OWNER",
-        user_id: owner.owner_id,
-        password_hash: passwordHash
-      }
-    });
+      });
 
-    await prisma.service_owner.update({
-      where: { owner_id: owner.owner_id },
-      data: { password_hash: passwordHash }
-    }).catch(() => {});
+      await tx.service_owner.update({
+        where: { owner_id: owner.owner_id },
+        data: { password_hash: passwordHash }
+      });
+    });
 
     return res.json({
       success: true,

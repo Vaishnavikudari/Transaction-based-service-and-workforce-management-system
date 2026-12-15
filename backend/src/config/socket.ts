@@ -70,6 +70,7 @@ export function initSocket(httpServer: http.Server): Server {
           where: { booking_id: bookingId },
           select: {
             worker_id: true,
+            work_status: true,
             booking: {
               select: {
                 customer_id: true,
@@ -95,6 +96,17 @@ export function initSocket(httpServer: http.Server): Server {
 
         if (!authorized) {
           const err = { ok: false, booking_id: bookingId, message: "Access denied for tracking room." };
+          socket.emit("tracking:error", err);
+          if (typeof ack === "function") ack(err);
+          return;
+        }
+
+        if (
+          assignment.work_status === "Completed" ||
+          assignment.booking?.status === "Completed" ||
+          assignment.booking?.status === "Cancelled"
+        ) {
+          const err = { ok: false, booking_id: bookingId, message: "Tracking has ended for this booking." };
           socket.emit("tracking:error", err);
           if (typeof ack === "function") ack(err);
           return;

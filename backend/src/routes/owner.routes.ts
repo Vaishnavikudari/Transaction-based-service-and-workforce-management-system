@@ -12,7 +12,7 @@ import {
 import { generateToken } from "../utils/jwt";
 import { hashPassword, verifyPasswordWithLegacySupport } from "../utils/password";
 import { withTransactionRetry } from "../utils/db_errors";
-import { formatDatabaseErrorResponse } from "../services/transaction.service";
+import { runPrismaTransaction, formatDatabaseErrorResponse } from "../services/transaction.service";
 import {
   searchCandidatesController,
   getBookingCandidatesController
@@ -388,16 +388,28 @@ router.post("/login", async (req: Request, res: Response) => {
     if (verification.needsUpgrade) {
       try {
         const newBcryptHash = await hashPassword(password);
-        if (credential && prisma.auth_credential?.update) {
-          await prisma.auth_credential.update({
-            where: { credential_id: credential.credential_id },
+        await runPrismaTransaction(async (tx: any) => {
+          if (tx.auth_credential?.upsert) {
+            await tx.auth_credential.upsert({
+              where: {
+                role_user_id: {
+                  role: "SERVICE_OWNER",
+                  user_id: owner.owner_id
+                }
+              },
+              update: { password_hash: newBcryptHash },
+              create: {
+                role: "SERVICE_OWNER",
+                user_id: owner.owner_id,
+                password_hash: newBcryptHash
+              }
+            });
+          }
+          await tx.service_owner.update({
+            where: { owner_id: owner.owner_id },
             data: { password_hash: newBcryptHash }
           });
-        }
-        await prisma.service_owner.update({
-          where: { owner_id: owner.owner_id },
-          data: { password_hash: newBcryptHash }
-        }).catch(() => {});
+        });
       } catch {}
     }
 

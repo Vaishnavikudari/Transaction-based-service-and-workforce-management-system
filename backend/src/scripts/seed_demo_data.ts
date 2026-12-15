@@ -88,19 +88,37 @@ async function main() {
   ];
 
   for (const o of owners) {
-    await prisma.service_owner.upsert({
-      where: { owner_id: o.owner_id },
-      create: {
-        ...o,
-        admin_id: admin.admin_id,
-        password_hash: ownerHash
-      },
-      update: {
-        business_name: o.business_name,
-        operating_area: o.operating_area,
-        is_verified: o.is_verified,
-        password_hash: ownerHash
-      }
+    await prisma.$transaction(async (tx) => {
+      await tx.service_owner.upsert({
+        where: { owner_id: o.owner_id },
+        create: {
+          ...o,
+          admin_id: admin.admin_id,
+          password_hash: ownerHash
+        },
+        update: {
+          business_name: o.business_name,
+          operating_area: o.operating_area,
+          is_verified: o.is_verified,
+          password_hash: ownerHash
+        }
+      });
+      await tx.auth_credential.upsert({
+        where: {
+          role_user_id: {
+            role: "SERVICE_OWNER",
+            user_id: o.owner_id
+          }
+        },
+        create: {
+          role: "SERVICE_OWNER",
+          user_id: o.owner_id,
+          password_hash: ownerHash
+        },
+        update: {
+          password_hash: ownerHash
+        }
+      });
     });
   }
 
