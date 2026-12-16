@@ -21,7 +21,7 @@ export function renderLoginView(container) {
           <span class="auth-hero-kicker">Book Certified Professionals</span>
           <h1 class="auth-hero-title">Trusted Home Repairs, Transparent Pricing & Live Arrival Tracking</h1>
           <p class="auth-hero-text">
-            Schedule verified electrical, plumbing, appliance, and maintenance specialists across Hubballi–Dharwad with protected escrow settlement.
+            Schedule verified electrical and plumbing specialists across Hubballi–Dharwad with protected escrow settlement.
           </p>
           <ul class="auth-trust-list">
             <li><span class="auth-trust-dot"></span> Fixed transparent rates validated from verified providers</li>
@@ -33,7 +33,7 @@ export function renderLoginView(container) {
         <div class="auth-hero-footer">
           <span>Homeowner Self-Service Portal</span>
           <div style="display: flex; gap: 1rem;">
-            <a href="/?action=login">SWMS Unified Login &amp; Role Switch</a>
+            <a href="/?action=login">Volt &amp; Valve — Sign In &amp; Switch Role</a>
           </div>
         </div>
       </section>

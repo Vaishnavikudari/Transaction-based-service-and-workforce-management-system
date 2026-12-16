@@ -14,15 +14,12 @@ const ROLE_CONFIG = {
   CUSTOMER: {
     pillLabel: 'Customer',
     heading: 'Customer Login',
-    subtitle: 'Access your bookings, escrow payments, and live technician tracking.',
+    subtitle: 'Sign in with your registered account credentials.',
     identifierLabel: 'Registered Email ID',
     identifierType: 'email',
     identifierPlaceholder: 'you@example.com',
     identifierAutocomplete: 'email',
-    helperText: 'Use the email address registered on your homeowner account.',
     buttonText: 'Sign In as Customer',
-    showForgot: false,
-    forgotPolicy: '',
     endpoint: '/api/customer/login',
     redirectUrl: '/customer/',
     buildPayload: (identifier, password) => ({ email: identifier, password })
@@ -30,16 +27,12 @@ const ROLE_CONFIG = {
   SERVICE_OWNER: {
     pillLabel: 'Service Owner',
     heading: 'Service Owner Login',
-    subtitle: 'Manage customer bookings, assign verified workers, and oversee schedules.',
+    subtitle: 'Sign in using your registered business name or email.',
     identifierLabel: 'Registered Business Name or Email',
     identifierType: 'text',
     identifierPlaceholder: 'Enter registered enterprise name or email',
     identifierAutocomplete: 'username',
-    helperText: 'Verified enterprises receive an initial one-time password from Admin.',
     buttonText: 'Sign In as Service Owner',
-    showForgot: true,
-    forgotPolicy:
-      'Self-service resets are disabled for enterprise security. Please contact your SWMS Administrator to issue a one-time temporary password.',
     endpoint: '/api/owner/login',
     redirectUrl: '/service_owner/',
     buildPayload: (identifier, password) => ({ identifier, password })
@@ -47,16 +40,12 @@ const ROLE_CONFIG = {
   WORKER: {
     pillLabel: 'Worker',
     heading: 'Worker Login',
-    subtitle: 'View your assigned jobs, update service milestones, and share live GPS.',
+    subtitle: 'Sign in using your registered name or phone and password.',
     identifierLabel: 'Registered Name (or Phone / Worker ID)',
     identifierType: 'text',
     identifierPlaceholder: 'Enter registered full name or phone',
     identifierAutocomplete: 'username',
-    helperText: 'Approved workers log in using their personal password.',
     buttonText: 'Sign In as Worker',
-    showForgot: true,
-    forgotPolicy:
-      'Only the System Administrator can reset worker passwords. Contact your Administrator or Service Owner desk for a new one-time password.',
     endpoint: '/api/worker/login',
     redirectUrl: '/workers/',
     buildPayload: (identifier, password) => ({ identifier, password })
@@ -64,15 +53,12 @@ const ROLE_CONFIG = {
   ADMIN: {
     pillLabel: 'Admin',
     heading: 'Admin Login',
-    subtitle: 'Review partner applications, audit KYC files, and manage account resets.',
+    subtitle: 'Sign in with your administrator email and password.',
     identifierLabel: 'Administrator Email',
     identifierType: 'email',
     identifierPlaceholder: 'admin@company.in',
     identifierAutocomplete: 'username',
-    helperText: 'Authorized administrator accounts only. Public admin registration is disabled.',
     buttonText: 'Sign In as Admin',
-    showForgot: false,
-    forgotPolicy: '',
     endpoint: '/api/admin/auth/login',
     redirectUrl: '/admin/',
     buildPayload: (identifier, password) => ({ email: identifier, password })
@@ -90,34 +76,8 @@ function clearAllSessions() {
   });
 }
 
-function readExistingSession() {
-  const checks = [
-    { role: 'ADMIN', label: 'Administrator', key: SESSION_KEYS.ADMIN, url: '/admin/', nameField: 'name' },
-    { role: 'SERVICE_OWNER', label: 'Service Owner', key: SESSION_KEYS.SERVICE_OWNER, url: '/service_owner/', nameField: 'business_name' },
-    { role: 'WORKER', label: 'Worker', key: SESSION_KEYS.WORKER, url: '/workers/', nameField: 'name' },
-    { role: 'CUSTOMER', label: 'Customer', key: SESSION_KEYS.CUSTOMER, url: '/customer/', nameField: 'name' }
-  ];
-
-  for (const item of checks) {
-    try {
-      const raw = sessionStorage.getItem(item.key) || localStorage.getItem(item.key);
-      if (!raw) continue;
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed.token === 'string' && parsed.token.length > 10 && !parsed.token.startsWith('auth_')) {
-        return {
-          role: item.role,
-          roleLabel: item.label,
-          url: item.url,
-          displayName: parsed[item.nameField] || parsed.email || parsed.name || item.label
-        };
-      }
-    } catch {}
-  }
-  return null;
-}
-
 function persistRoleSession(role, authData, submittedIdentifier) {
-  // Always clear prior sessions so roles cannot overlap or impersonate another session
+  // Clear all prior sessions before storing the newly authenticated role session
   clearAllSessions();
 
   const key = SESSION_KEYS[role];
@@ -168,7 +128,6 @@ function showBanner(el, type, message) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Mobile navigation toggle
   const menuBtn = document.getElementById('mobile-menu-toggle');
   const mobileDrawer = document.getElementById('mobile-nav-drawer');
   if (menuBtn && mobileDrawer) {
@@ -184,7 +143,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // DOM elements for Unified Login & Registration Card
   const loginPanel = document.getElementById('unified-login-panel');
   const registerPanel = document.getElementById('unified-register-panel');
   const openRegisterBtn = document.getElementById('open-register-btn');
@@ -202,46 +160,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const loginIdentInput = document.getElementById('login-identifier');
   const loginPwdInput = document.getElementById('login-password');
   const toggleLoginPwdBtn = document.getElementById('toggle-login-pwd');
-  const loginHelperText = document.getElementById('login-helper-text');
-  const forgotPwdBtn = document.getElementById('login-forgot-btn');
-  const forgotInfoBox = document.getElementById('login-forgot-info');
   const loginBanner = document.getElementById('login-status-banner');
   const loginForm = document.getElementById('unified-login-form');
   const loginSubmitBtn = document.getElementById('login-submit-btn');
-
-  const activeSessionBox = document.getElementById('active-session-box');
-  const activeSessionTitle = document.getElementById('active-session-title');
-  const activeSessionSub = document.getElementById('active-session-sub');
-  const continueSessionBtn = document.getElementById('continue-session-btn');
-  const logoutSwitchBtn = document.getElementById('logout-switch-btn');
 
   setupPasswordToggle(toggleLoginPwdBtn, loginPwdInput);
   setupPasswordToggle(
     document.getElementById('toggle-reg-cust-pwd'),
     document.getElementById('reg-cust-password')
   );
-
-  function refreshActiveSessionNotice() {
-    const active = readExistingSession();
-    if (!active || !activeSessionBox) {
-      if (activeSessionBox) activeSessionBox.style.display = 'none';
-      return;
-    }
-    activeSessionTitle.textContent = `Signed in as ${active.displayName} (${active.roleLabel})`;
-    activeSessionSub.textContent =
-      'Continue to your active workspace or log out to switch into another role cleanly.';
-    continueSessionBtn.href = active.url;
-    activeSessionBox.style.display = 'block';
-  }
-
-  if (logoutSwitchBtn) {
-    logoutSwitchBtn.addEventListener('click', () => {
-      clearAllSessions();
-      refreshActiveSessionNotice();
-      showBanner(loginBanner, 'success', 'Previous session cleared. Select an account type below to sign in.');
-      if (roleSelect) roleSelect.focus();
-    });
-  }
 
   function applyLoginRoleUI(roleKey) {
     const cfg = ROLE_CONFIG[roleKey] || ROLE_CONFIG.CUSTOMER;
@@ -263,13 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (loginPwdInput) {
       loginPwdInput.value = '';
     }
-    if (loginHelperText) loginHelperText.textContent = cfg.helperText;
     if (loginSubmitBtn) loginSubmitBtn.textContent = cfg.buttonText;
-    if (forgotPwdBtn) forgotPwdBtn.style.display = cfg.showForgot ? 'inline-block' : 'none';
-    if (forgotInfoBox) {
-      forgotInfoBox.style.display = 'none';
-      forgotInfoBox.textContent = cfg.forgotPolicy;
-    }
     showBanner(loginBanner, '', '');
   }
 
@@ -280,7 +201,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (authEyebrow) authEyebrow.textContent = isReg ? 'CREATE ACCOUNT' : 'WELCOME BACK';
   }
 
-  // Handle role selector dropdown & "Not your account type? Switch account"
   if (roleSelect) {
     roleSelect.addEventListener('change', (e) => {
       applyLoginRoleUI(e.target.value);
@@ -301,13 +221,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  if (forgotPwdBtn && forgotInfoBox) {
-    forgotPwdBtn.addEventListener('click', () => {
-      const currentlyHidden = forgotInfoBox.style.display === 'none';
-      forgotInfoBox.style.display = currentlyHidden ? 'block' : 'none';
-    });
-  }
-
   if (openRegisterBtn) {
     openRegisterBtn.addEventListener('click', () => switchAuthMode('register'));
   }
@@ -315,20 +228,6 @@ document.addEventListener('DOMContentLoaded', () => {
     backToLoginBtn.addEventListener('click', () => switchAuthMode('login'));
   }
 
-  // Header & hero Sign In buttons focus the unified login card
-  document.querySelectorAll('[data-focus-login]').forEach((trigger) => {
-    trigger.addEventListener('click', (e) => {
-      const panel = document.getElementById('auth-panel');
-      switchAuthMode('login');
-      if (panel) {
-        e.preventDefault();
-        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(() => loginIdentInput && loginIdentInput.focus(), 250);
-      }
-    });
-  });
-
-  // Unified Sign-In Submission
   if (loginForm) {
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -389,7 +288,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Unified Registration Role Selector
   const regRoleSelect = document.getElementById('register-role-select');
   const regCustomerForm = document.getElementById('register-customer-form');
   const regOwnerForm = document.getElementById('register-owner-form');
@@ -408,7 +306,6 @@ document.addEventListener('DOMContentLoaded', () => {
     applyRegisterRoleUI(regRoleSelect.value);
   }
 
-  // Customer Self-Registration -> POST /api/customer/register
   if (regCustomerForm) {
     const custRegBtn = document.getElementById('reg-cust-submit-btn');
     regCustomerForm.addEventListener('submit', async (e) => {
@@ -465,7 +362,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Service Owner Application -> POST /api/owner/register (pending Admin verification)
   if (regOwnerForm) {
     const ownerRegBtn = document.getElementById('reg-owner-submit-btn');
     regOwnerForm.addEventListener('submit', async (e) => {
@@ -499,7 +395,7 @@ document.addEventListener('DOMContentLoaded', () => {
           showBanner(
             regBanner,
             'success',
-            `Application submitted (${json.data?.owner_id || 'Pending Review'}). Your account remains pending until Administrator verification, after which you will receive your one-time temporary password.`
+            `Application submitted (${json.data?.owner_id || 'Pending Review'}). Your account remains pending until Administrator verification, after which initial login credentials will be issued.`
           );
         } else {
           showBanner(regBanner, 'error', json?.message || 'Unable to submit enterprise application.');
@@ -513,7 +409,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Initialize from query parameters (e.g., /?role=owner or /?logged_out=1)
   const params = new URLSearchParams(window.location.search);
   const roleParam = (params.get('role') || '').toUpperCase();
   const initialRole = ROLE_CONFIG[roleParam] ? roleParam : 'CUSTOMER';
@@ -526,15 +421,5 @@ document.addEventListener('DOMContentLoaded', () => {
     switchAuthMode('register');
   } else {
     switchAuthMode('login');
-  }
-
-  refreshActiveSessionNotice();
-
-  if (params.get('logged_out') === '1') {
-    showBanner(
-      loginBanner,
-      'success',
-      'You have logged out securely. Choose any account type below to sign in.'
-    );
   }
 });

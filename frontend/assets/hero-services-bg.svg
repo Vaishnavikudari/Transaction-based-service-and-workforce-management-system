@@ -69,38 +69,39 @@
     <path d="M84 96L108 72M106 70C110 66 117 67 120 71L112 79L116 83L124 75C128 79 127 86 122 90C117 94 111 93 107 89L87 109" stroke="#CBD5E1" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 
-  <!-- Technician 3: Appliance & HVAC Specialist (Slate-Blue Jacket) -->
+  <!-- Technician 3: Senior Electrical Inspector (Circuit Panel & Multimeter) -->
   <g transform="translate(1075, 360)">
-    <rect x="26" y="78" width="56" height="88" rx="10" fill="#334155"/>
-    <rect x="36" y="86" width="36" height="46" rx="4" fill="#475569"/>
+    <rect x="26" y="78" width="56" height="88" rx="10" fill="#1E3A8A"/>
+    <rect x="36" y="86" width="36" height="46" rx="4" fill="#2563EB"/>
     <rect x="28" y="162" width="22" height="54" rx="5" fill="#0F172A"/>
     <rect x="58" y="162" width="22" height="54" rx="5" fill="#0F172A"/>
     <circle cx="54" cy="48" r="18" fill="#C68863"/>
-    <path d="M36 42C36 31 44 25 54 25C64 25 72 31 72 42H36Z" fill="#1E293B"/>
-    <!-- Toolbox -->
-    <rect x="-2" y="148" width="34" height="24" rx="3" fill="#B91C1C" stroke="#FCA5A5" stroke-width="1"/>
+    <path d="M34 44C34 32 43 24 54 24C65 24 74 32 74 44H34Z" fill="#F59E0B"/>
+    <rect x="30" y="42" width="48" height="5" rx="2.5" fill="#D97706"/>
+    <!-- Electrical toolkit -->
+    <rect x="-2" y="148" width="34" height="24" rx="3" fill="#1E293B" stroke="#FBBF24" stroke-width="1.2"/>
     <path d="M8 148V142H22V148" stroke="#E2E8F0" stroke-width="2"/>
   </g>
 
-  <!-- Technician 4: Cleaning & Maintenance Specialist -->
+  <!-- Technician 4: Plumbing Pipe & Valve Specialist -->
   <g transform="translate(1228, 376)">
-    <rect x="22" y="72" width="50" height="82" rx="10" fill="#1D4ED8"/>
-    <rect x="24" y="150" width="20" height="52" rx="5" fill="#1E293B"/>
-    <rect x="50" y="150" width="20" height="52" rx="5" fill="#1E293B"/>
+    <rect x="22" y="72" width="50" height="82" rx="10" fill="#0F766E"/>
+    <rect x="24" y="150" width="20" height="52" rx="5" fill="#134E4A"/>
+    <rect x="50" y="150" width="20" height="52" rx="5" fill="#134E4A"/>
     <circle cx="47" cy="45" r="17" fill="#E6AE86"/>
-    <path d="M30 40C31 28 39 23 48 23C57 23 64 29 64 40H30Z" fill="#0F172A"/>
-    <!-- Inspection tablet / shield badge -->
-    <rect x="64" y="96" width="26" height="32" rx="4" fill="#0F172A" stroke="#60A5FA" stroke-width="1.5"/>
-    <path d="M71 111L75 115L83 106" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M30 40C31 28 39 23 48 23C57 23 64 29 64 40H30Z" fill="#0284C7"/>
+    <!-- Valve wheel & inspection gauge -->
+    <circle cx="78" cy="108" r="14" stroke="#38BDF8" stroke-width="3" fill="#0F172A"/>
+    <path d="M68 108H88M78 98V118" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/>
   </g>
 
-  <!-- Minimal trade icons floating subtly at right -->
+  <!-- Minimal electrical & plumbing icons floating subtly at right -->
   <g stroke="#60A5FA" stroke-opacity="0.45" stroke-width="1.8" fill="none">
     <circle cx="885" cy="175" r="22" fill="#172542" fill-opacity="0.8"/>
     <path d="M887 162L878 176H886L883 188L893 174H885L887 162Z" stroke="#FBBF24" stroke-width="1.8" stroke-linejoin="round"/>
 
     <circle cx="1150" cy="195" r="22" fill="#172542" fill-opacity="0.8"/>
-    <path d="M1142 195H1158M1150 187V203" stroke="#34D399" stroke-width="2" stroke-linecap="round"/>
+    <path d="M1152 182L1143 196H1151L1148 208L1158 194H1150L1152 182Z" stroke="#FBBF24" stroke-width="1.8" stroke-linejoin="round"/>
 
     <circle cx="1310" cy="245" r="20" fill="#172542" fill-opacity="0.8"/>
     <path d="M1310 234C1310 234 1303 243 1303 248C1303 252 1306 255 1310 255C1314 255 1317 252 1317 248C1317 243 1310 234 1310 234Z" stroke="#38BDF8" stroke-width="1.8"/>

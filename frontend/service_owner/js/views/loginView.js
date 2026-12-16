@@ -35,7 +35,7 @@ export function renderOwnerLoginView(container, onLoginSuccess) {
         <div class="auth-hero-footer">
           <span>Verified Local Enterprises • Hubballi–Dharwad</span>
           <div style="display: flex; gap: 1rem;">
-            <a href="/?action=login">SWMS Unified Login &amp; Role Switch</a>
+            <a href="/?action=login">Volt &amp; Valve — Sign In &amp; Switch Role</a>
           </div>
         </div>
       </section>
