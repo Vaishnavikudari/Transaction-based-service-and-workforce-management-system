@@ -3,9 +3,14 @@ import { Router, Request, Response } from "express";
 import { prisma } from "../config/prisma";
 import { getSingleParam } from "../utils/routeParams";
 import { authenticateToken, authorizeRoles } from "../middleware/auth.middleware";
-import { comparePassword, hashPassword } from "../utils/password";
+import {
+  comparePassword,
+  hashPassword,
+  generateSecureTemporaryPassword
+} from "../utils/password";
 import { generateToken } from "../utils/jwt";
 import { runPrismaTransaction, formatDatabaseErrorResponse } from "../services/transaction.service";
+import { authRateLimiter, adminResetRateLimiter } from "../middleware/rateLimit.middleware";
 
 const router = Router();
 
@@ -31,7 +36,7 @@ function formatSlotTime(date: Date | string): string {
   return `${hStr}:${mStr} ${ampm}`;
 }
 
-router.post("/auth/login", async (req: Request, res: Response) => {
+router.post("/auth/login", authRateLimiter, async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
 
@@ -102,6 +107,19 @@ router.get("/metrics", async (_req: Request, res: Response) => {
     const unverifiedWorkers = await prisma.worker.count({ where: { is_verified: false, is_active: true } });
     const pendingRequests = unverifiedOwners + unverifiedWorkers;
 
+    const totalCustomers = await prisma.customer.count();
+    const totalBookings = await prisma.booking.count();
+    const pendingBookings = await prisma.booking.count({ where: { status: "Pending" } });
+    const completedBookings = await prisma.booking.count({ where: { status: "Completed" } });
+    const cancelledBookings = await prisma.booking.count({ where: { status: "Cancelled" } });
+    const allPayments = await prisma.payment.findMany({ select: { amount: true, payment_status: true } });
+    const completedRevenue = allPayments
+      .filter(p => p.payment_status === "Completed")
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    const escrowBalance = allPayments
+      .filter(p => p.payment_status === "Held_in_Escrow")
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
     res.json({
       success: true,
       data: {
@@ -111,6 +129,13 @@ router.get("/metrics", async (_req: Request, res: Response) => {
         verifiedWorkers,
         totalServices,
         pendingRequests,
+        totalCustomers,
+        totalBookings,
+        pendingBookings,
+        completedBookings,
+        cancelledBookings,
+        completedRevenue,
+        escrowBalance,
         avgTariff,
         minTariff,
         maxTariff,
@@ -692,13 +717,89 @@ router.post("/requests/:id/accept", async (req: Request, res: Response) => {
 
     if (id.startsWith("REQ-O-")) {
       const ownerId = id.replace("REQ-O-", "");
-      const updated = await prisma.service_owner.update({
-        where: { owner_id: ownerId },
-        data: { is_verified: true }
+      const existingOwner = await prisma.service_owner.findUnique({ where: { owner_id: ownerId } });
+      if (!existingOwner) {
+        return res.status(404).json({ success: false, message: "Service Owner application not found." });
+      }
+      if (existingOwner.is_verified === true) {
+        return res.status(409).json({ success: false, message: "Service Owner is already verified." });
+      }
+
+      const existingCred = prisma.auth_credential?.findUnique
+        ? await prisma.auth_credential.findUnique({
+            where: { role_user_id: { role: "SERVICE_OWNER", user_id: ownerId } }
+          })
+        : null;
+
+      let provisionedTempPassword: string | null = null;
+      let provisionedHash: string | null = null;
+      if (!existingCred && !existingOwner.password_hash) {
+        provisionedTempPassword = generateSecureTemporaryPassword(14);
+        provisionedHash = await hashPassword(provisionedTempPassword);
+      }
+
+      const updated = await runPrismaTransaction(async (tx: any) => {
+        const ownerUpdateData: any = { is_verified: true };
+        if (provisionedHash) {
+          ownerUpdateData.password_hash = provisionedHash;
+        }
+        const upd = await tx.service_owner.update({
+          where: { owner_id: ownerId },
+          data: ownerUpdateData
+        });
+
+        if (provisionedHash && tx.auth_credential?.upsert) {
+          await tx.auth_credential.upsert({
+            where: { role_user_id: { role: "SERVICE_OWNER", user_id: ownerId } },
+            create: {
+              role: "SERVICE_OWNER",
+              user_id: ownerId,
+              password_hash: provisionedHash,
+              login_identifier: existingOwner.email.toLowerCase(),
+              must_change_password: true,
+              password_updated_at: new Date(),
+              token_version: 1
+            },
+            update: {
+              password_hash: provisionedHash,
+              login_identifier: existingOwner.email.toLowerCase(),
+              must_change_password: true,
+              password_updated_at: new Date()
+            }
+          });
+        }
+
+        if (tx.audit_log?.create) {
+          await tx.audit_log.create({
+            data: {
+              actor_id: adminId,
+              actor_role: "ADMIN",
+              action: "PROVISION_SERVICE_OWNER",
+              target_role: "SERVICE_OWNER",
+              target_id: ownerId,
+              details: `Verified enterprise '${existingOwner.business_name}'${provisionedTempPassword ? " with temporary initial password" : ""}`
+            }
+          });
+        }
+
+        return upd;
       });
+
       return res.json({
         success: true,
-        message: `Service Owner '${updated.business_name}' has been verified and activated in Neon DB by Administrator (${adminId}).`
+        message: `Service Owner '${updated.business_name}' has been verified and activated by Administrator (${adminId}).`,
+        ...(provisionedTempPassword
+          ? {
+              credentials: {
+                role: "SERVICE_OWNER",
+                owner_id: updated.owner_id,
+                registered_name: updated.business_name,
+                email: updated.email,
+                temporary_password: provisionedTempPassword,
+                must_change_password: true
+              }
+            }
+          : {})
       });
     }
 
@@ -727,7 +828,20 @@ router.post("/requests/:id/accept", async (req: Request, res: Response) => {
         });
       }
 
-      const updated = await runPrismaTransaction(async (tx) => {
+      const existingCred = prisma.auth_credential?.findUnique
+        ? await prisma.auth_credential.findUnique({
+            where: { role_user_id: { role: "WORKER", user_id: workerId } }
+          })
+        : null;
+
+      let provisionedTempPassword: string | null = null;
+      let provisionedHash: string | null = null;
+      if (!existingCred) {
+        provisionedTempPassword = generateSecureTemporaryPassword(14);
+        provisionedHash = await hashPassword(provisionedTempPassword);
+      }
+
+      const updated = await runPrismaTransaction(async (tx: any) => {
         if (tx.worker && typeof tx.worker.count === "function") {
           const otherActiveCount = await tx.worker.count({
             where: {
@@ -755,12 +869,57 @@ router.post("/requests/:id/accept", async (req: Request, res: Response) => {
           data: { verification_status: "Verified", status: "Verified" }
         });
 
+        if (provisionedHash && tx.auth_credential?.upsert) {
+          await tx.auth_credential.upsert({
+            where: { role_user_id: { role: "WORKER", user_id: workerId } },
+            create: {
+              role: "WORKER",
+              user_id: workerId,
+              password_hash: provisionedHash,
+              login_identifier: workerId.toLowerCase(),
+              must_change_password: true,
+              password_updated_at: new Date(),
+              token_version: 1
+            },
+            update: {
+              password_hash: provisionedHash,
+              must_change_password: true,
+              password_updated_at: new Date()
+            }
+          });
+        }
+
+        if (tx.audit_log?.create) {
+          await tx.audit_log.create({
+            data: {
+              actor_id: adminId,
+              actor_role: "ADMIN",
+              action: "PROVISION_WORKER",
+              target_role: "WORKER",
+              target_id: workerId,
+              details: `Verified worker '${verifiedWorker.name}'${provisionedTempPassword ? " with temporary initial password" : ""}`
+            }
+          });
+        }
+
         return verifiedWorker;
       });
 
       return res.json({
         success: true,
-        message: `Worker '${updated.name}' verified and enrolled in Neon DB by Administrator (${adminId}).`
+        message: `Worker '${updated.name}' verified and enrolled by Administrator (${adminId}).`,
+        ...(provisionedTempPassword
+          ? {
+              credentials: {
+                role: "WORKER",
+                worker_id: updated.worker_id,
+                registered_name: updated.name,
+                phone: updated.phone,
+                temporary_password: provisionedTempPassword,
+                must_change_password: true
+              }
+            }
+          : {})
       });
     }
 
@@ -794,8 +953,12 @@ router.post("/requests/:id/accept", async (req: Request, res: Response) => {
       }
 
       const workerId = `WRK-${randomUUID().replace(/-/g, "").slice(0, 15)}`;
+      const workerName = regRecord.applicant_name || regRecord.worker_name!;
+      const workerPhone = regRecord.applicant_phone || regRecord.phone!;
+      const provisionedTempPassword = generateSecureTemporaryPassword(14);
+      const provisionedHash = await hashPassword(provisionedTempPassword);
 
-      await runPrismaTransaction(async (tx) => {
+      await runPrismaTransaction(async (tx: any) => {
         if (tx.worker && typeof tx.worker.count === "function") {
           const activeCount = await tx.worker.count({
             where: { owner_id: regRecord.owner_id, is_active: true }
@@ -813,8 +976,8 @@ router.post("/requests/:id/accept", async (req: Request, res: Response) => {
           data: {
             worker_id: workerId,
             owner_id: regRecord.owner_id,
-            name: regRecord.applicant_name || regRecord.worker_name!,
-            phone: regRecord.applicant_phone || regRecord.phone!,
+            name: workerName,
+            phone: workerPhone,
             worker_type: regRecord.proposed_worker_type,
             is_verified: true,
             is_active: true
@@ -845,12 +1008,53 @@ router.post("/requests/:id/accept", async (req: Request, res: Response) => {
           where: { request_id: id },
           data: { verification_status: "Verified" }
         });
+
+        if (tx.auth_credential?.upsert) {
+          await tx.auth_credential.upsert({
+            where: { role_user_id: { role: "WORKER", user_id: workerId } },
+            create: {
+              role: "WORKER",
+              user_id: workerId,
+              password_hash: provisionedHash,
+              login_identifier: workerId.toLowerCase(),
+              must_change_password: true,
+              password_updated_at: new Date(),
+              token_version: 1
+            },
+            update: {
+              password_hash: provisionedHash,
+              must_change_password: true,
+              password_updated_at: new Date()
+            }
+          });
+        }
+
+        if (tx.audit_log?.create) {
+          await tx.audit_log.create({
+            data: {
+              actor_id: adminId,
+              actor_role: "ADMIN",
+              action: "PROVISION_WORKER",
+              target_role: "WORKER",
+              target_id: workerId,
+              details: `Approved request ${id} and provisioned worker '${workerName}'`
+            }
+          });
+        }
       });
 
       return res.json({
         success: true,
         worker_id: workerId,
-        message: `Worker registration ${id} approved and Worker ${workerId} created by Administrator (${adminId}).`
+        message: `Worker registration ${id} approved and Worker ${workerId} created by Administrator (${adminId}).`,
+        credentials: {
+          role: "WORKER",
+          worker_id: workerId,
+          registered_name: workerName,
+          phone: workerPhone,
+          temporary_password: provisionedTempPassword,
+          must_change_password: true
+        }
       });
     }
 
@@ -1098,6 +1302,359 @@ router.post("/workers/:workerId/set-password", async (req: Request, res: Respons
       success: false,
       message: "Failed to initialize/update Worker password."
     });
+  }
+});
+
+router.post("/owners/:ownerId/reset-password", adminResetRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const ownerId = getSingleParam(req.params.ownerId);
+    const adminId = req.user?.sub;
+
+    if (!ownerId || !adminId) {
+      return res.status(400).json({ success: false, message: "Valid Owner ID is required." });
+    }
+
+    const owner = await prisma.service_owner.findUnique({ where: { owner_id: ownerId } });
+    if (!owner) {
+      return res.status(404).json({ success: false, message: "Service Owner not found." });
+    }
+
+    if (!owner.is_verified) {
+      return res.status(403).json({
+        success: false,
+        message: "Only verified Service Owners can receive a temporary password reset."
+      });
+    }
+
+    const tempPassword = generateSecureTemporaryPassword(14);
+    const passwordHash = await hashPassword(tempPassword);
+
+    await runPrismaTransaction(async (tx: any) => {
+      await tx.auth_credential.upsert({
+        where: {
+          role_user_id: {
+            role: "SERVICE_OWNER",
+            user_id: owner.owner_id
+          }
+        },
+        update: {
+          password_hash: passwordHash,
+          login_identifier: owner.email.toLowerCase(),
+          must_change_password: true,
+          password_updated_at: new Date(),
+          token_version: { increment: 1 }
+        },
+        create: {
+          role: "SERVICE_OWNER",
+          user_id: owner.owner_id,
+          password_hash: passwordHash,
+          login_identifier: owner.email.toLowerCase(),
+          must_change_password: true,
+          password_updated_at: new Date(),
+          token_version: 1
+        }
+      });
+
+      await tx.service_owner.update({
+        where: { owner_id: owner.owner_id },
+        data: { password_hash: passwordHash }
+      });
+
+      if (tx.audit_log?.create) {
+        await tx.audit_log.create({
+          data: {
+            actor_id: adminId,
+            actor_role: "ADMIN",
+            action: "ADMIN_RESET_OWNER_PASSWORD",
+            target_role: "SERVICE_OWNER",
+            target_id: owner.owner_id,
+            details: `Administrator reset password for enterprise '${owner.business_name}'; mandatory change enforced.`
+          }
+        });
+      }
+    });
+
+    return res.json({
+      success: true,
+      message: "Temporary password generated. Previous credentials and active sessions are invalidated.",
+      data: {
+        role: "SERVICE_OWNER",
+        owner_id: owner.owner_id,
+        registered_name: owner.business_name,
+        email: owner.email,
+        temporary_password: tempPassword,
+        must_change_password: true
+      }
+    });
+  } catch (err: any) {
+    console.error("Error resetting Owner password:", err.message);
+    return res.status(500).json({ success: false, message: "Failed to reset Service Owner password." });
+  }
+});
+
+router.post("/workers/:workerId/reset-password", adminResetRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const workerId = getSingleParam(req.params.workerId);
+    const adminId = req.user?.sub;
+
+    if (!workerId || !adminId) {
+      return res.status(400).json({ success: false, message: "Valid Worker ID is required." });
+    }
+
+    const worker = await prisma.worker.findUnique({ where: { worker_id: workerId } });
+    if (!worker) {
+      return res.status(404).json({ success: false, message: "Worker not found." });
+    }
+
+    if (!worker.is_verified || !worker.is_active) {
+      return res.status(403).json({
+        success: false,
+        message: "Only active, verified Workers can receive a temporary password reset."
+      });
+    }
+
+    const tempPassword = generateSecureTemporaryPassword(14);
+    const passwordHash = await hashPassword(tempPassword);
+
+    await runPrismaTransaction(async (tx: any) => {
+      await tx.auth_credential.upsert({
+        where: {
+          role_user_id: {
+            role: "WORKER",
+            user_id: worker.worker_id
+          }
+        },
+        update: {
+          password_hash: passwordHash,
+          must_change_password: true,
+          password_updated_at: new Date(),
+          token_version: { increment: 1 }
+        },
+        create: {
+          role: "WORKER",
+          user_id: worker.worker_id,
+          password_hash: passwordHash,
+          login_identifier: worker.worker_id.toLowerCase(),
+          must_change_password: true,
+          password_updated_at: new Date(),
+          token_version: 1
+        }
+      });
+
+      if (tx.audit_log?.create) {
+        await tx.audit_log.create({
+          data: {
+            actor_id: adminId,
+            actor_role: "ADMIN",
+            action: "ADMIN_RESET_WORKER_PASSWORD",
+            target_role: "WORKER",
+            target_id: worker.worker_id,
+            details: `Administrator reset password for worker '${worker.name}'; mandatory change enforced.`
+          }
+        });
+      }
+    });
+
+    return res.json({
+      success: true,
+      message: "Temporary password generated. Previous credentials and active sessions are invalidated.",
+      data: {
+        role: "WORKER",
+        worker_id: worker.worker_id,
+        registered_name: worker.name,
+        phone: worker.phone,
+        temporary_password: tempPassword,
+        must_change_password: true
+      }
+    });
+  } catch (err: any) {
+    console.error("Error resetting Worker password:", err.message);
+    return res.status(500).json({ success: false, message: "Failed to reset Worker password." });
+  }
+});
+
+router.get("/customers", async (_req: Request, res: Response) => {
+  try {
+    const customers = await prisma.customer.findMany({
+      select: {
+        customer_id: true,
+        name: true,
+        email: true,
+        phone: true,
+        address: true,
+        booking: {
+          select: {
+            booking_id: true,
+            status: true,
+            payment: { select: { amount: true, payment_status: true } }
+          }
+        }
+      },
+      orderBy: { customer_id: "asc" }
+    });
+
+    const formatted = customers.map(c => ({
+      customer_id: c.customer_id,
+      name: c.name,
+      email: c.email,
+      phone: c.phone,
+      address: c.address,
+      total_bookings: c.booking.length,
+      completed_bookings: c.booking.filter(b => b.status === "Completed").length,
+      total_spent: c.booking.reduce((s, b) => s + Number(b.payment?.amount || 0), 0)
+    }));
+
+    return res.json({ success: true, data: formatted });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: "Failed to fetch customers." });
+  }
+});
+
+router.get("/bookings", async (_req: Request, res: Response) => {
+  try {
+    const bookings = await prisma.booking.findMany({
+      include: {
+        customer: { select: { customer_id: true, name: true, phone: true, address: true } },
+        service_owner: { select: { owner_id: true, business_name: true, operating_area: true } },
+        service: { select: { service_id: true, service_name: true, service_category: true, price: true } },
+        assignment: {
+          include: { worker: { select: { worker_id: true, name: true, phone: true } } }
+        },
+        payment: true,
+        review: true
+      },
+      orderBy: { created_at: "desc" }
+    });
+
+    const formatted = bookings.map(b => ({
+      booking_id: b.booking_id,
+      status: b.status || "Pending",
+      slot_start: b.slot_start,
+      slot_end: b.slot_end,
+      created_at: b.created_at,
+      customer_id: b.customer_id,
+      customer_name: b.customer?.name || "-",
+      customer_phone: b.customer?.phone || "-",
+      address: b.customer?.address || "-",
+      owner_id: b.owner_id,
+      business_name: b.service_owner?.business_name || "-",
+      service_name: b.service?.service_name || "-",
+      category: b.service?.service_category || "-",
+      price: Number(b.service?.price || 0),
+      worker_id: b.assignment?.worker_id || null,
+      worker_name: b.assignment?.worker?.name || null,
+      work_status: b.assignment?.work_status || null,
+      payment_status: b.payment?.payment_status || "Pending",
+      payment_amount: b.payment ? Number(b.payment.amount) : Number(b.service?.price || 0),
+      rating: b.review ? Number(b.review.rating) : null
+    }));
+
+    return res.json({ success: true, data: formatted });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: "Failed to fetch bookings." });
+  }
+});
+
+router.get("/payments", async (_req: Request, res: Response) => {
+  try {
+    const payments = await prisma.payment.findMany({
+      include: {
+        booking: {
+          include: {
+            customer: { select: { customer_id: true, name: true } },
+            service_owner: { select: { owner_id: true, business_name: true } },
+            service: { select: { service_name: true, service_category: true } }
+          }
+        }
+      },
+      orderBy: { created_at: "desc" }
+    });
+
+    const formatted = payments.map(p => ({
+      payment_id: p.payment_id,
+      booking_id: p.booking_id,
+      amount: Number(p.amount),
+      method: p.method,
+      payment_status: p.payment_status || "Completed",
+      created_at: p.created_at,
+      booking_status: p.booking?.status || "Pending",
+      customer_name: p.booking?.customer?.name || "-",
+      business_name: p.booking?.service_owner?.business_name || "-",
+      service_name: p.booking?.service?.service_name || "-"
+    }));
+
+    return res.json({ success: true, data: formatted });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: "Failed to fetch payments." });
+  }
+});
+
+router.get("/reports", async (_req: Request, res: Response) => {
+  try {
+    const [bookings, payments, owners, workers, requests, audits] = await Promise.all([
+      prisma.booking.findMany({ select: { status: true, owner_id: true } }),
+      prisma.payment.findMany({ select: { amount: true, payment_status: true, method: true } }),
+      prisma.service_owner.findMany({ select: { owner_id: true, business_name: true, is_verified: true } }),
+      prisma.worker.findMany({ select: { worker_id: true, is_active: true, is_verified: true } }),
+      prisma.worker_registration_request.findMany({ select: { status: true } }),
+      prisma.audit_log.findMany({ orderBy: { created_at: "desc" }, take: 50 })
+    ]);
+
+    const bookingByStatus: Record<string, number> = {};
+    for (const b of bookings) {
+      const k = b.status || "Pending";
+      bookingByStatus[k] = (bookingByStatus[k] || 0) + 1;
+    }
+
+    const paymentByStatus: Record<string, number> = {};
+    let totalRevenue = 0;
+    let escrowAmount = 0;
+    for (const p of payments) {
+      const k = p.payment_status || "Completed";
+      paymentByStatus[k] = (paymentByStatus[k] || 0) + 1;
+      if (k === "Completed") totalRevenue += Number(p.amount || 0);
+      if (k === "Held_in_Escrow") escrowAmount += Number(p.amount || 0);
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        booking_breakdown: bookingByStatus,
+        payment_breakdown: paymentByStatus,
+        total_revenue: totalRevenue,
+        escrow_balance: escrowAmount,
+        owner_summary: {
+          total: owners.length,
+          verified: owners.filter(o => o.is_verified).length,
+          pending: owners.filter(o => !o.is_verified).length
+        },
+        worker_summary: {
+          total: workers.length,
+          active_verified: workers.filter(w => w.is_active && w.is_verified).length,
+          inactive: workers.filter(w => !w.is_active).length
+        },
+        request_summary: {
+          pending: requests.filter(r => r.status === "Pending").length,
+          approved: requests.filter(r => r.status === "Approved").length,
+          rejected: requests.filter(r => r.status === "Rejected").length
+        },
+        audit_logs: audits
+      }
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: "Failed to build reports summary." });
+  }
+});
+
+router.get("/audit-logs", async (_req: Request, res: Response) => {
+  try {
+    const logs = await prisma.audit_log.findMany({
+      orderBy: { created_at: "desc" },
+      take: 100
+    });
+    return res.json({ success: true, data: logs });
+  } catch {
+    return res.status(500).json({ success: false, message: "Failed to fetch audit logs." });
   }
 });
 

@@ -7,8 +7,9 @@ import {
   AuthenticatedRequest
 } from "../middleware/auth.middleware";
 import { generateToken } from "../utils/jwt";
-import { hashPassword, verifyPasswordWithLegacySupport } from "../utils/password";
+import { hashPassword, verifyPasswordWithLegacySupport, validateStrongPassword } from "../utils/password";
 import { runPrismaTransaction, formatDatabaseErrorResponse } from "../services/transaction.service";
+import { authRateLimiter } from "../middleware/rateLimit.middleware";
 import { emitTrackingLocation, emitTrackingStatus, emitTrackingStopped } from "../config/socket";
 
 const router = Router();
@@ -118,36 +119,85 @@ router.get("/list", async (_req: Request, res: Response) => {
   }
 });
 
-router.post("/login", async (req: Request, res: Response) => {
+router.post("/login", authRateLimiter, async (req: Request, res: Response) => {
   try {
-    const { worker_id, phone, password } = req.body ?? {};
+    const { identifier, name, worker_id, phone, password } = req.body ?? {};
+    const rawIdent =
+      (typeof identifier === "string" && identifier.trim()) ||
+      (typeof name === "string" && name.trim()) ||
+      "";
+    const hasWorkerId = typeof worker_id === "string" && worker_id.trim().length > 0;
+    const hasPhone = typeof phone === "string" && phone.trim().length > 0;
 
-    if (!worker_id && !phone) {
+    if (!rawIdent && !hasWorkerId && !hasPhone) {
       return res.status(400).json({
         success: false,
-        message: "Worker ID or Phone number is required."
+        message: "Registered name, phone number, or Worker ID is required."
       });
     }
 
-    if (!password) {
+    if (typeof password !== "string" || !password) {
       return res.status(400).json({
         success: false,
         message: "Password is required."
       });
     }
 
-    let worker = null;
+    let worker: any = null;
 
-    if (worker_id) {
+    if (hasWorkerId) {
       worker = await prisma.worker.findUnique({
         where: { worker_id: String(worker_id).trim() },
         include: { service_owner: true, worker_skill: true }
       });
-    } else if (phone) {
-      worker = await prisma.worker.findFirst({
-        where: { phone: String(phone).trim() },
-        include: { service_owner: true, worker_skill: true }
-      });
+    } else if (hasPhone && !rawIdent) {
+      if (prisma.worker.findMany) {
+        const matches = await prisma.worker.findMany({
+          where: { phone: String(phone).trim() },
+          include: { service_owner: true, worker_skill: true }
+        });
+        if (matches.length === 1) {
+          worker = matches[0];
+        } else if (matches.length > 1) {
+          return res.status(409).json({
+            success: false,
+            message: "Multiple worker profiles share this phone number. Please enter your unique Worker ID."
+          });
+        }
+      } else {
+        worker = await prisma.worker.findFirst({
+          where: { phone: String(phone).trim() },
+          include: { service_owner: true, worker_skill: true }
+        });
+      }
+    } else {
+      const cleanIdent = rawIdent;
+      const matches = prisma.worker.findMany
+        ? await prisma.worker.findMany({
+            where: {
+              OR: [
+                { worker_id: { equals: cleanIdent, mode: "insensitive" } },
+                { phone: cleanIdent },
+                { name: { equals: cleanIdent, mode: "insensitive" } }
+              ]
+            },
+            include: { service_owner: true, worker_skill: true }
+          })
+        : [];
+
+      if (matches.length === 1) {
+        worker = matches[0];
+      } else if (matches.length > 1) {
+        const activeMatches = matches.filter((m: any) => m.is_active !== false);
+        if (activeMatches.length === 1) {
+          worker = activeMatches[0];
+        } else {
+          return res.status(409).json({
+            success: false,
+            message: "Multiple workers share this registered name. Please enter your unique registered phone number or Worker ID."
+          });
+        }
+      }
     }
 
     if (!worker) {
@@ -167,9 +217,15 @@ router.post("/login", async (req: Request, res: Response) => {
     });
 
     if (!credential) {
+      if (!worker.is_verified || !worker.is_active) {
+        return res.status(403).json({
+          success: false,
+          message: worker.is_active ? "Worker account is pending administrator verification." : "Worker account is inactive."
+        });
+      }
       return res.status(401).json({
         success: false,
-        message: "Password setup is required for this account."
+        message: "Invalid credentials."
       });
     }
 
@@ -186,7 +242,7 @@ router.post("/login", async (req: Request, res: Response) => {
         const newBcryptHash = await hashPassword(password);
         await prisma.auth_credential.update({
           where: { credential_id: credential.credential_id },
-          data: { password_hash: newBcryptHash }
+          data: { password_hash: newBcryptHash, password_updated_at: new Date() }
         });
       } catch {}
     }
@@ -205,14 +261,23 @@ router.post("/login", async (req: Request, res: Response) => {
       });
     }
 
+    const mustChangePassword = Boolean((credential as any).must_change_password);
+    const tokenVersion = typeof (credential as any).token_version === "number"
+      ? (credential as any).token_version
+      : undefined;
+
     const token = generateToken({
       sub: worker.worker_id,
-      role: "WORKER"
+      role: "WORKER",
+      ...(tokenVersion !== undefined ? { tv: tokenVersion } : {}),
+      ...(mustChangePassword ? { pwd_change_only: true } : {})
     });
 
     return res.json({
       success: true,
-      message: `Welcome, ${worker.name}`,
+      message: mustChangePassword
+        ? "Temporary password verified. You must create a new password to continue."
+        : `Welcome, ${worker.name}`,
       data: {
         worker_id: worker.worker_id,
         name: worker.name,
@@ -223,7 +288,8 @@ router.post("/login", async (req: Request, res: Response) => {
         service_owner_name: worker.service_owner.business_name,
         service_owner_phone: worker.service_owner.phone,
         operating_area: worker.service_owner.operating_area,
-        skills: worker.worker_skill.map(s => s.skill_name),
+        skills: worker.worker_skill.map((s: any) => s.skill_name),
+        must_change_password: mustChangePassword,
         token
       }
     });
@@ -232,6 +298,98 @@ router.post("/login", async (req: Request, res: Response) => {
       success: false,
       message: error.message
     });
+  }
+});
+
+router.post("/change-password", authRateLimiter, authenticateToken, authorizeRoles("WORKER"), async (req: Request, res: Response) => {
+  try {
+    const workerId = resolveWorkerId(req);
+    const { current_password, new_password, confirm_password } = req.body ?? {};
+
+    if (typeof current_password !== "string" || !current_password) {
+      return res.status(400).json({ success: false, message: "Current or temporary password is required." });
+    }
+
+    const strength = validateStrongPassword(new_password, confirm_password, current_password);
+    if (!strength.valid) {
+      return res.status(400).json({ success: false, message: strength.errors[0], errors: strength.errors });
+    }
+
+    const worker = await prisma.worker.findUnique({
+      where: { worker_id: workerId },
+      include: { service_owner: true, worker_skill: true }
+    });
+    if (!worker || !worker.is_active || !worker.is_verified) {
+      return res.status(403).json({ success: false, message: "Worker account is not active or verified." });
+    }
+
+    const cred = await prisma.auth_credential.findUnique({
+      where: { role_user_id: { role: "WORKER", user_id: workerId } }
+    });
+    if (!cred) {
+      return res.status(401).json({ success: false, message: "Credential record not found." });
+    }
+
+    const verification = await verifyPasswordWithLegacySupport(current_password, cred.password_hash);
+    if (!verification.valid) {
+      return res.status(401).json({ success: false, message: "Current or temporary password is incorrect." });
+    }
+
+    const newHash = await hashPassword(new_password);
+    const nextVersion = ((cred as any).token_version || 1) + 1;
+
+    await runPrismaTransaction(async (tx: any) => {
+      await tx.auth_credential.update({
+        where: { credential_id: cred.credential_id },
+        data: {
+          password_hash: newHash,
+          must_change_password: false,
+          password_updated_at: new Date(),
+          token_version: nextVersion
+        }
+      });
+
+      if (tx.audit_log?.create) {
+        await tx.audit_log.create({
+          data: {
+            actor_id: workerId,
+            actor_role: "WORKER",
+            action: "WORKER_PASSWORD_CHANGED",
+            target_role: "WORKER",
+            target_id: workerId,
+            details: `Worker changed password (${(cred as any).must_change_password ? "temporary password replaced" : "self-service change"}).`
+          }
+        });
+      }
+    });
+
+    const freshToken = generateToken({
+      sub: worker.worker_id,
+      role: "WORKER",
+      tv: nextVersion
+    });
+
+    return res.json({
+      success: true,
+      message: "Password updated successfully.",
+      data: {
+        worker_id: worker.worker_id,
+        name: worker.name,
+        phone: worker.phone,
+        is_verified: worker.is_verified,
+        role: "WORKER",
+        owner_id: worker.owner_id,
+        service_owner_name: worker.service_owner.business_name,
+        service_owner_phone: worker.service_owner.phone,
+        operating_area: worker.service_owner.operating_area,
+        skills: worker.worker_skill.map((s: any) => s.skill_name),
+        must_change_password: false,
+        token: freshToken
+      }
+    });
+  } catch (error: any) {
+    const formatted = formatDatabaseErrorResponse(error, "Failed to update password.");
+    return res.status(formatted.statusCode).json({ success: false, message: formatted.message });
   }
 });
 

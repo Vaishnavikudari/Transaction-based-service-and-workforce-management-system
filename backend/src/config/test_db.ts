@@ -237,6 +237,19 @@ export async function provisionIsolatedSchemaIfNeeded(testPool: Pool): Promise<v
       await client.query("COMMIT;");
     }
 
+    const credLifecycleSqlPath = path.join(
+      migrationsDir,
+      "20261216100000_add_credential_lifecycle_and_audit",
+      "migration.sql"
+    );
+    if (fs.existsSync(credLifecycleSqlPath)) {
+      console.log(" -> Applying 20261216100000_add_credential_lifecycle_and_audit...");
+      const credLifecycleSql = fs.readFileSync(credLifecycleSqlPath, "utf-8");
+      await client.query("BEGIN;");
+      await client.query(credLifecycleSql);
+      await client.query("COMMIT;");
+    }
+
     console.log("[TEST_DB_SETUP] Schema successfully provisioned in swms_e2_test.");
   } catch (err) {
     await client.query("ROLLBACK;").catch(() => {});

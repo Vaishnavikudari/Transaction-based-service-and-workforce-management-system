@@ -1,15 +1,24 @@
 import { store } from './store.js';
+import { apiGetMetrics } from './api.js';
 import { getSession, clearSession, renderLoginView } from './views/loginView.js';
 import { renderOwnersView } from './views/ownersView.js';
 import { renderWorkersView } from './views/workersView.js';
 import { renderServicesView } from './views/servicesView.js';
 import { renderRequestsView } from './views/requestsView.js';
+import {
+  renderCustomersView,
+  renderBookingsView,
+  renderPaymentsView,
+  renderReportsView
+} from './views/operationsViews.js';
 import { initModalListeners } from './modal.js';
 import { showToast } from './toast.js';
 
 class App {
   constructor() {
-    this.activeTab = 'owners';
+    this.activeTab = 'requests';
+    this._navGridInitialized = false;
+    this.liveMetrics = null;
     this.init();
   }
 
@@ -18,7 +27,9 @@ class App {
 
     store.subscribe(() => {
       this.updateNavCounters();
-      this.refreshCurrentView();
+      if (['owners', 'workers', 'services', 'requests'].includes(this.activeTab)) {
+        this.refreshCurrentView();
+      }
     });
 
     let isHandlingAuth = false;
@@ -43,10 +54,12 @@ class App {
   }
 
   showLogin() {
+    const shell = document.getElementById('portal-shell');
     const header = document.getElementById('app-header');
     const mainContent = document.getElementById('main-content');
     const loginContainer = document.getElementById('login-container');
 
+    if (shell) shell.style.display = 'none';
     if (header) header.style.display = 'none';
     if (mainContent) mainContent.style.display = 'none';
     if (loginContainer) {
@@ -59,6 +72,7 @@ class App {
 
   async showDashboard(session) {
     const loginContainer = document.getElementById('login-container');
+    const shell = document.getElementById('portal-shell');
     const header = document.getElementById('app-header');
     const mainContent = document.getElementById('main-content');
 
@@ -66,11 +80,18 @@ class App {
       loginContainer.style.display = 'none';
       loginContainer.innerHTML = '';
     }
-    if (header) header.style.display = 'block';
+    if (shell) shell.style.display = 'flex';
+    if (header) header.style.display = 'flex';
     if (mainContent) mainContent.style.display = 'block';
 
     const userNameEl = document.getElementById('header-user-name');
     if (userNameEl) userNameEl.textContent = session.name || 'Administrator';
+
+    const menuBtn = document.getElementById('admin-mobile-menu-btn');
+    const sidebar = document.getElementById('portal-sidebar');
+    if (menuBtn && sidebar) {
+      menuBtn.onclick = () => sidebar.classList.toggle('open');
+    }
 
     const logoutBtn = document.getElementById('header-logout-btn');
     if (logoutBtn) {
@@ -82,14 +103,13 @@ class App {
     }
 
     this.setupNavGrid();
-
     this.updateNavCounters();
     this.switchTab(this.activeTab);
 
     try {
-      const synced = await store.syncWithDatabase();
+      const [synced, dbMetrics] = await Promise.all([store.syncWithDatabase(), apiGetMetrics()]);
+      if (dbMetrics) this.liveMetrics = dbMetrics;
       if (synced) {
-        showToast('Connected to Neon PostgreSQL database.', 'success', 'Database Active');
         this.updateNavCounters();
         this.refreshCurrentView();
       }
@@ -101,10 +121,11 @@ class App {
   setupNavGrid() {
     if (this._navGridInitialized) return;
     this._navGridInitialized = true;
-    const navCards = document.querySelectorAll('.nav-card');
-    navCards.forEach(card => {
+    const sidebar = document.getElementById('portal-sidebar');
+    document.querySelectorAll('.nav-card').forEach(card => {
       card.addEventListener('click', () => {
         const tab = card.getAttribute('data-tab');
+        if (sidebar) sidebar.classList.remove('open');
         if (tab && tab !== this.activeTab) {
           this.switchTab(tab);
         }
@@ -114,6 +135,7 @@ class App {
 
   updateNavCounters() {
     const metrics = store.getMetrics();
+    const m = this.liveMetrics || {};
 
     const ownersCounter = document.getElementById('nav-counter-owners');
     if (ownersCounter) ownersCounter.textContent = metrics.verifiedOwners;
@@ -127,25 +149,29 @@ class App {
     const requestsCounter = document.getElementById('nav-counter-requests');
     if (requestsCounter) requestsCounter.textContent = metrics.pendingRequests;
 
-    const requestsBadge = document.getElementById('nav-badge-requests');
-    if (requestsBadge) {
-      requestsBadge.textContent = `${metrics.pendingRequests} Pending`;
+    const kpiPending = document.getElementById('kpi-adm-pending');
+    if (kpiPending) kpiPending.textContent = metrics.pendingRequests;
+    const kpiOwners = document.getElementById('kpi-adm-owners');
+    if (kpiOwners) kpiOwners.textContent = metrics.verifiedOwners;
+    const kpiWorkers = document.getElementById('kpi-adm-workers');
+    if (kpiWorkers) kpiWorkers.textContent = metrics.verifiedWorkers;
+    const kpiBk = document.getElementById('kpi-adm-bookings');
+    if (kpiBk) kpiBk.textContent = m.totalBookings ?? 0;
+    const kpiRev = document.getElementById('kpi-adm-revenue');
+    if (kpiRev) {
+      const rev = Number(m.completedRevenue || 0).toLocaleString();
+      const esc = Number(m.escrowBalance || 0).toLocaleString();
+      kpiRev.textContent = `₹${rev} settled • ₹${esc} escrow`;
     }
   }
 
   switchTab(tabId) {
     this.activeTab = tabId;
-
     document.querySelectorAll('.nav-card').forEach(card => {
-      if (card.getAttribute('data-tab') === tabId) {
-        card.classList.add('active');
-        card.setAttribute('aria-selected', 'true');
-      } else {
-        card.classList.remove('active');
-        card.setAttribute('aria-selected', 'false');
-      }
+      const match = card.getAttribute('data-tab') === tabId;
+      card.classList.toggle('active', match);
+      card.setAttribute('aria-selected', match ? 'true' : 'false');
     });
-
     this.refreshCurrentView();
   }
 
@@ -153,22 +179,39 @@ class App {
     const viewContainer = document.getElementById('view-content-container');
     if (!viewContainer) return;
 
-    if (this.activeTab === 'owners') {
-      renderOwnersView(viewContainer);
-    } else if (this.activeTab === 'workers') {
-      renderWorkersView(viewContainer);
-    } else if (this.activeTab === 'services') {
-      renderServicesView(viewContainer);
-    } else if (this.activeTab === 'requests') {
-      renderRequestsView(viewContainer);
+    switch (this.activeTab) {
+      case 'owners':
+        renderOwnersView(viewContainer);
+        break;
+      case 'workers':
+        renderWorkersView(viewContainer);
+        break;
+      case 'customers':
+        renderCustomersView(viewContainer);
+        break;
+      case 'bookings':
+        renderBookingsView(viewContainer);
+        break;
+      case 'payments':
+        renderPaymentsView(viewContainer);
+        break;
+      case 'services':
+        renderServicesView(viewContainer);
+        break;
+      case 'requests':
+        renderRequestsView(viewContainer);
+        break;
+      case 'reports':
+        renderReportsView(viewContainer);
+        break;
+      default:
+        renderRequestsView(viewContainer);
     }
   }
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => {
-    new App();
-  });
+  document.addEventListener('DOMContentLoaded', () => new App());
 } else {
   new App();
 }

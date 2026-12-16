@@ -1,6 +1,7 @@
 import { store } from '../store.js';
 import { openModal, closeModal } from '../modal.js';
 import { showToast } from '../toast.js';
+import { showTemporaryCredentialModal } from './operationsViews.js';
 
 export function renderRequestsView(container) {
   let typeFilter = 'all';
@@ -261,6 +262,9 @@ export function renderRequestsView(container) {
         const res = await store.acceptRequest(reqId);
         if (res.success) {
           showToast(res.message, 'success', 'Verification Approved');
+          if (res.credentials && res.credentials.temporary_password) {
+            showTemporaryCredentialModal('Initial Account Credentials Provisioned', res.credentials);
+          }
           update();
         } else {
           btn.disabled = false;

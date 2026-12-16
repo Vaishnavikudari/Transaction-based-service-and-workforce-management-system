@@ -1,6 +1,8 @@
 import { store } from '../store.js';
 import { openModal, closeModal } from '../modal.js';
 import { showToast } from '../toast.js';
+import { apiResetWorkerPassword } from '../api.js';
+import { showTemporaryCredentialModal } from './operationsViews.js';
 
 export function renderWorkersView(container) {
   let searchTerm = '';
@@ -251,15 +253,26 @@ export function renderWorkersView(container) {
                         </td>
 
                         <!-- 7. Admin Action: Remove / Decommission Worker -->
-                        <td style="text-align: right;">
-                          <button 
-                            class="btn btn-outline btn-sm decommission-worker-btn" 
-                            data-id="${worker.worker_id}"
-                            data-name="${worker.name}"
-                            data-owner="${owner.business_name}"
-                          >
-                            Remove
-                          </button>
+                        <td style="text-align: right; white-space: nowrap;">
+                          <div style="display: inline-flex; gap: 0.45rem;">
+                            ${worker.is_verified ? `
+                              <button
+                                class="btn btn-outline btn-sm reset-worker-pwd-btn"
+                                data-id="${worker.worker_id}"
+                                data-name="${worker.name}"
+                              >
+                                Reset Password
+                              </button>
+                            ` : ''}
+                            <button
+                              class="btn btn-outline btn-sm decommission-worker-btn"
+                              data-id="${worker.worker_id}"
+                              data-name="${worker.name}"
+                              data-owner="${owner.business_name}"
+                            >
+                              Remove
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     `).join('')}
@@ -305,6 +318,27 @@ export function renderWorkersView(container) {
         const workerName = btn.getAttribute('data-name');
         const ownerShop = btn.getAttribute('data-owner');
         openDecommissionModal(workerId, workerName, ownerShop, () => update());
+      });
+    });
+
+    container.querySelectorAll('.reset-worker-pwd-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const workerId = btn.getAttribute('data-id');
+        const workerName = btn.getAttribute('data-name');
+        if (!window.confirm(`Reset password for worker "${workerName}" (${workerId})?\n\nTheir previous password and active sessions will be invalidated and a new temporary password will be issued.`)) {
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Resetting...';
+        const res = await apiResetWorkerPassword(workerId);
+        btn.disabled = false;
+        btn.textContent = 'Reset Password';
+        if (res && res.success && res.data?.temporary_password) {
+          showTemporaryCredentialModal('Worker Temporary Password', res.data);
+          showToast('Worker temporary password issued.', 'success', 'Password Reset');
+        } else {
+          showToast(res?.message || 'Unable to reset Worker password.', 'error', 'Reset Failed');
+        }
       });
     });
   }

@@ -25,15 +25,23 @@ function getWorkerHeaders(extra = {}) {
 }
 
 async function handleApiResponse(res) {
+  let json = null;
+  try {
+    json = await res.json();
+  } catch {
+    json = null;
+  }
+
   if (res.status === 401) {
+    sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SESSION_KEY);
     window.dispatchEvent(new CustomEvent('swm_worker_auth_expired'));
     return null;
   }
-  try {
-    return await res.json();
-  } catch {
-    return null;
+  if (res.status === 403 && json?.code === 'PASSWORD_CHANGE_REQUIRED') {
+    window.dispatchEvent(new CustomEvent('swm_worker_pwd_change_required'));
   }
+  return json;
 }
 
 export async function workerApiGetWorkerList() {
@@ -49,16 +57,29 @@ export async function workerApiGetWorkerList() {
   return [];
 }
 
-export async function workerApiLogin(workerId, phone, password = '') {
+export async function workerApiLogin(identifier, password) {
   try {
     const res = await fetch(`${BACKEND_BASE_URL}/api/worker/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ worker_id: workerId, phone, password })
+      body: JSON.stringify({ identifier, password })
     });
     return await res.json();
   } catch (e) {
     return { success: false, message: 'Backend service unreachable. Check server connection.' };
+  }
+}
+
+export async function workerApiChangePassword(current_password, new_password, confirm_password) {
+  try {
+    const res = await fetch(`${BACKEND_BASE_URL}/api/worker/change-password`, {
+      method: 'POST',
+      headers: getWorkerHeaders(),
+      body: JSON.stringify({ current_password, new_password, confirm_password })
+    });
+    return await res.json();
+  } catch (e) {
+    return { success: false, message: 'Unable to update password right now.' };
   }
 }
 

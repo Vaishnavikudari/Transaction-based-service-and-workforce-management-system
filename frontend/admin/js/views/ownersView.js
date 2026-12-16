@@ -1,5 +1,8 @@
 import { store } from '../store.js';
 import { openModal } from '../modal.js';
+import { apiResetOwnerPassword } from '../api.js';
+import { showToast } from '../toast.js';
+import { showTemporaryCredentialModal } from './operationsViews.js';
 
 export function renderOwnersView(container) {
   let searchTerm = '';
@@ -140,10 +143,17 @@ export function renderOwnersView(container) {
                       <span class="badge badge-status-pending">Unverified</span>
                     `}
                   </td>
-                  <td style="text-align: right;">
-                    <button class="btn btn-outline btn-sm view-owner-btn" data-id="${owner.owner_id}">
-                      View Details
-                    </button>
+                  <td style="text-align: right; white-space: nowrap;">
+                    <div style="display: inline-flex; gap: 0.45rem; justify-content: flex-end;">
+                      ${owner.is_verified ? `
+                        <button class="btn btn-outline btn-sm reset-owner-pwd-btn" data-id="${owner.owner_id}" data-name="${owner.business_name}">
+                          Reset Password
+                        </button>
+                      ` : ''}
+                      <button class="btn btn-outline btn-sm view-owner-btn" data-id="${owner.owner_id}">
+                        View Details
+                      </button>
+                    </div>
                   </td>
                 </tr>
               `;
@@ -172,6 +182,27 @@ export function renderOwnersView(container) {
       btn.addEventListener('click', () => {
         const ownerId = btn.getAttribute('data-id');
         showOwnerDetailsModal(ownerId);
+      });
+    });
+
+    container.querySelectorAll('.reset-owner-pwd-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const ownerId = btn.getAttribute('data-id');
+        const ownerName = btn.getAttribute('data-name');
+        if (!window.confirm(`Reset password for verified Service Owner "${ownerName}" (${ownerId})?\n\nThis will invalidate their existing password and active sessions and generate a one-time temporary password.`)) {
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Resetting...';
+        const res = await apiResetOwnerPassword(ownerId);
+        btn.disabled = false;
+        btn.textContent = 'Reset Password';
+        if (res && res.success && res.data?.temporary_password) {
+          showTemporaryCredentialModal('Service Owner Temporary Password', res.data);
+          showToast('Temporary password issued.', 'success', 'Password Reset');
+        } else {
+          showToast(res?.message || 'Unable to reset Service Owner password.', 'error', 'Reset Failed');
+        }
       });
     });
   }

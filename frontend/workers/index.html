@@ -3,131 +3,130 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Worker Dashboard — Service & Workforce Management</title>
-  
+  <title>Worker Portal — Service & Workforce Management</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-
   <link rel="stylesheet" href="css/variables.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/header-nav.css" />
   <link rel="stylesheet" href="css/views.css" />
+  <link rel="stylesheet" href="../shared/css/design-system.css" />
 </head>
 <body>
-
-  <header id="app-header" class="app-header" style="display: none;">
-    <div class="header-inner">
-      <div class="brand-section">
-        <div class="brand-emblem" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="9" cy="7" r="4"></circle>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-          </svg>
-        </div>
-        <div class="brand-text-group">
-          <span class="brand-title">Service & Workforce Management</span>
-          <span class="brand-subtitle">Field Worker Operations Portal</span>
-        </div>
-      </div>
-
-      <div class="header-user-section">
-        <div class="user-profile-pill">
-          <div class="user-avatar" aria-hidden="true">W</div>
-          <div class="user-meta">
-            <span id="header-worker-name" class="user-name">Santosh Kumar (WK-201)</span>
-            <span id="header-worker-enterprise" class="user-role-tag">Apex Electrical Solutions • Vidyanagar</span>
-          </div>
-        </div>
-        <button id="header-logout-btn" class="btn-header-logout" title="Terminate current worker session">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-            <polyline points="16 17 21 12 16 7"></polyline>
-            <line x1="21" y1="12" x2="9" y2="12"></line>
-          </svg>
-          <span>Logout</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
   <div id="login-container" style="display: none;"></div>
 
-  <main id="main-content" class="main-content" style="display: none;">
-    <div class="app-container">
-      
-      <section id="nav-grid-container">
-        <nav class="primary-nav-grid" aria-label="Field Operations Navigation Views" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
-          
-          <div class="nav-card active" data-tab="assignments" role="tab" aria-selected="true" tabindex="0">
-            <div class="nav-card-top">
-              <div class="nav-card-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <line x1="16" y1="13" x2="8" y2="13"></line>
-                  <line x1="16" y1="17" x2="8" y2="17"></line>
-                </svg>
-              </div>
-              <div id="nav-counter-assignments" class="nav-card-counter">0</div>
-            </div>
-            <div class="nav-card-meta">
-              <span class="nav-card-title">My Assignments</span>
-              <span class="nav-card-badge">Active Tasks</span>
+  <div id="portal-shell" class="portal-shell" style="display: none;">
+    <aside id="portal-sidebar" class="portal-sidebar" aria-label="Worker Navigation">
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        </div>
+        <div>
+          <div class="sidebar-brand-name">Field Portal</div>
+          <div class="sidebar-brand-portal">Worker Dispatch</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="nav-grid-container">
+        <div class="sidebar-section-label">Daily Dispatch</div>
+
+        <button type="button" class="sidebar-item nav-card active" data-tab="assignments" role="tab" aria-selected="true">
+          <span class="sidebar-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span class="sidebar-item-label">Assigned Jobs & History</span>
+          </span>
+          <span id="nav-counter-assignments" class="sidebar-badge">0</span>
+        </button>
+
+        <button type="button" class="sidebar-item nav-card" data-tab="location" role="tab" aria-selected="false">
+          <span class="sidebar-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+            <span class="sidebar-item-label">Live GPS & Navigation</span>
+          </span>
+          <span id="nav-counter-location" class="sidebar-badge">Idle</span>
+        </button>
+
+        <button type="button" class="sidebar-item nav-card" data-tab="payments" role="tab" aria-selected="false">
+          <span class="sidebar-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span class="sidebar-item-label">Payments & Owner QR</span>
+          </span>
+          <span id="nav-counter-payments" class="sidebar-badge">0</span>
+        </button>
+
+        <div class="sidebar-section-label">Account</div>
+
+        <button type="button" class="sidebar-item nav-card" data-tab="account" role="tab" aria-selected="false">
+          <span class="sidebar-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span class="sidebar-item-label">Profile & Password</span>
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="/" style="color: #93c5fd; text-decoration: none; font-weight: 600;"><- Platform Hub</a>
+      </div>
+    </aside>
+
+    <div class="portal-main-wrap">
+      <header id="app-header" class="portal-topbar" style="display: none;">
+        <div class="topbar-left">
+          <button type="button" id="worker-mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle menu">☰</button>
+          <div class="topbar-title-group">
+            <h1 id="header-worker-name">Worker Dispatch</h1>
+            <p id="header-worker-enterprise">Field Operations</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="topbar-user-pill">
+            <div class="topbar-avatar" aria-hidden="true">W</div>
+            <div>
+              <span id="topbar-worker-short" class="topbar-user-name">Worker</span>
+              <span class="topbar-user-meta">WORKER</span>
             </div>
           </div>
+          <button id="header-logout-btn" class="btn-logout-clean">Sign Out</button>
+        </div>
+      </header>
 
-          <div class="nav-card" data-tab="location" role="tab" aria-selected="false" tabindex="0">
-            <div class="nav-card-top">
-              <div class="nav-card-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
-                </svg>
-              </div>
-              <div id="nav-counter-location" class="nav-card-counter font-mono" style="font-size: 1.25rem;">Idle</div>
-            </div>
-            <div class="nav-card-meta">
-              <span class="nav-card-title">Location & Work Status</span>
-              <span class="nav-card-badge">Live GPS Dispatch</span>
-            </div>
+      <main id="main-content" class="portal-content" style="display: none;">
+        <section class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Active / Assigned Jobs</div>
+            <div id="kpi-wrk-active" class="kpi-value">0</div>
+            <div class="kpi-sub">Scheduled, Travelling, or In Progress</div>
           </div>
-
-          <div class="nav-card" data-tab="payments" role="tab" aria-selected="false" tabindex="0">
-            <div class="nav-card-top">
-              <div class="nav-card-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="3" width="7" height="7"></rect>
-                  <rect x="14" y="3" width="7" height="7"></rect>
-                  <rect x="14" y="14" width="7" height="7"></rect>
-                  <rect x="3" y="14" width="7" height="7"></rect>
-                </svg>
-              </div>
-              <div id="nav-counter-payments" class="nav-card-counter">0</div>
-            </div>
-            <div class="nav-card-meta">
-              <span class="nav-card-title">Payments</span>
-              <span class="nav-card-badge">Service Owner QR</span>
-            </div>
+          <div class="kpi-card">
+            <div class="kpi-label">GPS Sharing</div>
+            <div id="kpi-wrk-gps" class="kpi-value">Idle</div>
+            <div class="kpi-sub">Real browser geolocation status</div>
           </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Completed & Remittances</div>
+            <div id="kpi-wrk-payments" class="kpi-value">0</div>
+            <div class="kpi-sub">Bookings ready for settlement</div>
+          </div>
+        </section>
 
-        </nav>
-      </section>
-
-      <section id="view-content-container" aria-live="polite">
-      </section>
-
+        <section id="view-content-container" aria-live="polite"></section>
+      </main>
     </div>
-  </main>
+
+    <nav class="mobile-bottom-nav" aria-label="Mobile Field Navigation">
+      <button type="button" class="mobile-bottom-btn nav-card active" data-tab="assignments">Jobs</button>
+      <button type="button" class="mobile-bottom-btn nav-card" data-tab="location">GPS</button>
+      <button type="button" class="mobile-bottom-btn nav-card" data-tab="payments">Payments</button>
+      <button type="button" class="mobile-bottom-btn nav-card" data-tab="account">Account</button>
+    </nav>
+  </div>
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
-
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

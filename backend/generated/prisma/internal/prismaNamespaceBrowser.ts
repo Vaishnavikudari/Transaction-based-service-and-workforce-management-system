@@ -66,7 +66,8 @@ export const ModelName = {
   worker_document: 'worker_document',
   worker_live_tracking: 'worker_live_tracking',
   worker_registration_request: 'worker_registration_request',
-  auth_credential: 'auth_credential'
+  auth_credential: 'auth_credential',
+  audit_log: 'audit_log'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -298,11 +299,29 @@ export const Auth_credentialScalarFieldEnum = {
   role: 'role',
   user_id: 'user_id',
   password_hash: 'password_hash',
+  login_identifier: 'login_identifier',
+  must_change_password: 'must_change_password',
+  password_updated_at: 'password_updated_at',
+  token_version: 'token_version',
   created_at: 'created_at',
   updated_at: 'updated_at'
 } as const
 
 export type Auth_credentialScalarFieldEnum = (typeof Auth_credentialScalarFieldEnum)[keyof typeof Auth_credentialScalarFieldEnum]
+
+
+export const Audit_logScalarFieldEnum = {
+  log_id: 'log_id',
+  actor_id: 'actor_id',
+  actor_role: 'actor_role',
+  action: 'action',
+  target_role: 'target_role',
+  target_id: 'target_id',
+  details: 'details',
+  created_at: 'created_at'
+} as const
+
+export type Audit_logScalarFieldEnum = (typeof Audit_logScalarFieldEnum)[keyof typeof Audit_logScalarFieldEnum]
 
 
 export const SortOrder = {

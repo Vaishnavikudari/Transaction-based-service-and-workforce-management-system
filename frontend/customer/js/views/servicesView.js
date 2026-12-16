@@ -8,15 +8,14 @@ export async function renderServicesView(container) {
   if (!customer) return;
 
   container.innerHTML = `
-    <!-- Welcome Header Banner -->
-    <div class="welcome-banner" style="background: linear-gradient(135deg, #7b1818 0%, #4a0c0c 100%) !important; color: #ffffff !important; padding: 24px 28px; border-radius: 12px; margin-bottom: 28px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 16px rgba(114, 18, 18, 0.18);">
+    <div class="welcome-hero-banner">
       <div>
-        <h2 style="margin: 0 0 6px 0; font-size: 1.5rem; font-weight: 700; color: #ffffff !important;">Welcome, ${customer.name}!</h2>
-        <p style="margin: 0; font-size: 0.95rem; color: #f8fafc !important; opacity: 0.95;">Select a service, choose your preferred slot, and book certified local experts in Hubballi-Dharwad.</p>
+        <h2>Welcome, ${customer.name}</h2>
+        <p>Browse verified local categories, select an available time slot, and book trusted specialists in Hubballi–Dharwad.</p>
       </div>
-      <div style="text-align: right; background: rgba(255, 255, 255, 0.18); padding: 8px 16px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.25);">
-        <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #f8fafc !important; opacity: 0.95; font-weight: 600;">Current Location</div>
-        <div style="font-weight: 600; font-size: 0.9rem; color: #ffffff !important;">${customer.address ? customer.address.split(',')[0] : 'Hubballi'}</div>
+      <div style="text-align: right; background: rgba(15, 23, 42, 0.65); padding: 0.65rem 1rem; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); flex-shrink: 0;">
+        <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; font-weight: 700;">Service Address</div>
+        <div style="font-weight: 600; font-size: 0.88rem; color: #ffffff;">${customer.address ? customer.address.split(',')[0] : 'Hubballi'}</div>
       </div>
     </div>
 

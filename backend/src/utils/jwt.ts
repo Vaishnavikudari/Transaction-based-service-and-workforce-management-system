@@ -1,9 +1,10 @@
-
 import jwt, { SignOptions } from "jsonwebtoken";
 
 export interface AuthPayload {
     sub: string;
     role: "ADMIN" | "CUSTOMER" | "SERVICE_OWNER" | "WORKER";
+    tv?: number;
+    pwd_change_only?: boolean;
 }
 
 const getJwtSecret = (): string => {
@@ -18,11 +19,18 @@ const getJwtSecret = (): string => {
 
 export const generateToken = (payload: AuthPayload): string => {
     const options: SignOptions = {
-        expiresIn: "7d",
+        expiresIn: payload.pwd_change_only ? "30m" : "7d",
         issuer: "service-workforce-api"
     };
 
-    return jwt.sign(payload, getJwtSecret(), options);
+    const cleanPayload: AuthPayload = {
+        sub: payload.sub,
+        role: payload.role,
+        ...(typeof payload.tv === "number" ? { tv: payload.tv } : {}),
+        ...(payload.pwd_change_only === true ? { pwd_change_only: true } : {})
+    };
+
+    return jwt.sign(cleanPayload, getJwtSecret(), options);
 };
 
 export const verifyToken = (token: string): AuthPayload => {
@@ -40,6 +48,8 @@ export const verifyToken = (token: string): AuthPayload => {
 
     return {
         sub: decoded.sub,
-        role: decoded.role as AuthPayload["role"]
+        role: decoded.role as AuthPayload["role"],
+        ...(typeof (decoded as any).tv === "number" ? { tv: (decoded as any).tv } : {}),
+        ...((decoded as any).pwd_change_only === true ? { pwd_change_only: true } : {})
     };
 };

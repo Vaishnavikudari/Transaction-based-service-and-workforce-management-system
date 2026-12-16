@@ -10,9 +10,10 @@ import {
   AuthenticatedRequest
 } from "../middleware/auth.middleware";
 import { generateToken } from "../utils/jwt";
-import { hashPassword, verifyPasswordWithLegacySupport } from "../utils/password";
+import { hashPassword, verifyPasswordWithLegacySupport, validateStrongPassword } from "../utils/password";
 import { withTransactionRetry } from "../utils/db_errors";
 import { runPrismaTransaction, formatDatabaseErrorResponse } from "../services/transaction.service";
+import { authRateLimiter } from "../middleware/rateLimit.middleware";
 import {
   searchCandidatesController,
   getBookingCandidatesController
@@ -313,16 +314,109 @@ router.get("/list", async (_req: Request, res: Response) => {
   }
 });
 
-router.post("/login", async (req: Request, res: Response) => {
+router.post("/register", authRateLimiter, async (req: Request, res: Response) => {
   try {
-    const { email, password, owner_id } = req.body ?? {};
-    const hasEmail = typeof email === "string" && email.trim().length > 0;
+    const { business_name, email, phone, operating_area } = req.body ?? {};
+    const cleanBusinessName = typeof business_name === "string" ? business_name.trim() : "";
+    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    const cleanPhone = typeof phone === "string" ? phone.trim() : "";
+    const cleanArea = typeof operating_area === "string" ? operating_area.trim() : "";
+
+    if (cleanBusinessName.length < 3 || cleanBusinessName.length > 150) {
+      return res.status(400).json({ success: false, message: "Registered business name must be between 3 and 150 characters." });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanEmail.length > 100) {
+      return res.status(400).json({ success: false, message: "A valid contact email address is required." });
+    }
+    const cleanDigits = cleanPhone.replace(/\D/g, "");
+    if (cleanDigits.length < 10 || cleanDigits.length > 15) {
+      return res.status(400).json({ success: false, message: "A valid 10-15 digit business contact number is required." });
+    }
+    if (cleanArea.length < 3 || cleanArea.length > 150) {
+      return res.status(400).json({ success: false, message: "Operating area must be between 3 and 150 characters." });
+    }
+
+    const existingEmail = await prisma.service_owner.findFirst({
+      where: { email: { equals: cleanEmail, mode: "insensitive" } }
+    });
+    if (existingEmail) {
+      return res.status(409).json({ success: false, message: "An enterprise account is already registered with this email address." });
+    }
+
+    const existingName = await prisma.service_owner.findFirst({
+      where: { business_name: { equals: cleanBusinessName, mode: "insensitive" } }
+    });
+    if (existingName) {
+      return res.status(409).json({ success: false, message: "An enterprise with this registered name already exists." });
+    }
+
+    const adminRecord = await prisma.admin.findFirst({ select: { admin_id: true } });
+    if (!adminRecord) {
+      return res.status(500).json({ success: false, message: "No active system administrator available for onboarding." });
+    }
+
+    const ownerId = `OWN-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
+
+    await runPrismaTransaction(async (tx: any) => {
+      await tx.service_owner.create({
+        data: {
+          owner_id: ownerId,
+          admin_id: adminRecord.admin_id,
+          business_name: cleanBusinessName,
+          email: cleanEmail,
+          phone: cleanPhone,
+          operating_area: cleanArea,
+          is_verified: false,
+          password_hash: null
+        }
+      });
+
+      if (tx.audit_log?.create) {
+        await tx.audit_log.create({
+          data: {
+            actor_id: ownerId,
+            actor_role: "SERVICE_OWNER",
+            action: "OWNER_REGISTRATION_SUBMITTED",
+            target_role: "SERVICE_OWNER",
+            target_id: ownerId,
+            details: `Submitted enterprise application for '${cleanBusinessName}' pending Admin verification.`
+          }
+        });
+      }
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Enterprise application submitted. An administrator will verify your account and issue initial login credentials.",
+      data: {
+        owner_id: ownerId,
+        business_name: cleanBusinessName,
+        email: cleanEmail,
+        operating_area: cleanArea,
+        is_verified: false
+      }
+    });
+  } catch (error: any) {
+    const formatted = formatDatabaseErrorResponse(error, "Failed to submit enterprise registration.");
+    return res.status(formatted.statusCode).json({ success: false, message: formatted.message });
+  }
+});
+
+router.post("/login", authRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const { identifier, name, business_name, email, password, owner_id } = req.body ?? {};
+    const rawIdentifier =
+      (typeof identifier === "string" && identifier.trim()) ||
+      (typeof name === "string" && name.trim()) ||
+      (typeof business_name === "string" && business_name.trim()) ||
+      (typeof email === "string" && email.trim()) ||
+      "";
     const hasOwnerId = typeof owner_id === "string" && owner_id.trim().length > 0;
 
-    if (!hasEmail && !hasOwnerId) {
+    if (!rawIdentifier && !hasOwnerId) {
       return res.status(400).json({
         success: false,
-        message: "Email or Owner ID is required."
+        message: "Registered name or email is required."
       });
     }
 
@@ -343,15 +437,44 @@ router.post("/login", async (req: Request, res: Response) => {
       password_hash: true
     };
 
-    const owner = hasOwnerId
-      ? await prisma.service_owner.findUnique({
-          where: { owner_id: String(owner_id).trim() },
-          select: ownerSelect
-        })
-      : await prisma.service_owner.findFirst({
-          where: { email: { equals: String(email).trim(), mode: "insensitive" } },
-          select: ownerSelect
-        });
+    let owner: any = null;
+    if (hasOwnerId) {
+      owner = await prisma.service_owner.findUnique({
+        where: { owner_id: String(owner_id).trim() },
+        select: ownerSelect
+      });
+    } else if (prisma.service_owner.findMany) {
+      const matches = await prisma.service_owner.findMany({
+        where: {
+          OR: [
+            { email: { equals: rawIdentifier, mode: "insensitive" } },
+            { business_name: { equals: rawIdentifier, mode: "insensitive" } }
+          ]
+        },
+        select: ownerSelect
+      });
+
+      if (matches.length === 1) {
+        owner = matches[0];
+      } else if (matches.length > 1) {
+        const exactEmail = matches.filter(
+          (m: any) => String(m.email || "").toLowerCase() === rawIdentifier.toLowerCase()
+        );
+        if (exactEmail.length === 1) {
+          owner = exactEmail[0];
+        } else {
+          return res.status(409).json({
+            success: false,
+            message: "Multiple enterprises share this registered name. Please sign in with your unique registered email address."
+          });
+        }
+      }
+    } else {
+      owner = await prisma.service_owner.findFirst({
+        where: { email: { equals: rawIdentifier, mode: "insensitive" } },
+        select: ownerSelect
+      });
+    }
 
     if (!owner) {
       return res.status(401).json({
@@ -371,9 +494,15 @@ router.post("/login", async (req: Request, res: Response) => {
 
     const storedHash = credential?.password_hash || owner.password_hash;
     if (!storedHash) {
+      if (owner.is_verified !== true) {
+        return res.status(403).json({
+          success: false,
+          message: "Service owner account is pending administrator verification."
+        });
+      }
       return res.status(401).json({
         success: false,
-        message: "Password setup is required for this account."
+        message: "Invalid credentials."
       });
     }
 
@@ -420,14 +549,21 @@ router.post("/login", async (req: Request, res: Response) => {
       });
     }
 
+    const mustChangePassword = Boolean(credential?.must_change_password);
+    const tokenVersion = typeof credential?.token_version === "number" ? credential.token_version : undefined;
+
     const token = generateToken({
       sub: owner.owner_id,
-      role: "SERVICE_OWNER"
+      role: "SERVICE_OWNER",
+      ...(tokenVersion !== undefined ? { tv: tokenVersion } : {}),
+      ...(mustChangePassword ? { pwd_change_only: true } : {})
     });
 
     return res.json({
       success: true,
-      message: `Welcome, ${owner.business_name}`,
+      message: mustChangePassword
+        ? "Temporary password verified. You must create a new password to continue."
+        : `Welcome, ${owner.business_name}`,
       data: {
         owner_id: owner.owner_id,
         business_name: owner.business_name,
@@ -436,6 +572,7 @@ router.post("/login", async (req: Request, res: Response) => {
         operating_area: owner.operating_area,
         is_verified: true,
         role: "SERVICE_OWNER",
+        must_change_password: mustChangePassword,
         token
       }
     });
@@ -450,6 +587,108 @@ router.post("/login", async (req: Request, res: Response) => {
 
 router.use(authenticateToken);
 router.use(authorizeRoles("SERVICE_OWNER"));
+
+router.post("/change-password", authRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const ownerId = resolveOwnerId(req);
+    const { current_password, new_password, confirm_password } = req.body ?? {};
+
+    if (typeof current_password !== "string" || !current_password) {
+      return res.status(400).json({ success: false, message: "Current or temporary password is required." });
+    }
+
+    const strength = validateStrongPassword(new_password, confirm_password, current_password);
+    if (!strength.valid) {
+      return res.status(400).json({ success: false, message: strength.errors[0], errors: strength.errors });
+    }
+
+    const owner = await prisma.service_owner.findUnique({
+      where: { owner_id: ownerId },
+      select: { owner_id: true, business_name: true, email: true, phone: true, operating_area: true, is_verified: true, password_hash: true }
+    });
+    if (!owner) {
+      return res.status(404).json({ success: false, message: "Service Owner not found." });
+    }
+
+    const cred = await prisma.auth_credential.findUnique({
+      where: { role_user_id: { role: "SERVICE_OWNER", user_id: ownerId } }
+    });
+
+    const activeHash = cred?.password_hash || owner.password_hash;
+    const verification = await verifyPasswordWithLegacySupport(current_password, activeHash);
+    if (!verification.valid) {
+      return res.status(401).json({ success: false, message: "Current or temporary password is incorrect." });
+    }
+
+    const newHash = await hashPassword(new_password);
+    const nextVersion = ((cred?.token_version as number) || 1) + 1;
+
+    await runPrismaTransaction(async (tx: any) => {
+      await tx.auth_credential.upsert({
+        where: { role_user_id: { role: "SERVICE_OWNER", user_id: ownerId } },
+        update: {
+          password_hash: newHash,
+          login_identifier: owner.email.toLowerCase(),
+          must_change_password: false,
+          password_updated_at: new Date(),
+          token_version: nextVersion
+        },
+        create: {
+          role: "SERVICE_OWNER",
+          user_id: ownerId,
+          password_hash: newHash,
+          login_identifier: owner.email.toLowerCase(),
+          must_change_password: false,
+          password_updated_at: new Date(),
+          token_version: nextVersion
+        }
+      });
+
+      await tx.service_owner.update({
+        where: { owner_id: ownerId },
+        data: { password_hash: newHash }
+      });
+
+      if (tx.audit_log?.create) {
+        await tx.audit_log.create({
+          data: {
+            actor_id: ownerId,
+            actor_role: "SERVICE_OWNER",
+            action: "OWNER_PASSWORD_CHANGED",
+            target_role: "SERVICE_OWNER",
+            target_id: ownerId,
+            details: `Owner changed password (${cred?.must_change_password ? "temporary password replaced" : "self-service change"}).`
+          }
+        });
+      }
+    });
+
+    const freshToken = generateToken({
+      sub: owner.owner_id,
+      role: "SERVICE_OWNER",
+      tv: nextVersion
+    });
+
+    return res.json({
+      success: true,
+      message: "Password updated successfully.",
+      data: {
+        owner_id: owner.owner_id,
+        business_name: owner.business_name,
+        email: owner.email,
+        phone: owner.phone,
+        operating_area: owner.operating_area,
+        is_verified: true,
+        role: "SERVICE_OWNER",
+        must_change_password: false,
+        token: freshToken
+      }
+    });
+  } catch (error: any) {
+    const formatted = formatDatabaseErrorResponse(error, "Failed to update password.");
+    return res.status(formatted.statusCode).json({ success: false, message: formatted.message });
+  }
+});
 
 router.post("/candidates/search", searchCandidatesController);
 router.get("/requests/:booking_id/candidates", getBookingCandidatesController);

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 720" fill="none" role="img" aria-label="Home services professionals architectural illustration">
+  <defs>
+    <linearGradient id="navyBg" x1="0" y1="0" x2="1440" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1324"/>
+      <stop offset="55%" stop-color="#111D35"/>
+      <stop offset="100%" stop-color="#182947"/>
+    </linearGradient>
+    <linearGradient id="accentGlow" x1="880" y1="120" x2="1360" y2="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0F766E" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="floorFade" x1="720" y1="560" x2="720" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A5F" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0B1324" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1440" height="720" fill="url(#navyBg)"/>
+
+  <!-- Subtle architectural blueprint grid on right -->
+  <g stroke="#293E63" stroke-width="1" stroke-opacity="0.45">
+    <path d="M560 0V720M680 0V720M800 0V720M920 0V720M1040 0V720M1160 0V720M1280 0V720"/>
+    <path d="M480 120H1440M480 240H1440M480 360H1440M480 480H1440M480 600H1440"/>
+  </g>
+
+  <ellipse cx="1090" cy="360" rx="340" ry="260" fill="url(#accentGlow)"/>
+
+  <!-- Architectural residential facade silhouettes in muted slate -->
+  <g fill="#172542" stroke="#2D446E" stroke-width="1.5">
+    <path d="M740 580V290L900 185L1060 290V580H740Z"/>
+    <rect x="780" y="330" width="64" height="76" rx="4" fill="#1D2F52"/>
+    <rect x="956" y="330" width="64" height="76" rx="4" fill="#1D2F52"/>
+    <rect x="876" y="425" width="48" height="155" rx="3" fill="#0F1B33"/>
+    <rect x="1080" y="250" width="240" height="330" rx="6" fill="#14223D"/>
+    <rect x="1116" y="295" width="72" height="54" rx="4" fill="#1F345C"/>
+    <rect x="1212" y="295" width="72" height="54" rx="4" fill="#1F345C"/>
+    <rect x="1116" y="375" width="168" height="58" rx="4" fill="#1A2C4D"/>
+  </g>
+
+  <!-- Floor line -->
+  <rect x="0" y="575" width="1440" height="145" fill="url(#floorFade)"/>
+  <line x1="600" y1="578" x2="1400" y2="578" stroke="#3B5B8C" stroke-width="2" stroke-opacity="0.55"/>
+
+  <!-- Technician 1: Electrician (Amber hard hat & circuit tool) -->
+  <g transform="translate(760, 365)">
+    <rect x="26" y="76" width="52" height="86" rx="10" fill="#1E3A8A"/>
+    <rect x="34" y="84" width="36" height="50" rx="4" fill="#2563EB"/>
+    <rect x="26" y="158" width="22" height="54" rx="5" fill="#0F172A"/>
+    <rect x="56" y="158" width="22" height="54" rx="5" fill="#0F172A"/>
+    <circle cx="52" cy="48" r="18" fill="#E2A87E"/>
+    <path d="M32 44C32 32 41 24 52 24C63 24 72 32 72 44H32Z" fill="#F59E0B"/>
+    <rect x="28" y="42" width="48" height="5" rx="2.5" fill="#D97706"/>
+    <!-- Voltage meter / clipboard -->
+    <rect x="74" y="102" width="24" height="34" rx="4" fill="#334155" stroke="#94A3B8" stroke-width="1.5"/>
+    <rect x="79" y="108" width="14" height="10" rx="2" fill="#38BDF8"/>
+    <path d="M52 24V14" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Technician 2: Plumber with Pipe Wrench (Teal workwear) -->
+  <g transform="translate(915, 372)">
+    <rect x="24" y="74" width="54" height="84" rx="10" fill="#0F766E"/>
+    <rect x="36" y="80" width="30" height="44" rx="4" fill="#14B8A6" fill-opacity="0.28"/>
+    <rect x="24" y="154" width="22" height="52" rx="5" fill="#134E4A"/>
+    <rect x="56" y="154" width="22" height="52" rx="5" fill="#134E4A"/>
+    <circle cx="51" cy="46" r="17" fill="#D99B72"/>
+    <path d="M33 40C34 29 43 24 52 24C63 24 69 31 69 40H33Z" fill="#0284C7"/>
+    <path d="M31 40H74" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+    <!-- Wrench silhouette -->
+    <path d="M84 96L108 72M106 70C110 66 117 67 120 71L112 79L116 83L124 75C128 79 127 86 122 90C117 94 111 93 107 89L87 109" stroke="#CBD5E1" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Technician 3: Appliance & HVAC Specialist (Slate-Blue Jacket) -->
+  <g transform="translate(1075, 360)">
+    <rect x="26" y="78" width="56" height="88" rx="10" fill="#334155"/>
+    <rect x="36" y="86" width="36" height="46" rx="4" fill="#475569"/>
+    <rect x="28" y="162" width="22" height="54" rx="5" fill="#0F172A"/>
+    <rect x="58" y="162" width="22" height="54" rx="5" fill="#0F172A"/>
+    <circle cx="54" cy="48" r="18" fill="#C68863"/>
+    <path d="M36 42C36 31 44 25 54 25C64 25 72 31 72 42H36Z" fill="#1E293B"/>
+    <!-- Toolbox -->
+    <rect x="-2" y="148" width="34" height="24" rx="3" fill="#B91C1C" stroke="#FCA5A5" stroke-width="1"/>
+    <path d="M8 148V142H22V148" stroke="#E2E8F0" stroke-width="2"/>
+  </g>
+
+  <!-- Technician 4: Cleaning & Maintenance Specialist -->
+  <g transform="translate(1228, 376)">
+    <rect x="22" y="72" width="50" height="82" rx="10" fill="#1D4ED8"/>
+    <rect x="24" y="150" width="20" height="52" rx="5" fill="#1E293B"/>
+    <rect x="50" y="150" width="20" height="52" rx="5" fill="#1E293B"/>
+    <circle cx="47" cy="45" r="17" fill="#E6AE86"/>
+    <path d="M30 40C31 28 39 23 48 23C57 23 64 29 64 40H30Z" fill="#0F172A"/>
+    <!-- Inspection tablet / shield badge -->
+    <rect x="64" y="96" width="26" height="32" rx="4" fill="#0F172A" stroke="#60A5FA" stroke-width="1.5"/>
+    <path d="M71 111L75 115L83 106" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Minimal trade icons floating subtly at right -->
+  <g stroke="#60A5FA" stroke-opacity="0.45" stroke-width="1.8" fill="none">
+    <circle cx="885" cy="175" r="22" fill="#172542" fill-opacity="0.8"/>
+    <path d="M887 162L878 176H886L883 188L893 174H885L887 162Z" stroke="#FBBF24" stroke-width="1.8" stroke-linejoin="round"/>
+
+    <circle cx="1150" cy="195" r="22" fill="#172542" fill-opacity="0.8"/>
+    <path d="M1142 195H1158M1150 187V203" stroke="#34D399" stroke-width="2" stroke-linecap="round"/>
+
+    <circle cx="1310" cy="245" r="20" fill="#172542" fill-opacity="0.8"/>
+    <path d="M1310 234C1310 234 1303 243 1303 248C1303 252 1306 255 1310 255C1314 255 1317 252 1317 248C1317 243 1310 234 1310 234Z" stroke="#38BDF8" stroke-width="1.8"/>
+  </g>
+</svg>

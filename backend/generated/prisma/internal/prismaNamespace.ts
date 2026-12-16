@@ -412,7 +412,8 @@ export const ModelName = {
   worker_document: 'worker_document',
   worker_live_tracking: 'worker_live_tracking',
   worker_registration_request: 'worker_registration_request',
-  auth_credential: 'auth_credential'
+  auth_credential: 'auth_credential',
+  audit_log: 'audit_log'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -428,7 +429,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "admin" | "assignment" | "booking" | "customer" | "payment" | "review" | "service" | "service_owner" | "worker" | "worker_schedule" | "worker_skill" | "worker_attendance" | "worker_document" | "worker_live_tracking" | "worker_registration_request" | "auth_credential"
+    modelProps: "admin" | "assignment" | "booking" | "customer" | "payment" | "review" | "service" | "service_owner" | "worker" | "worker_schedule" | "worker_skill" | "worker_attendance" | "worker_document" | "worker_live_tracking" | "worker_registration_request" | "auth_credential" | "audit_log"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1616,6 +1617,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    audit_log: {
+      payload: Prisma.$audit_logPayload<ExtArgs>
+      fields: Prisma.audit_logFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.audit_logFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$audit_logPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.audit_logFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$audit_logPayload>
+        }
+        findFirst: {
+          args: Prisma.audit_logFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$audit_logPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.audit_logFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$audit_logPayload>
+        }
+        findMany: {
+          args: Prisma.audit_logFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$audit_logPayload>[]
+        }
+        create: {
+          args: Prisma.audit_logCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$audit_logPayload>
+        }
+        createMany: {
+          args: Prisma.audit_logCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.audit_logCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$audit_logPayload>[]
+        }
+        delete: {
+          args: Prisma.audit_logDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$audit_logPayload>
+        }
+        update: {
+          args: Prisma.audit_logUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$audit_logPayload>
+        }
+        deleteMany: {
+          args: Prisma.audit_logDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.audit_logUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.audit_logUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$audit_logPayload>[]
+        }
+        upsert: {
+          args: Prisma.audit_logUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$audit_logPayload>
+        }
+        aggregate: {
+          args: Prisma.Audit_logAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAudit_log>
+        }
+        groupBy: {
+          args: Prisma.audit_logGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Audit_logGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.audit_logCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Audit_logCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1868,11 +1943,29 @@ export const Auth_credentialScalarFieldEnum = {
   role: 'role',
   user_id: 'user_id',
   password_hash: 'password_hash',
+  login_identifier: 'login_identifier',
+  must_change_password: 'must_change_password',
+  password_updated_at: 'password_updated_at',
+  token_version: 'token_version',
   created_at: 'created_at',
   updated_at: 'updated_at'
 } as const
 
 export type Auth_credentialScalarFieldEnum = (typeof Auth_credentialScalarFieldEnum)[keyof typeof Auth_credentialScalarFieldEnum]
+
+
+export const Audit_logScalarFieldEnum = {
+  log_id: 'log_id',
+  actor_id: 'actor_id',
+  actor_role: 'actor_role',
+  action: 'action',
+  target_role: 'target_role',
+  target_id: 'target_id',
+  details: 'details',
+  created_at: 'created_at'
+} as const
+
+export type Audit_logScalarFieldEnum = (typeof Audit_logScalarFieldEnum)[keyof typeof Audit_logScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -2274,6 +2367,7 @@ export type GlobalOmitConfig = {
   worker_live_tracking?: Prisma.worker_live_trackingOmit
   worker_registration_request?: Prisma.worker_registration_requestOmit
   auth_credential?: Prisma.auth_credentialOmit
+  audit_log?: Prisma.audit_logOmit
 }
 
 /* Types for Logging */

@@ -119,3 +119,8 @@ export type worker_registration_request = Prisma.worker_registration_requestMode
  * 
  */
 export type auth_credential = Prisma.auth_credentialModel
+/**
+ * Model audit_log
+ * 
+ */
+export type audit_log = Prisma.audit_logModel

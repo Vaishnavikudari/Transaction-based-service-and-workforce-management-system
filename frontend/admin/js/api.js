@@ -216,3 +216,57 @@ export async function apiLogin(email, password) {
     return { success: false, message: 'Backend connection unreachable' };
   }
 }
+
+export async function apiResetOwnerPassword(ownerId) {
+  try {
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/owners/${encodeURIComponent(ownerId)}/reset-password`, {
+      method: 'POST'
+    });
+    return await res.json();
+  } catch (e) {
+    return { success: false, message: 'Network error resetting Service Owner password.' };
+  }
+}
+
+export async function apiResetWorkerPassword(workerId) {
+  try {
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/workers/${encodeURIComponent(workerId)}/reset-password`, {
+      method: 'POST'
+    });
+    return await res.json();
+  } catch (e) {
+    return { success: false, message: 'Network error resetting Worker password.' };
+  }
+}
+
+export async function apiGetCustomers() {
+  try {
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/customers`);
+    if (res.ok) return (await res.json()).data || [];
+  } catch {}
+  return [];
+}
+
+export async function apiGetBookings() {
+  try {
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/bookings`);
+    if (res.ok) return (await res.json()).data || [];
+  } catch {}
+  return [];
+}
+
+export async function apiGetPayments() {
+  try {
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/payments`);
+    if (res.ok) return (await res.json()).data || [];
+  } catch {}
+  return [];
+}
+
+export async function apiGetReports() {
+  try {
+    const res = await apiFetchWithAuth(`${BACKEND_BASE_URL}/api/admin/reports`);
+    if (res.ok) return (await res.json()).data || null;
+  } catch {}
+  return null;
+}

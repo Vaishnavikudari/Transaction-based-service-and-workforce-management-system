@@ -9,10 +9,17 @@ import { renderReviewsView } from './views/reviewsView.js';
 import { renderProfileView } from './views/profileView.js';
 
 function initCustomerApp() {
+  const portalShell = document.getElementById('portal-shell');
   const appHeader = document.getElementById('app-header');
   const loginContainer = document.getElementById('login-container');
   const mainContent = document.getElementById('main-content');
   const viewHost = document.getElementById('view-host');
+  const sidebar = document.getElementById('portal-sidebar');
+  const mobileMenuBtn = document.getElementById('customer-mobile-menu-btn');
+
+  if (mobileMenuBtn && sidebar) {
+    mobileMenuBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+  }
 
   const headerCustomerName = document.getElementById('header-customer-name');
   const headerCustomerId = document.getElementById('header-customer-id');
@@ -35,6 +42,7 @@ function initCustomerApp() {
   navCards.forEach(card => {
     card.addEventListener('click', () => {
       const tab = card.dataset.tab;
+      if (sidebar) sidebar.classList.remove('open');
       if (tab) {
         store.setActiveTab(tab);
       }
@@ -67,6 +75,7 @@ function initCustomerApp() {
     const customer = state.currentCustomer;
 
     if (!customer) {
+      if (portalShell) portalShell.style.display = 'none';
       if (appHeader) appHeader.style.display = 'none';
       if (mainContent) mainContent.style.display = 'none';
       if (loginContainer) {
@@ -77,7 +86,8 @@ function initCustomerApp() {
     }
 
     if (loginContainer) loginContainer.style.display = 'none';
-    if (appHeader) appHeader.style.display = 'block';
+    if (portalShell) portalShell.style.display = 'flex';
+    if (appHeader) appHeader.style.display = 'flex';
     if (mainContent) mainContent.style.display = 'block';
 
     if (headerCustomerName) headerCustomerName.textContent = customer.name;

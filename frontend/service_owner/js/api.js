@@ -44,9 +44,24 @@ async function handleApiResponse(res) {
     sessionStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(SESSION_KEY);
     window.dispatchEvent(new CustomEvent('swm_owner_auth_expired'));
+  } else if (res.status === 403 && json?.code === 'PASSWORD_CHANGE_REQUIRED') {
+    window.dispatchEvent(new CustomEvent('swm_owner_pwd_change_required'));
   }
 
   return { ok: res.ok, status: res.status, json };
+}
+
+export async function ownerApiRegister(payload) {
+  try {
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  } catch (e) {
+    return { success: false, message: 'Backend unreachable. Check server.' };
+  }
 }
 
 export async function ownerApiGetOwnerList() {
@@ -64,10 +79,9 @@ export async function ownerApiGetOwnerList() {
 
 export async function ownerApiLogin(identifier, password, ownerId) {
   try {
-    const isEmail = typeof identifier === 'string' && identifier.includes('@');
-    const payload = isEmail
-      ? { email: identifier, password, ...(ownerId ? { owner_id: ownerId } : {}) }
-      : { owner_id: identifier, password };
+    const payload = ownerId
+      ? { owner_id: ownerId, identifier, password }
+      : { identifier, password };
 
     const res = await fetch(`${BACKEND_BASE_URL}/api/owner/login`, {
       method: 'POST',
@@ -77,6 +91,19 @@ export async function ownerApiLogin(identifier, password, ownerId) {
     return await res.json();
   } catch (e) {
     return { success: false, message: 'Backend unreachable. Check server.' };
+  }
+}
+
+export async function ownerApiChangePassword(current_password, new_password, confirm_password) {
+  try {
+    const res = await fetch(`${BACKEND_BASE_URL}/api/owner/change-password`, {
+      method: 'POST',
+      headers: getOwnerHeaders(),
+      body: JSON.stringify({ current_password, new_password, confirm_password })
+    });
+    return await res.json();
+  } catch (e) {
+    return { success: false, message: 'Unable to reach server while updating password.' };
   }
 }
 

@@ -3,27 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Service & Workforce Management Platform — Portal Hub</title>
-  
+  <title>Fixora Operations — Home Services & Workforce Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin/css/variables.css" />
-  <link rel="stylesheet" href="admin/css/base.css" />
-  <link rel="stylesheet" href="admin/css/components.css" />
-  
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shared/css/design-system.css" />
   <style>
-    .hub-wrapper {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg-app);
-    }
-    .hub-header {
-      background: var(--primary-maroon);
-      color: #ffffff;
-      padding: 1.25rem 2rem;
-      border-bottom: 2px solid var(--primary-dark);
+    .hub-nav {
+      background: #0b1324;
+      border-bottom: 1px solid #1e293b;
+      padding: 0 2rem;
+      height: 64px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -31,228 +21,318 @@
     .hub-brand {
       display: flex;
       align-items: center;
-      gap: 0.85rem;
+      gap: 0.75rem;
+      color: #ffffff;
+      text-decoration: none;
     }
-    .hub-brand-title {
-      font-size: 1.15rem;
-      font-weight: 800;
-      letter-spacing: -0.01em;
+    .hub-brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      background: #1d4ed8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
     }
-    .hub-brand-sub {
-      font-size: 0.8rem;
-      opacity: 0.85;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+    .hub-hero-section {
+      background: #0f172a;
+      background-image: linear-gradient(100deg, rgba(11, 19, 36, 0.94) 44%, rgba(15, 23, 42, 0.56) 100%),
+        url('assets/hero-services-bg.svg');
+      background-size: cover;
+      background-position: right center;
+      color: #ffffff;
+      padding: 3.75rem 2rem;
+      border-bottom: 1px solid #1e293b;
     }
-    .hub-main {
-      flex: 1;
-      max-width: 1100px;
-      width: 100%;
+    .hub-hero-inner {
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 3rem 1.5rem;
     }
-    .hub-hero {
-      text-align: center;
-      margin-bottom: 2.75rem;
-    }
-    .hub-hero-tag {
+    .hub-hero-badge {
       display: inline-block;
-      padding: 0.35rem 0.9rem;
-      font-size: 0.75rem;
+      padding: 0.28rem 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--primary-maroon);
-      background: var(--soft-maroon-tint);
-      border: 1px solid var(--subtle-maroon-border);
-      border-radius: var(--radius-pill);
-      margin-bottom: 0.85rem;
+      color: #93c5fd;
+      background: rgba(29, 78, 216, 0.22);
+      border: 1px solid rgba(147, 197, 253, 0.28);
+      border-radius: 4px;
+      margin-bottom: 1rem;
     }
     .hub-hero-title {
-      font-size: 2.25rem;
+      margin: 0 0 0.85rem 0;
+      font-size: clamp(1.75rem, 3vw, 2.5rem);
       font-weight: 800;
-      color: var(--primary-maroon);
-      letter-spacing: -0.02em;
-      margin-bottom: 0.75rem;
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      max-width: 650px;
+      color: #ffffff;
     }
-    .hub-hero-desc {
-      color: var(--text-secondary);
-      font-size: 1.05rem;
-      max-width: 680px;
-      margin: 0 auto;
+    .hub-hero-sub {
+      margin: 0;
+      max-width: 600px;
+      font-size: 1rem;
+      color: #cbd5e1;
       line-height: 1.6;
     }
-    .portal-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 1.5rem;
+    .hub-content {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 2.5rem 2rem 3.5rem 2rem;
     }
-    .portal-card {
-      background: var(--bg-card);
-      border: 1.5px solid var(--subtle-maroon-border);
-      border-radius: var(--radius-md);
-      padding: 1.75rem;
+    .hub-section-header {
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .hub-section-header h2 {
+      margin: 0 0 0.25rem 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .hub-section-header p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: #64748b;
+    }
+    .hub-portals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2.5rem;
+    }
+    .hub-portal-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 1.5rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       text-decoration: none;
       color: inherit;
-      box-shadow: var(--shadow-sm);
-      transition: all var(--transition-fast);
-      position: relative;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
     }
-    .portal-card:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--shadow-md);
-      border-color: var(--primary-maroon);
-      text-decoration: none;
+    .hub-portal-card:hover {
+      border-color: #1d4ed8;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+      transform: translateY(-2px);
     }
-    .portal-card-top {
-      margin-bottom: 1.25rem;
-    }
-    .portal-badge {
-      display: inline-block;
-      padding: 0.2rem 0.6rem;
-      font-size: 0.7rem;
-      font-weight: 700;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--subtle-maroon-border);
-      background: var(--soft-maroon-tint);
-      color: var(--primary-maroon);
-      margin-bottom: 0.85rem;
-    }
-    .portal-card-title {
-      font-size: 1.2rem;
-      font-weight: 800;
-      color: var(--primary-maroon);
-      margin-bottom: 0.5rem;
-    }
-    .portal-card-desc {
-      font-size: 0.88rem;
-      color: var(--text-muted);
-      line-height: 1.5;
-    }
-    .portal-card-action {
-      margin-top: 1.5rem;
-      display: inline-flex;
+    .hub-portal-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      color: #0f172a;
+      display: flex;
       align-items: center;
-      gap: 0.4rem;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--primary-maroon);
+      justify-content: center;
+      margin-bottom: 1rem;
     }
-    .portal-card.active-app {
-      border: 2px solid var(--primary-maroon);
+    .hub-portal-role {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #1d4ed8;
+      margin-bottom: 0.35rem;
+    }
+    .hub-portal-name {
+      margin: 0 0 0.45rem 0;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .hub-portal-desc {
+      margin: 0;
+      font-size: 0.86rem;
+      color: #475569;
+      line-height: 1.55;
+    }
+    .hub-portal-cta {
+      margin-top: 1.25rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #1d4ed8;
+    }
+    .hub-trades-strip {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 1.35rem 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+    }
+    .hub-trade-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .hub-trade-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: #1d4ed8;
+      flex-shrink: 0;
     }
     .hub-footer {
-      border-top: 1px solid var(--subtle-maroon-border);
-      padding: 1.5rem;
+      border-top: 1px solid #e2e8f0;
+      background: #ffffff;
+      padding: 1.25rem 2rem;
       text-align: center;
-      font-size: 0.85rem;
-      color: var(--text-muted);
+      font-size: 0.82rem;
+      color: #64748b;
     }
   </style>
 </head>
 <body>
-  <div class="hub-wrapper">
-    <header class="hub-header">
-      <div class="hub-brand">
-        <div style="background: rgba(255,255,255,0.15); padding: 0.4rem; border-radius: 6px;">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
-            <path d="M2 17l10 5 10-5"></path>
-            <path d="M2 12l10 5 10-5"></path>
-          </svg>
-        </div>
-        <div>
-          <div class="hub-brand-title">Service & Workforce Management</div>
-          <div class="hub-brand-sub">Platform Ecosystem</div>
-        </div>
+  <header class="hub-nav">
+    <a href="/" class="hub-brand">
+      <div class="hub-brand-mark" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
       </div>
       <div>
-        <a href="admin/" class="btn btn-outline" style="border-color: rgba(255,255,255,0.4); color: #fff; background: rgba(255,255,255,0.1);">Open Admin Portal &rarr;</a>
+        <div style="font-size: 0.98rem; font-weight: 800; line-height: 1.1;">Service & Workforce Platform</div>
+        <div style="font-size: 0.72rem; color: #94a3b8;">Hubballi–Dharwad Verified Field Operations</div>
       </div>
-    </header>
+    </a>
+    <div style="display: flex; gap: 0.65rem; align-items: center;">
+      <a href="/customer/" style="color: #e2e8f0; text-decoration: none; font-size: 0.84rem; font-weight: 600; padding: 0.4rem 0.75rem;">Book a Service</a>
+      <a href="/service_owner/" style="background: #1d4ed8; color: #ffffff; text-decoration: none; font-size: 0.84rem; font-weight: 700; padding: 0.45rem 0.9rem; border-radius: 6px;">Partner Portal</a>
+    </div>
+  </header>
 
-    <main class="hub-main">
-      <div class="hub-hero">
-        <span class="hub-hero-tag">System Portals Architecture</span>
-        <h1 class="hub-hero-title">Service & Workforce Portals</h1>
-        <p class="hub-hero-desc">
-          Four dedicated frontend portals with clean segregation for Platform Administrators, Enterprise Service Owners, Field Workers, and Customers.
-        </p>
+  <section class="hub-hero-section">
+    <div class="hub-hero-inner">
+      <div class="hub-hero-badge">Verified Local Service Infrastructure</div>
+      <h1 class="hub-hero-title">Reliable Home Services, Real-Time Dispatch & Transparent Transactions</h1>
+      <p class="hub-hero-sub">
+        Connect homeowners with verified local service enterprises, skilled technicians, live GPS dispatch tracking, and escrow-protected settlements from one unified platform.
+      </p>
+    </div>
+  </section>
+
+  <main class="hub-content">
+    <div class="hub-section-header">
+      <div>
+        <h2>Select Your Portal</h2>
+        <p>Role-based workspaces protected by individual credentials and JWT session controls</p>
       </div>
+    </div>
 
-      <div class="portal-grid">
-        <a href="admin/" class="portal-card active-app">
-          <div class="portal-card-top">
-            <span class="portal-badge">Deployed & Connected</span>
-            <div class="portal-card-title">Admin Portal</div>
-            <div class="portal-card-desc">
-              Manage service owners, ranked worker directory, fixed-price tariffs, and onboarding verification dossiers.
-            </div>
+    <section class="hub-portals-grid" aria-label="Platform Portals">
+      <a href="/customer/" class="hub-portal-card">
+        <div>
+          <div class="hub-portal-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           </div>
-          <div class="portal-card-action">
-            <span>Enter Admin Portal</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-          </div>
-        </a>
+          <div class="hub-portal-role">Homeowner Access</div>
+          <h3 class="hub-portal-name">Customer Portal</h3>
+          <p class="hub-portal-desc">Browse electrical, plumbing, appliance, and cleaning services, choose slots, pay safely in escrow, and track live technician arrival.</p>
+        </div>
+        <div class="hub-portal-cta">
+          <span>Open Customer Portal</span>
+          <span>-></span>
+        </div>
+      </a>
 
-        <a href="customer/" class="portal-card">
-          <div class="portal-card-top">
-            <span class="portal-badge">Frontend Module</span>
-            <div class="portal-card-title">Customer Portal</div>
-            <div class="portal-card-desc">
-              Customer interface to search verified Electricians, Technicians, and Plumbers with guaranteed tariffs.
-            </div>
+      <a href="/service_owner/" class="hub-portal-card">
+        <div>
+          <div class="hub-portal-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
           </div>
-          <div class="portal-card-action">
-            <span>Enter Customer Portal</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-          </div>
-        </a>
+          <div class="hub-portal-role">Enterprise Management</div>
+          <h3 class="hub-portal-name">Service Owner Portal</h3>
+          <p class="hub-portal-desc">Register your business, manage up to 6 verified field staff, rank eligible candidates, assign slots without double-booking, and monitor live routes.</p>
+        </div>
+        <div class="hub-portal-cta">
+          <span>Open Owner Portal</span>
+          <span>-></span>
+        </div>
+      </a>
 
-        <a href="service_owner/" class="portal-card">
-          <div class="portal-card-top">
-            <span class="portal-badge">Frontend Module</span>
-            <div class="portal-card-title">Service Owner Portal</div>
-            <div class="portal-card-desc">
-              Enterprise management portal for service owners to manage up to 6 workers and offer fixed-price services.
-            </div>
+      <a href="/workers/" class="hub-portal-card">
+        <div>
+          <div class="hub-portal-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
           </div>
-          <div class="portal-card-action">
-            <span>Enter Service Owner Portal</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-          </div>
-        </a>
+          <div class="hub-portal-role">Mobile Field Operations</div>
+          <h3 class="hub-portal-name">Worker Portal</h3>
+          <p class="hub-portal-desc">Review assigned bookings, advance service milestones from dispatch to completion, share live GPS coordinates, and view settlement details.</p>
+        </div>
+        <div class="hub-portal-cta">
+          <span>Open Worker Portal</span>
+          <span>-></span>
+        </div>
+      </a>
 
-        <a href="workers/" class="portal-card">
-          <div class="portal-card-top">
-            <span class="portal-badge">Frontend Module</span>
-            <div class="portal-card-title">Workers Portal</div>
-            <div class="portal-card-desc">
-              Field workforce portal for scheduled time slot visibility, assignment tracking, and real-time shift availability.
-            </div>
+      <a href="/admin/" class="hub-portal-card">
+        <div>
+          <div class="hub-portal-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
           </div>
-          <div class="portal-card-action">
-            <span>Enter Workers Portal</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-          </div>
-        </a>
+          <div class="hub-portal-role">Governance & Auditing</div>
+          <h3 class="hub-portal-name">Admin Portal</h3>
+          <p class="hub-portal-desc">Verify enterprises, audit worker KYC submissions, provision accounts, issue one-time password resets, and oversee bookings and escrow ledgers.</p>
+        </div>
+        <div class="hub-portal-cta">
+          <span>Open Admin Portal</span>
+          <span>-></span>
+        </div>
+      </a>
+    </section>
+
+    <section class="hub-trades-strip" aria-label="Supported Trade Specialties">
+      <div class="hub-trade-item">
+        <span class="hub-trade-dot" style="background: #d97706;"></span>
+        <div>
+          <div style="font-size: 0.86rem; font-weight: 700; color: #0f172a;">Electrical Systems</div>
+          <div style="font-size: 0.78rem; color: #64748b;">Wiring, MCB diagnostics, inverters</div>
+        </div>
       </div>
-    </main>
+      <div class="hub-trade-item">
+        <span class="hub-trade-dot" style="background: #0f766e;"></span>
+        <div>
+          <div style="font-size: 0.86rem; font-weight: 700; color: #0f172a;">Plumbing & Sanitary</div>
+          <div style="font-size: 0.78rem; color: #64748b;">Pipe repairs, valve & tank fitting</div>
+        </div>
+      </div>
+      <div class="hub-trade-item">
+        <span class="hub-trade-dot" style="background: #1d4ed8;"></span>
+        <div>
+          <div style="font-size: 0.86rem; font-weight: 700; color: #0f172a;">Appliance & HVAC</div>
+          <div style="font-size: 0.78rem; color: #64748b;">AC servicing, refrigeration, UPS</div>
+        </div>
+      </div>
+      <div class="hub-trade-item">
+        <span class="hub-trade-dot" style="background: #475569;"></span>
+        <div>
+          <div style="font-size: 0.86rem; font-weight: 700; color: #0f172a;">Escrow & Live GPS</div>
+          <div style="font-size: 0.78rem; color: #64748b;">Row-locked dispatch & verified completion</div>
+        </div>
+      </div>
+    </section>
+  </main>
 
-    <footer class="hub-footer">
-      <div>Service & Workforce Management System • Fixed-Price Model (Electricians, Technicians & Plumbers)</div>
-    </footer>
-  </div>
+  <footer class="hub-footer">
+    Service & Workforce Management Platform — PostgreSQL + Prisma Transactional Operations
+  </footer>
 </body>
 </html>
