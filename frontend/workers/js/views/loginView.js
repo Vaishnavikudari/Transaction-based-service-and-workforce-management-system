@@ -33,8 +33,7 @@ export function renderWorkerLoginView(container, onLoginSuccess) {
         <div class="auth-hero-footer">
           <span>Verified Field Force • Hubballi–Dharwad</span>
           <div style="display: flex; gap: 1rem;">
-            <a href="/">Platform Hub</a>
-            <a href="/customer/">Customer Portal</a>
+            <a href="/?action=login">SWMS Unified Login &amp; Role Switch</a>
           </div>
         </div>
       </section>

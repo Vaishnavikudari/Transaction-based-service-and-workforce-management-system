@@ -29,7 +29,7 @@ function initCustomerApp() {
   if (headerLogoutBtn) {
     headerLogoutBtn.addEventListener('click', () => {
       store.logout();
-      showToast('You have been logged out securely.', 'info');
+      window.location.href = '/?logged_out=1&role=CUSTOMER';
     });
   }
 

@@ -154,8 +154,7 @@ class WorkerApp {
           locationTracker.stopTracking();
         }
         clearWorkerSession();
-        showToast('Worker session terminated securely.', 'info', 'Logged Out');
-        this.showLogin();
+        window.location.href = '/?logged_out=1&role=WORKER';
       };
     }
 

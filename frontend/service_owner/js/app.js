@@ -152,8 +152,7 @@ class ServiceOwnerApp {
     if (logoutBtn) {
       logoutBtn.onclick = () => {
         clearOwnerSession();
-        showToast('Logged out of enterprise session.', 'info', 'Session Ended');
-        this.showLogin();
+        window.location.href = '/?logged_out=1&role=SERVICE_OWNER';
       };
     }
 

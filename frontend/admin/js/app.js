@@ -97,8 +97,7 @@ class App {
     if (logoutBtn) {
       logoutBtn.onclick = () => {
         clearSession();
-        showToast('Logged out securely.', 'info', 'Session Terminated');
-        this.showLogin();
+        window.location.href = '/?logged_out=1&role=ADMIN';
       };
     }
 

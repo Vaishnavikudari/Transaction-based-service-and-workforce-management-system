@@ -33,8 +33,7 @@ export function renderLoginView(container) {
         <div class="auth-hero-footer">
           <span>Homeowner Self-Service Portal</span>
           <div style="display: flex; gap: 1rem;">
-            <a href="/">Platform Hub</a>
-            <a href="/service_owner/">Enterprise Partners</a>
+            <a href="/?action=login">SWMS Unified Login &amp; Role Switch</a>
           </div>
         </div>
       </section>
