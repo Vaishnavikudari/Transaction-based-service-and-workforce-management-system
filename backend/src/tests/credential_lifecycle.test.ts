@@ -1,8 +1,13 @@
-import http from "node:http";
 import { prisma } from "../config/prisma";
 import app from "../app";
 import { generateToken } from "../utils/jwt";
 import { hashPassword } from "../utils/password";
+import {
+  assertIsolatedTestDatabase,
+  startTestHttpServer,
+  apiRequest,
+  cleanupPrefixedFixtures
+} from "./helpers/testHarness";
 
 let passed = 0;
 let failed = 0;
@@ -17,34 +22,11 @@ function assert(condition: boolean, message: string) {
   }
 }
 
-function assertIsolatedTestDatabase() {
-  const raw = process.env.DATABASE_URL;
-  if (!raw) throw new Error("DATABASE_URL is missing.");
-  const url = new URL(raw);
-  const dbName = url.pathname.replace(/^\//, "").toLowerCase();
-  if ((url.hostname !== "localhost" && url.hostname !== "127.0.0.1") || !dbName.includes("test")) {
-    throw new Error(`Refusing to run against non-isolated database (${url.hostname}/${dbName}).`);
-  }
-}
-
-async function api(baseUrl: string, path: string, method = "GET", body?: any, token?: string) {
-  const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (token) headers["Authorization"] = `Bearer ${token}`;
-  const res = await fetch(`${baseUrl}${path}`, {
-    method,
-    headers,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {})
-  });
-  let json: any = null;
-  try {
-    json = await res.json();
-  } catch {}
-  return { status: res.status, body: json, rawText: JSON.stringify(json || {}) };
-}
+const api = (baseUrl: string, path: string, method = "GET", body?: any, token?: string) =>
+  apiRequest(baseUrl, path, method, body, token);
 
 async function main() {
-  assertIsolatedTestDatabase();
+  assertIsolatedTestDatabase("Credential Lifecycle");
 
   const cleanup = async () => {
     await prisma.audit_log.deleteMany({
@@ -58,12 +40,7 @@ async function main() {
       }
     }).catch(() => {});
     await prisma.$executeRawUnsafe(`DELETE FROM audit_log WHERE actor_id LIKE 'CRED_QA_%' OR target_id LIKE 'CRED_QA_%'`).catch(() => {});
-    await prisma.worker_document.deleteMany({ where: { request_id: { startsWith: "CRED_QA_" } } });
-    await prisma.worker_registration_request.deleteMany({ where: { request_id: { startsWith: "CRED_QA_" } } });
-    await prisma.assignment.deleteMany({ where: { booking_id: { startsWith: "CRED_QA_" } } });
-    await prisma.booking.deleteMany({ where: { booking_id: { startsWith: "CRED_QA_" } } });
-    await prisma.auth_credential.deleteMany({ where: { user_id: { startsWith: "CRED_QA_" } } });
-    // Clean dynamically generated owners/workers created in this run by email/phone markers
+    // Clean dynamically generated owners/workers created in this run by email markers
     const dynOwners = await prisma.service_owner.findMany({
       where: { email: { startsWith: "cred_qa_" } },
       select: { owner_id: true }
@@ -81,14 +58,10 @@ async function main() {
       await prisma.auth_credential.deleteMany({ where: { user_id: { in: dynOwnerIds } } });
       await prisma.service_owner.deleteMany({ where: { owner_id: { in: dynOwnerIds } } });
     }
-    await prisma.worker.deleteMany({ where: { worker_id: { startsWith: "CRED_QA_" } } });
-    await prisma.service_owner.deleteMany({ where: { owner_id: { startsWith: "CRED_QA_" } } });
-    await prisma.admin.deleteMany({ where: { admin_id: { startsWith: "CRED_QA_" } } });
+    await cleanupPrefixedFixtures("CRED_QA_", { includeRequestsAndDocs: true });
   };
 
-  const server = http.createServer(app);
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
-  const baseUrl = `http://127.0.0.1:${(server.address() as any).port}`;
+  const { baseUrl, closeServer } = await startTestHttpServer(app);
 
   try {
     await cleanup();
@@ -343,7 +316,7 @@ async function main() {
     );
   } finally {
     await cleanup();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await closeServer();
     await prisma.$disconnect();
   }
 

@@ -13,13 +13,18 @@
  * - Refuses to run unless DATABASE_URL points to a local test database.
  * - Uses uniquely prefixed E4P1_QA_* fixtures and cleans them up in finally.
  */
-import http from "http";
 import fs from "fs";
 import path from "path";
 import bcrypt from "bcrypt";
 import app from "../app";
 import { prisma, pool } from "../config/prisma";
 import { generateToken } from "../utils/jwt";
+import {
+  assertIsolatedTestDatabase,
+  startTestHttpServer,
+  apiRequest,
+  cleanupPrefixedFixtures
+} from "./helpers/testHarness";
 
 interface Phase1TestResult {
   id: string;
@@ -53,91 +58,18 @@ function record(
   });
 }
 
-async function apiReq(
-  base: string,
-  reqPath: string,
-  method = "GET",
-  body?: unknown,
-  token?: string
-): Promise<{ status: number; json: any }> {
-  const res = await fetch(`${base}${reqPath}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    },
-    body: body !== undefined ? JSON.stringify(body) : null
-  });
-  let json: any = null;
-  try {
-    json = await res.json();
-  } catch {
-    json = null;
-  }
-  return { status: res.status, json };
-}
+const apiReq = (base: string, reqPath: string, method = "GET", body?: unknown, token?: string) =>
+  apiRequest(base, reqPath, method, body, token);
 
 async function cleanup() {
-  await prisma.worker_live_tracking.deleteMany({
-    where: {
-      OR: [
-        { worker_id: { startsWith: "E4P1_QA_" } },
-        { booking_id: { startsWith: "E4P1_QA_" } }
-      ]
-    }
-  });
-  await prisma.assignment.deleteMany({
-    where: {
-      OR: [
-        { worker_id: { startsWith: "E4P1_QA_" } },
-        { booking_id: { startsWith: "E4P1_QA_" } }
-      ]
-    }
-  });
-  await prisma.booking.deleteMany({
-    where: { booking_id: { startsWith: "E4P1_QA_" } }
-  });
-  await prisma.worker.deleteMany({
-    where: { worker_id: { startsWith: "E4P1_QA_" } }
-  });
-  await prisma.service.deleteMany({
-    where: { service_id: { startsWith: "E4P1_QA_" } }
-  });
-  await prisma.customer.deleteMany({
-    where: { customer_id: { startsWith: "E4P1_QA_" } }
-  });
-  await prisma.service_owner.deleteMany({
-    where: { owner_id: { startsWith: "E4P1_QA_" } }
-  });
-  await prisma.admin.deleteMany({
-    where: { admin_id: { startsWith: "E4P1_QA_" } }
-  });
-}
-
-function assertIsolatedTestDatabase() {
-  const raw = process.env.DATABASE_URL;
-  if (!raw) {
-    throw new Error("DATABASE_URL is missing; aborting Phase 1 test suite.");
-  }
-  const url = new URL(raw);
-  const dbName = url.pathname.replace(/^\//, "").toLowerCase();
-  const isLocal = url.hostname === "localhost" || url.hostname === "127.0.0.1";
-  const isTestDb = dbName.includes("test");
-  if (!isLocal || !isTestDb) {
-    throw new Error(
-      `Refusing to run on non-isolated database (${url.hostname}/${dbName}). Only local *_test databases are permitted.`
-    );
-  }
+  await cleanupPrefixedFixtures("E4P1_QA_");
 }
 
 async function main() {
   const startMs = Date.now();
-  assertIsolatedTestDatabase();
+  assertIsolatedTestDatabase("Engine 4 Phase 1");
 
-  const server = http.createServer(app);
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
-  const port = (server.address() as any).port;
-  const base = `http://127.0.0.1:${port}`;
+  const { baseUrl: base, closeServer } = await startTestHttpServer(app);
 
   try {
     await cleanup();
@@ -1013,7 +945,7 @@ async function main() {
     }
   } finally {
     await cleanup();
-    server.close();
+    await closeServer();
     await prisma.$disconnect();
     await pool.end();
   }

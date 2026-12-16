@@ -3,12 +3,17 @@
  * Runs against isolated QA_P2_* fixtures in localhost:5432/e4_transaction_test.
  * Cleans up all QA_P2_* fixtures in finally.
  */
-import http from "http";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import app from "../app";
 import { prisma, pool } from "../config/prisma";
 import { generateToken } from "../utils/jwt";
+import {
+  assertIsolatedTestDatabase,
+  startTestHttpServer,
+  apiRequest,
+  cleanupPrefixedFixtures
+} from "./helpers/testHarness";
 
 interface TestResult {
   category: string;
@@ -23,49 +28,18 @@ function assertTest(category: string, id: string, name: string, pass: boolean, d
   results.push({ category, id, name, status: pass ? "PASS" : "FAIL", detail });
 }
 
-async function apiReq(base: string, path: string, method = "GET", body?: any, token?: string) {
-  const res = await fetch(`${base}${path}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    },
-    body: body !== undefined ? JSON.stringify(body) : null
-  });
-  let json: any = null;
-  try {
-    json = await res.json();
-  } catch {
-    json = null;
-  }
-  return { status: res.status, json };
-}
+const apiReq = (base: string, path: string, method = "GET", body?: any, token?: string) =>
+  apiRequest(base, path, method, body, token);
 
 async function cleanup() {
-  await prisma.worker_live_tracking.deleteMany({
-    where: { OR: [{ worker_id: { startsWith: "QA_P2_" } }, { booking_id: { startsWith: "QA_P2_" } }] }
-  });
-  await prisma.assignment.deleteMany({
-    where: { OR: [{ worker_id: { startsWith: "QA_P2_" } }, { booking_id: { startsWith: "QA_P2_" } }] }
-  });
-  await prisma.booking.deleteMany({ where: { booking_id: { startsWith: "QA_P2_" } } });
-  await prisma.worker.deleteMany({ where: { worker_id: { startsWith: "QA_P2_" } } });
-  await prisma.service.deleteMany({ where: { service_id: { startsWith: "QA_P2_" } } });
-  await prisma.customer.deleteMany({ where: { customer_id: { startsWith: "QA_P2_" } } });
-  await prisma.service_owner.deleteMany({ where: { owner_id: { startsWith: "QA_P2_" } } });
-  await prisma.admin.deleteMany({ where: { admin_id: { startsWith: "QA_P2_" } } });
+  await cleanupPrefixedFixtures("QA_P2_");
 }
 
 async function main() {
   const startTime = Date.now();
-  const dbUrl = new URL(process.env.DATABASE_URL || "");
-  if (dbUrl.hostname !== "localhost" && dbUrl.hostname !== "127.0.0.1") {
-    throw new Error(`Refusing to run destructive test fixtures on non-local DB: ${dbUrl.hostname}`);
-  }
+  assertIsolatedTestDatabase("Engine 4 Phase 2");
 
-  const server = http.createServer(app);
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
-  const base = `http://127.0.0.1:${(server.address() as any).port}`;
+  const { baseUrl: base, closeServer } = await startTestHttpServer(app);
 
   try {
     await cleanup();
@@ -284,7 +258,7 @@ async function main() {
     if (failed > 0) process.exitCode = 1;
   } finally {
     await cleanup();
-    server.close();
+    await closeServer();
     await prisma.$disconnect();
     await pool.end();
   }
