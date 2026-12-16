@@ -11,6 +11,7 @@ import {
 import { generateToken } from "../utils/jwt";
 import { runPrismaTransaction, formatDatabaseErrorResponse } from "../services/transaction.service";
 import { authRateLimiter, adminResetRateLimiter } from "../middleware/rateLimit.middleware";
+import { formatUtcSlotTime } from "../utils/scheduleTime";
 
 const router = Router();
 
@@ -23,17 +24,6 @@ function determineTradeDomain(text: string): "Electrician" | "Technician" | "Plu
     return "Technician";
   }
   return "Electrician";
-}
-
-function formatSlotTime(date: Date | string): string {
-  const d = new Date(date);
-  const hours = d.getUTCHours();
-  const minutes = d.getUTCMinutes();
-  const ampm = hours >= 12 ? "PM" : "AM";
-  const h12 = hours % 12 || 12;
-  const mStr = minutes.toString().padStart(2, "0");
-  const hStr = h12.toString().padStart(2, "0");
-  return `${hStr}:${mStr} ${ampm}`;
 }
 
 router.post("/auth/login", authRateLimiter, async (req: Request, res: Response) => {
@@ -80,7 +70,11 @@ router.post("/auth/login", authRateLimiter, async (req: Request, res: Response) 
     });
   } catch (err: any) {
     console.error("Login error:", err);
-    res.status(500).json({ success: false, message: "Authentication service error", error: err.message });
+    const formatted = formatDatabaseErrorResponse(err, "Authentication service error.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Authentication service error." : formatted.message
+    });
   }
 });
 
@@ -143,7 +137,11 @@ router.get("/metrics", async (_req: Request, res: Response) => {
     });
   } catch (err: any) {
     console.error("Error fetching metrics:", err);
-    res.status(500).json({ success: false, message: "Failed to fetch database metrics", error: err.message });
+    const formatted = formatDatabaseErrorResponse(err, "Failed to fetch database metrics.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to fetch database metrics." : formatted.message
+    });
   }
 });
 
@@ -196,7 +194,11 @@ router.get("/owners", async (_req: Request, res: Response) => {
     res.json({ success: true, data: owners });
   } catch (err: any) {
     console.error("Error fetching owners:", err);
-    res.status(500).json({ success: false, message: "Failed to fetch service owners", error: err.message });
+    const formatted = formatDatabaseErrorResponse(err, "Failed to fetch service owners.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to fetch service owners." : formatted.message
+    });
   }
 });
 
@@ -243,7 +245,7 @@ router.get("/owners/:id", async (req: Request, res: Response) => {
       jobs_per_day: 4,
       completed_jobs: 85,
       time_slots: w.worker_schedule.map(
-        s => `${formatSlotTime(s.slot_start)} - ${formatSlotTime(s.slot_end)}`
+        s => `${formatUtcSlotTime(s.slot_start)} - ${formatUtcSlotTime(s.slot_end)}`
       ),
       skills: w.worker_skill.map(s => s.skill_name),
       status: w.worker_schedule.some(
@@ -280,10 +282,10 @@ router.get("/owners/:id", async (req: Request, res: Response) => {
     });
   } catch (err: any) {
     console.error("Error fetching owner detail:", err);
-    res.status(500).json({
+    const formatted = formatDatabaseErrorResponse(err, "Failed to fetch owner details.");
+    res.status(formatted.statusCode).json({
       success: false,
-      message: "Failed to fetch owner details",
-      error: err.message
+      message: formatted.statusCode >= 500 ? "Failed to fetch owner details." : formatted.message
     });
   }
 });
@@ -308,7 +310,7 @@ router.get("/workers", async (_req: Request, res: Response) => {
       const status = isBooked ? "On Job" : (idx % 7 === 0 ? "Off Duty" : "Available");
 
       const time_slots = w.worker_schedule.length > 0
-        ? w.worker_schedule.map(s => `${formatSlotTime(s.slot_start)} - ${formatSlotTime(s.slot_end)}`)
+        ? w.worker_schedule.map(s => `${formatUtcSlotTime(s.slot_start)} - ${formatUtcSlotTime(s.slot_end)}`)
         : ["09:00 AM - 01:00 PM", "02:00 PM - 06:00 PM"];
 
       const rating = Number((4.6 + ((idx * 3) % 4) * 0.1).toFixed(1));
@@ -337,7 +339,11 @@ router.get("/workers", async (_req: Request, res: Response) => {
     res.json({ success: true, data: workers });
   } catch (err: any) {
     console.error("Error fetching workers:", err);
-    res.status(500).json({ success: false, message: "Failed to fetch workers", error: err.message });
+    const formatted = formatDatabaseErrorResponse(err, "Failed to fetch workers.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to fetch workers." : formatted.message
+    });
   }
 });
 
@@ -373,7 +379,11 @@ router.post("/workers/:id/decommission", async (req: Request, res: Response) => 
     });
   } catch (err: any) {
     console.error("Error decommissioning worker:", err);
-    res.status(500).json({ success: false, message: "Failed to decommission worker", error: err.message });
+    const formatted = formatDatabaseErrorResponse(err, "Failed to decommission worker.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to decommission worker." : formatted.message
+    });
   }
 });
 
@@ -424,7 +434,11 @@ router.get("/services", async (_req: Request, res: Response) => {
     res.json({ success: true, data: services });
   } catch (err: any) {
     console.error("Error fetching services:", err);
-    res.status(500).json({ success: false, message: "Failed to fetch services", error: err.message });
+    const formatted = formatDatabaseErrorResponse(err, "Failed to fetch services.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to fetch services." : formatted.message
+    });
   }
 });
 
@@ -540,7 +554,11 @@ router.post("/services", async (req: Request, res: Response) => {
     });
   } catch (err: any) {
     console.error("Error creating service:", err);
-    res.status(500).json({ success: false, message: "Failed to create service", error: err.message });
+    const formatted = formatDatabaseErrorResponse(err, "Failed to create service.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to create service." : formatted.message
+    });
   }
 });
 
@@ -624,7 +642,7 @@ router.get("/requests", async (_req: Request, res: Response) => {
         email: null,
         skills: w.worker_skill.map(s => s.skill_name),
         time_slots: w.worker_schedule.length > 0
-          ? w.worker_schedule.map(s => `${formatSlotTime(s.slot_start)} - ${formatSlotTime(s.slot_end)}`)
+          ? w.worker_schedule.map(s => `${formatUtcSlotTime(s.slot_start)} - ${formatUtcSlotTime(s.slot_end)}`)
           : [],
         qualification_notes: `Certified ${trade} technician with specialized vocational training and field experience.`,
         status: "pending",
@@ -677,7 +695,7 @@ router.get("/requests", async (_req: Request, res: Response) => {
         email: null,
         skills: skillsArr.length > 0 ? skillsArr : [trade],
         time_slots: r.start_time && r.end_time
-          ? [`${formatSlotTime(r.start_time)} - ${formatSlotTime(r.end_time)}`]
+          ? [`${formatUtcSlotTime(r.start_time)} - ${formatUtcSlotTime(r.end_time)}`]
           : [],
         qualification_notes: r.notes || `Application for ${trade} filed under ${r.service_owner?.business_name || "Enterprise"}.`,
         status: (r.status || "Pending").toLowerCase(),
@@ -692,7 +710,11 @@ router.get("/requests", async (_req: Request, res: Response) => {
     res.json({ success: true, data: requests });
   } catch (err: any) {
     console.error("Error fetching requests:", err);
-    res.status(500).json({ success: false, message: "Failed to fetch onboarding requests", error: err.message });
+    const formatted = formatDatabaseErrorResponse(err, "Failed to fetch onboarding requests.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to fetch onboarding requests." : formatted.message
+    });
   }
 });
 

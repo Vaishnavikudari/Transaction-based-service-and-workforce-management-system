@@ -11,6 +11,7 @@ import { hashPassword, verifyPasswordWithLegacySupport, validateStrongPassword }
 import { runPrismaTransaction, formatDatabaseErrorResponse } from "../services/transaction.service";
 import { authRateLimiter } from "../middleware/rateLimit.middleware";
 import { emitTrackingLocation, emitTrackingStatus, emitTrackingStopped } from "../config/socket";
+import { formatUtcSlotTime } from "../utils/scheduleTime";
 
 const router = Router();
 
@@ -43,17 +44,6 @@ function resolveWorkerId(req: Request): string {
   const error: any = new Error("You do not have permission to access worker resources.");
   error.statusCode = 403;
   throw error;
-}
-
-function formatSlotTime(date: any): string {
-  if (!date) return "09:00 AM";
-  const d = new Date(date);
-  if (isNaN(d.getTime())) return String(date);
-  const hours = d.getUTCHours();
-  const minutes = d.getUTCMinutes();
-  const ampm = hours >= 12 ? "PM" : "AM";
-  const h12 = hours % 12 || 12;
-  return `${String(h12).padStart(2, "0")}:${String(minutes).padStart(2, "0")} ${ampm}`;
 }
 
 function mapWorkStatusToDisplay(status: string | null | undefined): string {
@@ -430,7 +420,7 @@ const getWorkerProfileHandler = async (req: Request, res: Response) => {
         operating_area: worker.service_owner.operating_area,
         skills: worker.worker_skill.map(s => s.skill_name),
         schedule: worker.worker_schedule.map(s => ({
-          slot: `${formatSlotTime(s.slot_start)} – ${formatSlotTime(s.slot_end)}`,
+          slot: `${formatUtcSlotTime(s.slot_start)} – ${formatUtcSlotTime(s.slot_end)}`,
           availability: s.availability
         })),
         active_assignments_count: activeAssignments.length
@@ -456,7 +446,7 @@ router.get("/schedule", authenticateToken, authorizeRoles("WORKER", "ADMIN"), as
       success: true,
       data: schedules.map(s => ({
         schedule_id: s.schedule_id,
-        slot: `${formatSlotTime(s.slot_start)} – ${formatSlotTime(s.slot_end)}`,
+        slot: `${formatUtcSlotTime(s.slot_start)} – ${formatUtcSlotTime(s.slot_end)}`,
         availability: s.availability,
         working_days: s.working_days
       }))
@@ -502,7 +492,7 @@ router.get("/assignments", authenticateToken, authorizeRoles("WORKER", "ADMIN"),
         : "Scheduled Date";
 
       const timeSlot = b.slot_start && b.slot_end
-        ? `${formatSlotTime(b.slot_start)} – ${formatSlotTime(b.slot_end)}`
+        ? `${formatUtcSlotTime(b.slot_start)} – ${formatUtcSlotTime(b.slot_end)}`
         : "Not scheduled";
 
       const isEnded = a.work_status === "Completed" || b.status === "Completed" || b.status === "Cancelled";

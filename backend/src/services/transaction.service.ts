@@ -18,19 +18,52 @@ export interface FormattedDbError {
   message: string;
 }
 
+function isRawDatabaseOrPrismaError(err: any): boolean {
+  if (!err) return false;
+  if (typeof err?.name === "string" && err.name.startsWith("Prisma")) return true;
+  if (typeof err?.code === "string" && (/^P\d{4}$/.test(err.code) || /^[0-9A-Z]{5}$/.test(err.code))) return true;
+  if (err?.severity || err?.routine || err?.detail || err?.schema || err?.table || err?.constraint) return true;
+  const msg = String(err?.message || "");
+  return (
+    /\b(SELECT\s+.+\s+FROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|CREATE\s+TABLE|ALTER\s+TABLE|DROP\s+TABLE)\b/i.test(msg) ||
+    /prisma\.[a-z_]+\./i.test(msg) ||
+    /syntax error at or near|relation "[^"]+" does not exist|column "[^"]+" does not exist|ECONNREFUSED|ENOTFOUND|password authentication/i.test(msg)
+  );
+}
+
 /**
  * Formats an error into a safe HTTP status and client message.
- * Known PostgreSQL SQLSTATE codes are mapped cleanly without exposing SQL/schema internals.
+ * Known PostgreSQL SQLSTATE codes and Prisma request codes are mapped cleanly without exposing SQL/schema internals.
  */
 export function formatDatabaseErrorResponse(
   err: any,
   fallbackMessage: string
 ): FormattedDbError {
-  if (err?.code && KNOWN_PG_ERROR_CODES.has(String(err.code))) {
-    const mapped = mapDatabaseError(err);
+  const rawCode = String(err?.code || "");
+  const normalizedPgCode =
+    rawCode === "P2002" ? "23505" :
+      rawCode === "P2003" ? "23503" :
+        rawCode;
+
+  if (rawCode === "P2025") {
+    return {
+      statusCode: 404,
+      message: "Requested record was not found."
+    };
+  }
+
+  if (normalizedPgCode && KNOWN_PG_ERROR_CODES.has(normalizedPgCode)) {
+    const mapped = mapDatabaseError({ ...err, code: normalizedPgCode });
     return {
       statusCode: mapped.statusCode,
       message: mapped.clientMessage
+    };
+  }
+
+  if (isRawDatabaseOrPrismaError(err)) {
+    return {
+      statusCode: 500,
+      message: fallbackMessage
     };
   }
 

@@ -49,28 +49,50 @@ router.post("/register", authRateLimiter, async (req: Request, res: Response) =>
       return res.status(400).json({ success: false, message: "Operating area must be between 3 and 150 characters." });
     }
 
-    const existingEmail = await prisma.service_owner.findFirst({
-      where: { email: { equals: cleanEmail, mode: "insensitive" } }
-    });
-    if (existingEmail) {
-      return res.status(409).json({ success: false, message: "An enterprise account is already registered with this email address." });
-    }
-
-    const existingName = await prisma.service_owner.findFirst({
-      where: { business_name: { equals: cleanBusinessName, mode: "insensitive" } }
-    });
-    if (existingName) {
-      return res.status(409).json({ success: false, message: "An enterprise with this registered name already exists." });
-    }
-
-    const adminRecord = await prisma.admin.findFirst({ select: { admin_id: true } });
-    if (!adminRecord) {
-      return res.status(500).json({ success: false, message: "No active system administrator available for onboarding." });
-    }
-
     const ownerId = `OWN-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
+    const normalizedNameKey = cleanBusinessName.replace(/\s+/g, " ").toLowerCase();
+    const lockKeys = [
+      `OWNER_REG_EMAIL_${cleanEmail}`,
+      `OWNER_REG_NAME_${normalizedNameKey}`
+    ].sort();
 
-    await runPrismaTransaction(async (tx: any) => {
+    const txResult = await runPrismaTransaction(async (tx: any) => {
+      // Acquire deterministic transaction-scoped advisory locks before uniqueness checks under READ COMMITTED
+      if (typeof tx.$executeRaw === "function") {
+        await tx.$executeRaw`SET LOCAL lock_timeout = '5s'`;
+        for (const key of lockKeys) {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key})::bigint)`;
+        }
+      }
+
+      const existingEmail = await tx.service_owner.findFirst({
+        where: { email: { equals: cleanEmail, mode: "insensitive" } }
+      });
+      if (existingEmail) {
+        return {
+          status: 409,
+          body: { success: false, message: "An enterprise account is already registered with this email address." }
+        };
+      }
+
+      const existingName = await tx.service_owner.findFirst({
+        where: { business_name: { equals: cleanBusinessName, mode: "insensitive" } }
+      });
+      if (existingName) {
+        return {
+          status: 409,
+          body: { success: false, message: "An enterprise with this registered name already exists." }
+        };
+      }
+
+      const adminRecord = await tx.admin.findFirst({ select: { admin_id: true } });
+      if (!adminRecord) {
+        return {
+          status: 500,
+          body: { success: false, message: "No active system administrator available for onboarding." }
+        };
+      }
+
       await tx.service_owner.create({
         data: {
           owner_id: ownerId,
@@ -96,22 +118,31 @@ router.post("/register", authRateLimiter, async (req: Request, res: Response) =>
           }
         });
       }
+
+      return {
+        status: 201,
+        body: {
+          success: true,
+          message: "Enterprise application submitted. An administrator will verify your account and issue initial login credentials.",
+          data: {
+            owner_id: ownerId,
+            business_name: cleanBusinessName,
+            email: cleanEmail,
+            operating_area: cleanArea,
+            is_verified: false
+          }
+        }
+      };
     });
 
-    return res.status(201).json({
-      success: true,
-      message: "Enterprise application submitted. An administrator will verify your account and issue initial login credentials.",
-      data: {
-        owner_id: ownerId,
-        business_name: cleanBusinessName,
-        email: cleanEmail,
-        operating_area: cleanArea,
-        is_verified: false
-      }
-    });
+    return res.status(txResult.status).json(txResult.body);
   } catch (error: any) {
+    console.error("Error submitting owner registration:", error);
     const formatted = formatDatabaseErrorResponse(error, "Failed to submit enterprise registration.");
-    return res.status(formatted.statusCode).json({ success: false, message: formatted.message });
+    return res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to submit enterprise registration." : formatted.message
+    });
   }
 });
 

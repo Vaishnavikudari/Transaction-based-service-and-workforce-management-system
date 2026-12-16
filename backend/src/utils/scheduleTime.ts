@@ -107,3 +107,14 @@ export function formatTimeStr(timeVal: any): string {
 
   return str;
 }
+
+export function formatUtcSlotTime(date: Date | string | null | undefined): string {
+  if (!date) return "09:00 AM";
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return String(date);
+  const hours = d.getUTCHours();
+  const minutes = d.getUTCMinutes();
+  const ampm = hours >= 12 ? "PM" : "AM";
+  const h12 = hours % 12 || 12;
+  return `${String(h12).padStart(2, "0")}:${String(minutes).padStart(2, "0")} ${ampm}`;
+}

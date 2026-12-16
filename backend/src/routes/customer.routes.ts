@@ -109,9 +109,7 @@ router.post("/register", async (req: Request, res: Response) => {
       });
     }
 
-    const countRes = await pool.query(`SELECT COUNT(*) FROM customer;`);
-    const count = parseInt(countRes.rows[0].count, 10) + 1;
-    const customerId = `CUST-${String(500 + count)}`;
+    const customerId = `CUST-${randomUUID().replace(/-/g, "").slice(0, 14).toUpperCase()}`;
 
     const pwdHash = await hashPassword(password);
 
@@ -132,7 +130,11 @@ router.post("/register", async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Error registering customer:", error);
-    res.status(500).json({ success: false, message: error.message || "Registration failed." });
+    const formatted = formatDatabaseErrorResponse(error, "Registration failed.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Registration failed." : formatted.message
+    });
   }
 });
 
@@ -195,7 +197,11 @@ router.post("/login", async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Error logging in customer:", error);
-    res.status(500).json({ success: false, message: error.message || "Login failed." });
+    const formatted = formatDatabaseErrorResponse(error, "Login failed.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Login failed." : formatted.message
+    });
   }
 });
 
@@ -206,7 +212,12 @@ router.get("/list", async (_req: Request, res: Response) => {
     );
     res.json({ success: true, data: result.rows });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error("Error listing customers:", error);
+    const formatted = formatDatabaseErrorResponse(error, "Failed to load customers.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to load customers." : formatted.message
+    });
   }
 });
 
@@ -241,7 +252,12 @@ router.get("/profile", authenticateToken, authorizeRoles("CUSTOMER", "ADMIN"), a
       }
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error("Error fetching customer profile:", error);
+    const formatted = formatDatabaseErrorResponse(error, "Failed to load customer profile.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to load customer profile." : formatted.message
+    });
   }
 });
 
@@ -268,7 +284,12 @@ router.put("/profile", authenticateToken, authorizeRoles("CUSTOMER", "ADMIN"), a
       data: { customer_id: customerId, name: name.trim(), phone: phone.trim(), address: address.trim() }
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error("Error updating customer profile:", error);
+    const formatted = formatDatabaseErrorResponse(error, "Failed to update profile.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to update profile." : formatted.message
+    });
   }
 });
 
@@ -412,7 +433,11 @@ router.get("/available-owners", async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Error finding available owners:", error);
-    res.status(500).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to find available owners.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to find available owners." : formatted.message
+    });
   }
 });
 
@@ -726,7 +751,11 @@ router.get("/bookings", authenticateToken, authorizeRoles("CUSTOMER", "ADMIN"), 
     });
   } catch (error: any) {
     console.error("Error retrieving customer bookings:", error);
-    res.status(500).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to retrieve customer bookings.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to retrieve customer bookings." : formatted.message
+    });
   }
 });
 
@@ -934,7 +963,12 @@ router.get("/bookings/:booking_id/payment", authenticateToken, authorizeRoles("C
       }
     });
   } catch (err: any) {
-    res.status(500).json({ success: false, message: "Failed to retrieve payment.", error: err.message });
+    console.error("Error retrieving payment:", err);
+    const formatted = formatDatabaseErrorResponse(err, "Failed to retrieve payment.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to retrieve payment." : formatted.message
+    });
   }
 });
 
@@ -1009,7 +1043,11 @@ router.post("/reviews", authenticateToken, authorizeRoles("CUSTOMER", "ADMIN"), 
     });
   } catch (error: any) {
     console.error("Error submitting review:", error);
-    res.status(500).json({ success: false, message: error.message || "Failed to submit review." });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to submit review.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to submit review." : formatted.message
+    });
   }
 });
 
@@ -1079,7 +1117,12 @@ router.get("/reviews", authenticateToken, authorizeRoles("CUSTOMER", "ADMIN"), a
       }))
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error("Error retrieving customer reviews:", error);
+    const formatted = formatDatabaseErrorResponse(error, "Failed to retrieve reviews.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to retrieve reviews." : formatted.message
+    });
   }
 });
 
