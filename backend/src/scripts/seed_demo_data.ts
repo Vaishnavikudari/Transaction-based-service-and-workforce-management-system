@@ -245,7 +245,6 @@ async function main() {
   const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   const bookings = [
-    // Pending bookings for SO-101 (ready to demonstrate Assign Worker!)
     {
       booking_id: "BK-1001",
       customer_id: "CUST-501",
@@ -266,7 +265,6 @@ async function main() {
       status: "Pending" as const,
       custom_description: "New 150Ah inverter setup in utility balcony."
     },
-    // Assigned booking for WK-201 (visible in Worker Portal + Owner Requests)
     {
       booking_id: "BK-1003",
       customer_id: "CUST-502",
@@ -277,7 +275,6 @@ async function main() {
       status: "Assigned" as const,
       custom_description: "Living room distribution board inspection."
     },
-    // Assigned booking for SO-102 / WK-204
     {
       booking_id: "BK-1004",
       customer_id: "CUST-503",
@@ -288,7 +285,6 @@ async function main() {
       status: "Assigned" as const,
       custom_description: "1.5 Ton Split AC pre-summer servicing."
     },
-    // Completed booking for SO-101 / WK-201 (for History & Payments & Reviews)
     {
       booking_id: "BK-1005",
       customer_id: "CUST-501",
@@ -299,7 +295,6 @@ async function main() {
       status: "Completed" as const,
       custom_description: "Earthing and phase load balancing."
     },
-    // Pending booking for SO-103
     {
       booking_id: "BK-1006",
       customer_id: "CUST-502",

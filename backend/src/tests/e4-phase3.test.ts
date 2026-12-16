@@ -160,9 +160,7 @@ async function main() {
     const tokWrkA1 = generateToken({ sub: "E4P3_QA_WRK_A1", role: "WORKER" });
     const tokWrkA3 = generateToken({ sub: "E4P3_QA_WRK_A3", role: "WORKER" });
 
-    // -------------------------------------------------------------------------
     // REQ 54: Simultaneous Overlapping Assignment Requests
-    // -------------------------------------------------------------------------
     const t54Start = Date.now();
     const [r54a, r54b] = await Promise.all([
       apiReq(base, "/api/owner/requests/E4P3_QA_R54_A/assign", "POST", { worker_id: "E4P3_QA_WRK_A1" }, tokOwnA),
@@ -204,9 +202,7 @@ async function main() {
       `wins=${r54mWins}, conflicts=${r54mConf}, dbRows=${r54mDb}`
     );
 
-    // -------------------------------------------------------------------------
     // REQ 55: Adjacent & Half-Open [start, end) Time Slot Testing
-    // -------------------------------------------------------------------------
     const r55Base = await apiReq(base, "/api/owner/requests/E4P3_QA_R55_BASE/assign", "POST", { worker_id: "E4P3_QA_WRK_A2" }, tokOwnA);
     const eligAdj = await apiReq(base, "/api/owner/workers/eligible?booking_id=E4P3_QA_R55_ADJ", "GET", undefined, tokOwnA);
     const eligIncludesA2 = (eligAdj.json?.data || []).some((w: any) => w.worker_id === "E4P3_QA_WRK_A2");
@@ -232,9 +228,7 @@ async function main() {
     const r55OneMin = await apiReq(base, "/api/owner/requests/E4P3_QA_R55_1MIN/assign", "POST", { worker_id: "E4P3_QA_WRK_A2" }, tokOwnA);
     record("Req 55", "P3-R55-05", "1-minute overlap [10:59,11:59) rejected (409)", r55OneMin.status === 409, r55OneMin.durationMs, `HTTP ${r55OneMin.status}`);
 
-    // -------------------------------------------------------------------------
     // REQ 56: Independent Allocation Testing
-    // -------------------------------------------------------------------------
     const t56a = Date.now();
     const [r56OwnA, r56OwnB] = await Promise.all([
       apiReq(base, "/api/owner/requests/E4P3_QA_R56_A1/assign", "POST", { worker_id: "E4P3_QA_WRK_A2" }, tokOwnA),
@@ -261,9 +255,7 @@ async function main() {
       `HTTP ${r56WrkA3.status}`
     );
 
-    // -------------------------------------------------------------------------
     // REQ 57: Lock Timeout, Deadlock & Retry Verification
-    // -------------------------------------------------------------------------
     const fastVal = await apiReq(base, "/api/owner/requests/E4P3_QA_R57_LOCK/assign", "POST", {}, tokOwnA);
     record(
       "Req 57",
@@ -335,9 +327,7 @@ async function main() {
       `pool.totalCount=${pool.totalCount}, pool.idleCount=${pool.idleCount}, pool.waitingCount=${pool.waitingCount}`
     );
 
-    // -------------------------------------------------------------------------
     // REQ 58: Transaction Rollback & Data Integrity
-    // -------------------------------------------------------------------------
     const t58 = Date.now();
     let rbOk = false;
     try {
@@ -372,9 +362,7 @@ async function main() {
       `HTTP ${crossAsg.status}, asg=${rbAsg2}`
     );
 
-    // -------------------------------------------------------------------------
     // REQ 59: Worker Status Progression & Tracking Authorization
-    // -------------------------------------------------------------------------
     const r59Assign = await apiReq(base, "/api/owner/requests/E4P3_QA_R59_FLOW/assign", "POST", { worker_id: "E4P3_QA_WRK_A3" }, tokOwnA);
     const r59List = await apiReq(base, "/api/worker/assignments", "GET", undefined, tokWrkA3);
     const r59Trav = await apiReq(base, "/api/worker/assignments/E4P3_QA_R59_FLOW/status", "POST", { status: "Travelling" }, tokWrkA3);
@@ -433,9 +421,7 @@ async function main() {
       `cust1=${r59ReadCust1.status}, cust2=${r59ReadCust2.status}, ownA=${r59ReadOwnA.status}, ownB=${r59ReadOwnB.status}, adm=${r59ReadAdm.status}, activeAfterComp=${db59Trk?.is_active}`
     );
 
-    // -------------------------------------------------------------------------
-    // Final Team Integration: Customer -> Owner -> Worker -> Review
-    // -------------------------------------------------------------------------
+    // End-to-end integration: Customer -> Owner -> Worker -> Review
     const tInt = Date.now();
     const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     const intBook = await apiReq(
@@ -484,7 +470,6 @@ async function main() {
       `book=${intBook.status}, elig=${intElig.status}, assign=${intAssign.status}, comp=${intComp.status}, rev=${intRev.status}, ownerReviewRating=${intOwnFound?.review?.rating}`
     );
 
-    // P3-INT-02: Duplicate review & pre-completion review rejected
     const dupRev = intBkId
       ? await apiReq(base, "/api/customer/reviews", "POST", { booking_id: intBkId, rating: 4, comment: "Duplicate attempt" }, tokCust1)
       : { status: 0, durationMs: 0 };
@@ -498,7 +483,6 @@ async function main() {
       `duplicateReview=${dupRev.status}, preCompletionReview=${earlyRev.status}`
     );
 
-    // P3-INT-03: Payment creation & duplicate payment unique constraint enforcement
     let payCreated = false;
     let dupPayRejected = false;
     if (intBkId) {

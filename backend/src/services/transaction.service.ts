@@ -45,9 +45,6 @@ export function formatDatabaseErrorResponse(
   };
 }
 
-/**
- * Sends a safe JSON database error response.
- */
 export function sendDatabaseError(
   res: Response,
   err: any,

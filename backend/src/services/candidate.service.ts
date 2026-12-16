@@ -1,10 +1,4 @@
-// E3 - Workforce Search, Filtering & Allocation Service
-// Implements all 5 E3 algorithms:
-// 1. Linear Search (service category matching)
-// 2. Linear Filtering (eligibility: owner, verified, active, skills, attendance)
-// 3. Linear Scan (working days, schedule hours, break duration, conflict intervals)
-// 4. Aggregation (active booking count per worker via Prisma groupBy)
-// 5. Quick Sort (standalone comparator-based ranking with deterministic tie-breaker)
+// Engine 3: worker eligibility filtering, schedule/conflict checks, workload count, and ranking.
 
 import { prisma } from "../config/prisma";
 
@@ -82,9 +76,7 @@ function createEmptyExclusionCounts(): Record<ExclusionReason, number> {
     };
 }
 
-// -------------------------------------------------------------
-// PHASE 1: INPUT VALIDATION & CATEGORY RESOLUTION
-// -------------------------------------------------------------
+// Input validation and category resolution
 
 export function validateCandidateSearchInput(input: CandidateSearchInput) {
     if (
@@ -109,10 +101,7 @@ export function validateCandidateSearchInput(input: CandidateSearchInput) {
     return true;
 }
 
-/**
- * Resolves authoritative service_category from the SERVICE table when service_id is provided.
- * Ensures category matching uses actual database service records when available.
- */
+// Resolve service_category from DB when service_id is provided.
 export async function resolveServiceCategory(
     owner_id: string,
     service_category: string,
@@ -151,10 +140,7 @@ export async function resolveServiceCategory(
     return serviceRecord.service_category;
 }
 
-/**
- * Retrieves active and verified workers belonging to an owner.
- * Preserved for backward compatibility with existing callers/tests.
- */
+// Kept for existing callers; search pipeline uses fetchOwnerWorkersForEvaluation.
 export async function fetchEligibleWorkers(owner_id: string) {
     const workers = await prisma.worker.findMany({
         where: {
@@ -171,10 +157,7 @@ export async function fetchEligibleWorkers(owner_id: string) {
     return workers;
 }
 
-/**
- * Retrieves all workers belonging to an owner so Engine 3 can evaluate
- * verification/active status and report structured exclusion reasons.
- */
+// Fetch all owner workers so eligibility checks can report exclusion reasons.
 export async function fetchOwnerWorkersForEvaluation(owner_id: string) {
     return prisma.worker.findMany({
         where: {
@@ -190,9 +173,7 @@ export async function fetchOwnerWorkersForEvaluation(owner_id: string) {
     });
 }
 
-// -------------------------------------------------------------
-// DSA 1: LINEAR SEARCH — SERVICE CATEGORY MATCHING
-// -------------------------------------------------------------
+// Service category matching
 
 export function normalizeCategory(category: string): string {
     return String(category ?? "")
@@ -201,10 +182,6 @@ export function normalizeCategory(category: string): string {
         .toLowerCase();
 }
 
-/**
- * DSA 1: Linear Search
- * Searches workers sequentially for an exact normalized worker_type match.
- */
 export function linearSearchWorkersByCategory<T extends { worker_type: string }>(
     workers: T[],
     service_category: string
@@ -225,9 +202,7 @@ export function linearSearchWorkersByCategory<T extends { worker_type: string }>
     return matchingWorkers;
 }
 
-// -------------------------------------------------------------
-// DSA 2: LINEAR FILTERING — SKILLS, ELIGIBILITY & ATTENDANCE
-// -------------------------------------------------------------
+// Skills, eligibility, and attendance filtering
 
 function normalizeSkill(skill: string): string {
     return String(skill ?? "")
@@ -254,10 +229,7 @@ function skillMatches(workerSkill: string, requiredSkill: string): boolean {
     return regex.test(normalizedWorkerSkill);
 }
 
-/**
- * Returns the worker's skill names that match the requested skills,
- * or all listed worker skills when no specific skill filter was requested.
- */
+// Return matching skills, or all listed skills when no skill filter is given.
 export function getMatchedSkills(
     workerSkills: { skill_name: string }[],
     required_skills: string[]
@@ -280,10 +252,7 @@ export function getMatchedSkills(
     return matched;
 }
 
-/**
- * DSA 2: Linear Filtering by required skills
- * Every required skill must be satisfied by at least one worker_skill entry.
- */
+// Require all requested skills to be present in worker_skill.
 export function linearFilterWorkersBySkills<
     T extends { worker_skill: { skill_name: string }[] }
 >(
@@ -382,10 +351,7 @@ export interface EligibilityFilterOptions {
     attendanceMap?: Map<string, string>;
 }
 
-/**
- * Evaluates full Phase 1/2 eligibility predicates in linear pass and captures
- * structured exclusion reasons instead of silently discarding workers.
- */
+// Evaluate eligibility rules and collect structured exclusion reasons.
 export function filterWorkersByEligibility<
     T extends {
         worker_id: string;
@@ -481,9 +447,7 @@ export function filterWorkersByEligibility<
     return { eligible, excluded };
 }
 
-// -------------------------------------------------------------
-// IST TIME & DATE HELPERS
-// -------------------------------------------------------------
+// IST (UTC+05:30) date and schedule time helpers
 
 const WEEKDAY_ORDER = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
@@ -536,9 +500,7 @@ export function getScheduleMinutes(time: Date): number {
     return time.getUTCHours() * 60 + time.getUTCMinutes();
 }
 
-// -------------------------------------------------------------
-// DSA 3: LINEAR SCAN — WORKER SCHEDULE ELIGIBILITY
-// -------------------------------------------------------------
+// Worker schedule eligibility
 
 export interface WorkerScheduleEntry {
     working_days: string;
@@ -699,14 +661,7 @@ export function linearScanWorkersBySchedule<
     return matchingWorkers;
 }
 
-// -------------------------------------------------------------
-// E3: BOOKING CONFLICT CHECK — HALF-OPEN [start, end)
-// -------------------------------------------------------------
-
-/**
- * Half-open interval overlap check [aStart, aEnd) vs [bStart, bEnd).
- * Adjacent intervals (e.g., 10:00–11:00 and 11:00–12:00) return false.
- */
+// Half-open [aStart, aEnd) vs [bStart, bEnd) check; adjacent slots do not overlap.
 export function hasIntervalOverlap(
     aStart: Date,
     aEnd: Date,
@@ -760,17 +715,7 @@ export async function filterWorkersByBookingConflicts<
     );
 }
 
-// -------------------------------------------------------------
-// DSA 4: AGGREGATION — ACTIVE ASSIGNMENT WORKLOAD COUNT
-// -------------------------------------------------------------
-
-/**
- * Workload Policy:
- * Workload (`workload_jobs`) is the count of active assignments per worker
- * linked to bookings in status `Pending`, `Assigned`, or `In_Progress`.
- * Completed and Cancelled bookings are excluded. Every worker receives an
- * exact count (including 0) derived from database records.
- */
+// Count active assignments (Pending, Assigned, In_Progress) per worker.
 export async function aggregateWorkerWorkloads(
     workerIds: string[]
 ): Promise<Map<string, number>> {
@@ -803,17 +748,9 @@ export async function aggregateWorkerWorkloads(
     return workloadMap;
 }
 
-// -------------------------------------------------------------
-// DSA 5: QUICK SORT — STANDALONE COMPARATOR-BASED RANKING
-// -------------------------------------------------------------
-
 export type CandidateComparator<T> = (a: T, b: T) => number;
 
-/**
- * Default ranking policy comparator:
- * 1. Primary: `workload_jobs` ascending (least-loaded eligible worker first).
- * 2. Tie-breaker: `worker_id` ascending alphabetically (deterministic order).
- */
+// Least-loaded worker first, breaking ties deterministically by worker_id.
 export function defaultCandidateComparator<
     T extends { workload_jobs: number; worker_id: string }
 >(a: T, b: T): number {
@@ -823,10 +760,6 @@ export function defaultCandidateComparator<
     return a.worker_id.localeCompare(b.worker_id);
 }
 
-/**
- * Creates a comparator for ascending or descending workload sorting,
- * always keeping a deterministic alphabetical `worker_id` tie-breaker.
- */
 export function createWorkloadComparator<
     T extends { workload_jobs: number; worker_id: string }
 >(direction: "asc" | "desc" = "asc"): CandidateComparator<T> {
@@ -840,11 +773,7 @@ export function createWorkloadComparator<
     };
 }
 
-/**
- * DSA 5: Standalone exported Quick Sort using an explicit comparator.
- * Uses median-of-three pivot selection and recurses into the smaller partition
- * first to guarantee O(log n) stack depth on sorted, reverse-sorted, and large arrays.
- */
+// Median-of-three Quick Sort recursing into the smaller partition first for O(log n) stack depth.
 export function quickSort<T>(
     items: readonly T[],
     comparator: CandidateComparator<T>
@@ -931,13 +860,6 @@ export async function calculateAndRankWorkers<
     }));
 }
 
-// -------------------------------------------------------------
-// E3: COMPLETE CANDIDATE SEARCH PIPELINE
-// -------------------------------------------------------------
-
-/**
- * Full Engine 3 pipeline with structured exclusion reasons and metadata.
- */
 export async function searchCandidatesWithDetails(input: CandidateSearchInput) {
     validateCandidateSearchInput(input);
 
@@ -964,7 +886,6 @@ export async function searchCandidatesWithDetails(input: CandidateSearchInput) {
         reasonCounts[item.reason]++;
     };
 
-    // Phase 1 & 2: Linear Search + Linear Filtering (active, verified, category, skills, attendance)
     const { eligible: preScheduleWorkers, excluded: eligibilityExcluded } =
         filterWorkersByEligibility(allOwnerWorkers, {
             owner_id: normalizedOwnerId,
@@ -977,7 +898,6 @@ export async function searchCandidatesWithDetails(input: CandidateSearchInput) {
         recordExclusion(item);
     }
 
-    // DSA 3: Linear Scan for schedule coverage
     const scheduleMatched: ((typeof preScheduleWorkers)[number] & {
         schedule_fit: ScheduleFitInfo;
     })[] = [];
@@ -1017,7 +937,6 @@ export async function searchCandidatesWithDetails(input: CandidateSearchInput) {
         });
     }
 
-    // Half-open [start, end) active booking conflict check
     const conflictFreeWorkers = await filterWorkersByBookingConflicts(
         scheduleMatched,
         input.slot_start,
@@ -1037,7 +956,6 @@ export async function searchCandidatesWithDetails(input: CandidateSearchInput) {
         }
     }
 
-    // DSA 4 + DSA 5: Aggregation + Quick Sort ranking
     const ranked = await calculateAndRankWorkers(conflictFreeWorkers);
 
     const candidates = ranked.map(worker => ({
@@ -1062,9 +980,6 @@ export async function searchCandidatesWithDetails(input: CandidateSearchInput) {
     };
 }
 
-/**
- * Backward-compatible Engine 3 search pipeline returning the ranked candidate array.
- */
 export async function searchCandidates(input: CandidateSearchInput) {
     const result = await searchCandidatesWithDetails(input);
     return result.candidates;

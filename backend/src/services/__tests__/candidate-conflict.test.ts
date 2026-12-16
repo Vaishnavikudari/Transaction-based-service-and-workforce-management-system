@@ -57,7 +57,6 @@ describe("Engine 3 — Booking Conflict Detection [start, end)", () => {
         const aStart = new Date("2026-11-03T10:00:00Z");
         const aEnd = new Date("2026-11-03T11:00:00Z");
 
-        // 1. Exact same interval -> overlap
         expect(
             hasIntervalOverlap(
                 aStart,
@@ -67,7 +66,6 @@ describe("Engine 3 — Booking Conflict Detection [start, end)", () => {
             )
         ).toBe(true);
 
-        // 2. Partial overlap -> overlap
         expect(
             hasIntervalOverlap(
                 aStart,
@@ -77,7 +75,6 @@ describe("Engine 3 — Booking Conflict Detection [start, end)", () => {
             )
         ).toBe(true);
 
-        // 3. Contained interval -> overlap
         expect(
             hasIntervalOverlap(
                 aStart,
@@ -87,7 +84,6 @@ describe("Engine 3 — Booking Conflict Detection [start, end)", () => {
             )
         ).toBe(true);
 
-        // 4. Adjacent intervals -> NO overlap
         expect(
             hasIntervalOverlap(
                 aStart,
@@ -108,7 +104,6 @@ describe("Engine 3 — Booking Conflict Detection [start, end)", () => {
 
     it("detects conflicts for exact, partial, and contained intervals while allowing adjacent, completed, cancelled, and different-date bookings", async () => {
         const storedAssignments: MockBookingRow[] = [
-            // Exact same interval (Assigned) -> conflict
             {
                 worker_id: "WK-EXACT",
                 booking: {
@@ -117,7 +112,6 @@ describe("Engine 3 — Booking Conflict Detection [start, end)", () => {
                     status: "Assigned",
                 },
             },
-            // Partial overlap (In_Progress) -> conflict
             {
                 worker_id: "WK-PARTIAL",
                 booking: {
@@ -126,7 +120,6 @@ describe("Engine 3 — Booking Conflict Detection [start, end)", () => {
                     status: "In_Progress",
                 },
             },
-            // Contained interval (Pending) -> conflict
             {
                 worker_id: "WK-CONTAINED",
                 booking: {
@@ -135,7 +128,6 @@ describe("Engine 3 — Booking Conflict Detection [start, end)", () => {
                     status: "Pending",
                 },
             },
-            // Adjacent interval (09:00–10:00) -> NO conflict
             {
                 worker_id: "WK-ADJACENT",
                 booking: {
@@ -144,7 +136,6 @@ describe("Engine 3 — Booking Conflict Detection [start, end)", () => {
                     status: "Assigned",
                 },
             },
-            // Completed booking overlapping -> NO conflict
             {
                 worker_id: "WK-COMPLETED",
                 booking: {
@@ -153,7 +144,6 @@ describe("Engine 3 — Booking Conflict Detection [start, end)", () => {
                     status: "Completed",
                 },
             },
-            // Cancelled booking overlapping -> NO conflict
             {
                 worker_id: "WK-CANCELLED",
                 booking: {
@@ -162,7 +152,6 @@ describe("Engine 3 — Booking Conflict Detection [start, end)", () => {
                     status: "Cancelled",
                 },
             },
-            // Different date -> NO conflict
             {
                 worker_id: "WK-DIFF-DATE",
                 booking: {

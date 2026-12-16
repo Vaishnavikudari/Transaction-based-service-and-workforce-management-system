@@ -290,7 +290,6 @@ export function renderCandidateSearchView(container) {
 
   const dateInput = container.querySelector('#cs-date');
 
-  // Default date to today
   const today = new Date();
   const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
     .toISOString()
@@ -329,7 +328,6 @@ export function renderCandidateSearchView(container) {
       ? skillsInput.split(',').map(skill => skill.trim()).filter(Boolean)
       : [];
 
-    // Convert local booking date/time to ISO timestamps
     const slotStart = new Date(`${bookingDate}T${startTime}`);
     const slotEnd = new Date(`${bookingDate}T${endTime}`);
 

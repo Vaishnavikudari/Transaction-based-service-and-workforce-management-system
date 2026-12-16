@@ -1,8 +1,4 @@
-/* =========================================
-   CANDIDATE SEARCH VIEW
-   Service & Workforce Management
-   White & Maroon Theme
-   ========================================= */
+/* Candidate search view */
 
 .candidate-search-view {
   padding: 8px 0 24px;
@@ -404,7 +400,7 @@
   font-weight: 600;
 }
 
-/* Exclusion Summary Panel (White & Maroon Theme) */
+/* Exclusion summary panel */
 .cs-exclusion-panel {
   margin-top: 24px;
   background: #ffffff;

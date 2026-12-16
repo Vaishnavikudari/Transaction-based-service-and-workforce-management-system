@@ -113,7 +113,6 @@ export async function withTransactionRetry<T>(
         throw err;
       }
 
-      // Calculate exponential backoff delay with jitter
       let delay = Math.min(initialDelay * Math.pow(2, attempt - 1), maxDelay);
       if (useJitter) {
         delay = Math.floor(delay * (0.5 + Math.random() * 0.5));

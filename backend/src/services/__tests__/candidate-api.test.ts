@@ -366,7 +366,6 @@ describe("Engine 3 — Full Pipeline & Controller API Tests", () => {
     });
 
     it("enforces owner-level authorization and handles missing/invalid booking IDs", async () => {
-        // Missing booking on GET /requests/:booking_id/candidates -> 404
         mockBookingFindUnique.mockResolvedValueOnce(null);
         const notFoundRes = createMockRes();
         await getBookingCandidatesController(
@@ -375,7 +374,6 @@ describe("Engine 3 — Full Pipeline & Controller API Tests", () => {
         );
         expect(notFoundRes.statusCode).toBe(404);
 
-        // Invalid empty booking_id -> 400
         const badIdRes = createMockRes();
         await getBookingCandidatesController(
             { params: {}, query: { owner_id: "SO-101" } } as any,

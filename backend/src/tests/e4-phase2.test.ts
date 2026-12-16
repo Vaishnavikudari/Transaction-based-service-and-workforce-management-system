@@ -1,7 +1,6 @@
 /**
- * Engine 4 — Phase 2 Comprehensive Concurrency, Security, Deadlock & Stress Test Suite
- * Runs against isolated QA_P2_* fixtures in localhost:5432/e4_transaction_test.
- * Cleans up all QA_P2_* fixtures in finally.
+ * Engine 4 Phase 2 concurrency, security, deadlock, and stress test suite.
+ * Runs against isolated QA_P2_* fixtures in a local test database and cleans up in finally.
  */
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -241,8 +240,7 @@ async function main() {
     try {
       await holder.query("BEGIN");
       await holder.query("SELECT booking_id FROM booking WHERE booking_id = $1 FOR UPDATE", ["QA_P2_BK_LOCK"]);
-      // Hold lock across all retries (E4_LOCK_TIMEOUT_MS=3000 * 4 attempts > 12s; wait — use direct check? No, let's hold 15s? Actually let's check if timeout happens quickly if we hold 14s or test with E4_LOCK_TIMEOUT_MS).
-      // Wait: server already imported owner.routes.ts with E4_LOCK_TIMEOUT_MS=3000. 4 attempts * 3000ms = ~12.7s!
+      // Hold row lock across all retries so lock_timeout returns HTTP 423.
       const lockRes = await apiReq(base, "/api/owner/requests/QA_P2_BK_LOCK/assign", "POST", { worker_id: "QA_P2_WRK_A1" }, tokOwnA);
       lockTimeoutHttp = lockRes.status;
       await holder.query("ROLLBACK");

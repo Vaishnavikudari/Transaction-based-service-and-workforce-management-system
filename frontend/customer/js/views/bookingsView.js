@@ -156,7 +156,6 @@ export async function renderBookingsView(container) {
       });
     });
 
-    // Connect Track Worker buttons
     listContainer.querySelectorAll('.btn-track-worker').forEach(btn => {
       btn.addEventListener('click', () => {
         const bkId = btn.dataset.bookingId;

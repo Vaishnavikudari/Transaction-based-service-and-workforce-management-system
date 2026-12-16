@@ -91,9 +91,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* =====================================================
-   UNIFIED AUTH / LOGIN WORKSPACE WITH NAVY HERO PANEL
-   ===================================================== */
+/* Unified auth split workspace */
 .auth-split-page {
   min-height: 100vh;
   display: grid;
@@ -363,9 +361,7 @@ body {
   font-weight: 600;
 }
 
-/* =====================================================
-   UNIFIED SIDEBAR + TOPBAR PORTAL SHELL
-   ===================================================== */
+/* Shared portal layout */
 .portal-shell {
   min-height: 100vh;
   display: flex;
@@ -697,7 +693,7 @@ body {
   color: var(--text-muted);
 }
 
-/* Override overly maroon styles cleanly across components/views */
+/* Portal theme overrides */
 .card {
   background: #ffffff !important;
   border: 1px solid var(--border-subtle) !important;

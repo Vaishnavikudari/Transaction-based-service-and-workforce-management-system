@@ -224,9 +224,7 @@ async function main() {
     const tokWrkA = generateToken({ sub: "E4P1_QA_WRK_A", role: "WORKER" });
     const tokWrkB = generateToken({ sub: "E4P1_QA_WRK_B", role: "WORKER" });
 
-    // =========================================================================
-    // A. Owner booking-request workflow (E4-P1-01 .. E4-P1-05)
-    // =========================================================================
+    // Owner booking-request workflow (E4-P1-01 .. E4-P1-05)
     const p01 = await apiReq(base, "/api/owner/requests", "GET", undefined, tokOwnA);
     const p01Ids = (p01.json?.data || []).map((r: any) => r.booking_id);
     record(
@@ -311,9 +309,7 @@ async function main() {
       `CUSTOMER=${p05Cust.status}, WORKER=${p05Wrk.status}, ADMIN=${p05Adm.status}`
     );
 
-    // =========================================================================
-    // B. Worker assignment workflow (E4-P1-06 .. E4-P1-14)
-    // =========================================================================
+    // Worker assignment workflow (E4-P1-06 .. E4-P1-14)
     const p06 = await apiReq(
       base,
       "/api/owner/requests/E4P1_QA_BK_A1/assign",
@@ -468,9 +464,7 @@ async function main() {
       `HTTP ${p14.status}, assignmentCount=${countA1}`
     );
 
-    // =========================================================================
-    // C. Critical section and initial locking mechanism (E4-P1-15 .. E4-P1-20)
-    // =========================================================================
+    // Critical section and initial locking mechanism (E4-P1-15 .. E4-P1-20)
     const assignmentServicePath = path.resolve(__dirname, "../services/assignment.service.ts");
     const assignmentServiceSrc = fs.readFileSync(assignmentServicePath, "utf8");
     const txIdx = assignmentServiceSrc.indexOf("executeAssignmentTransaction");
@@ -605,9 +599,7 @@ async function main() {
       "No in-process JS mutex; PostgreSQL FOR UPDATE row locks enforced at DB connection level"
     );
 
-    // =========================================================================
-    // D. Assignment revalidation and ownership (E4-P1-21 .. E4-P1-25)
-    // =========================================================================
+    // Assignment revalidation and ownership (E4-P1-21 .. E4-P1-25)
     record(
       "E4-P1-21",
       "D. Assignment revalidation and ownership",
@@ -667,9 +659,7 @@ async function main() {
       `Owner B booking status=${dbBkB1Before?.status}, assignments=${dbAsgB1Count}`
     );
 
-    // =========================================================================
-    // E. Worker assignment dashboard and status updates (E4-P1-26 .. E4-P1-32)
-    // =========================================================================
+    // Worker assignment dashboard and status updates (E4-P1-26 .. E4-P1-32)
     const p26 = await apiReq(base, "/api/worker/assignments", "GET", undefined, tokWrkA);
     const wrkAActiveIds = (p26.json?.data?.active_assignments || []).map((a: any) => a.booking_id);
     record(
@@ -754,13 +744,11 @@ async function main() {
       `HTTP ${p30.status}`
     );
 
-    // Verify In_Progress consistency, then test tracking (Group F) while active, then complete in Group E check
+    // Verify In_Progress state while active, run Group F tracking checks, then complete below.
     const dbAsgInProg = await prisma.assignment.findUnique({ where: { booking_id: "E4P1_QA_BK_A1" } });
     const dbBkInProg = await prisma.booking.findUnique({ where: { booking_id: "E4P1_QA_BK_A1" } });
 
-    // =========================================================================
-    // F. Worker live tracking authorization (E4-P1-33 .. E4-P1-38)
-    // =========================================================================
+    // Worker live tracking authorization (E4-P1-33 .. E4-P1-38)
     const p33 = await apiReq(
       base,
       "/api/worker/location",

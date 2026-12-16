@@ -306,7 +306,6 @@ export function renderRequestsView(container) {
       });
     });
 
-    // Track Worker Button & Selector
     container.querySelectorAll('.track-worker-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
