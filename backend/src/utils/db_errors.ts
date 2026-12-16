@@ -126,3 +126,29 @@ export async function withTransactionRetry<T>(
 
   throw lastError;
 }
+
+/**
+ * Extracts a PostgreSQL SQLSTATE code from Prisma driver-adapter errors or error messages.
+ */
+export function extractPgErrorCode(error: any): string {
+  const candidates = [
+    error?.meta?.driverAdapterError?.cause?.code,
+    error?.meta?.driverAdapterError?.code,
+    error?.meta?.code,
+    error?.cause?.code,
+    error?.code
+  ];
+  for (const c of candidates) {
+    if (typeof c === "string" && /^[0-9A-Z]{5}$/.test(c) && !c.startsWith("P")) {
+      return c;
+    }
+  }
+  const msg = String(error?.message || "").toLowerCase();
+  if (msg.includes("lock timeout") || msg.includes("lock_not_available") || msg.includes("could not obtain lock")) {
+    return "55P03";
+  }
+  if (msg.includes("deadlock detected")) return "40P01";
+  if (msg.includes("could not serialize access")) return "40001";
+  return "";
+}
+

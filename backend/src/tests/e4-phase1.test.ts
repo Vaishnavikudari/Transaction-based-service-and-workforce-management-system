@@ -539,10 +539,10 @@ async function main() {
     // =========================================================================
     // C. Critical section and initial locking mechanism (E4-P1-15 .. E4-P1-20)
     // =========================================================================
-    const ownerRoutesPath = path.resolve(__dirname, "../routes/owner.routes.ts");
-    const ownerRoutesSrc = fs.readFileSync(ownerRoutesPath, "utf8");
-    const txIdx = ownerRoutesSrc.indexOf("executeAssignmentTransaction");
-    const txSlice = txIdx >= 0 ? ownerRoutesSrc.slice(txIdx, txIdx + 6500) : "";
+    const assignmentServicePath = path.resolve(__dirname, "../services/assignment.service.ts");
+    const assignmentServiceSrc = fs.readFileSync(assignmentServicePath, "utf8");
+    const txIdx = assignmentServiceSrc.indexOf("executeAssignmentTransaction");
+    const txSlice = txIdx >= 0 ? assignmentServiceSrc.slice(txIdx, txIdx + 6500) : "";
 
     const hasPrismaTx = txSlice.includes("prisma.$transaction");
     const lockIdx = txSlice.indexOf("FOR UPDATE");
@@ -559,7 +559,7 @@ async function main() {
       "Verify the assignment operation uses the identified critical section.",
       "SOURCE_INSPECTION",
       hasPrismaTx && upsertIdx > 0 && bookingUpdateIdx > upsertIdx,
-      "Source trace: POST /requests/:booking_id/assign -> executeAssignmentTransaction -> prisma.$transaction"
+      "Source trace: POST /requests/:booking_id/assign -> assignWorkerWithRetry -> executeAssignmentTransaction (assignment.service.ts) -> prisma.$transaction"
     );
 
     record(
@@ -661,7 +661,8 @@ async function main() {
       `lockReleasedOnRollback=${lockReleasedOnRollback}, lockReleasedOnCommit=${lockReleasedOnCommit}`
     );
 
-    const hasInMemoryMutex = /new\s+Mutex|p-limit|async-mutex/.test(ownerRoutesSrc);
+    const ownerBookingsSrc = fs.readFileSync(path.resolve(__dirname, "../routes/ownerBookings.routes.ts"), "utf8");
+    const hasInMemoryMutex = /new\s+Mutex|p-limit|async-mutex/.test(assignmentServiceSrc + ownerBookingsSrc);
     record(
       "E4-P1-20",
       "C. Critical section and initial locking",
