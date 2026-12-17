@@ -2,8 +2,9 @@ import { Router, Request, Response } from "express";
 import { prisma } from "../config/prisma";
 import { getSingleParam } from "../utils/routeParams";
 import { resolveOwnerId } from "../utils/ownerAuth";
-import { formatTimeStr } from "../utils/scheduleTime";
+import { formatUtcSlotTime } from "../utils/scheduleTime";
 import { assignWorkerWithRetry } from "../services/assignment.service";
+import { formatDatabaseErrorResponse } from "../services/transaction.service";
 import {
   searchCandidatesController,
   getBookingCandidatesController
@@ -36,7 +37,7 @@ router.get("/requests", async (req: Request, res: Response) => {
     const requests = bookings.map((b: any) => {
       const preferredDate = b.slot_start ? new Date(b.slot_start).toISOString().split("T")[0] : null;
       const timeSlot = b.slot_start && b.slot_end
-        ? `${formatTimeStr(b.slot_start)} – ${formatTimeStr(b.slot_end)}`
+        ? `${formatUtcSlotTime(b.slot_start)} – ${formatUtcSlotTime(b.slot_end)}`
         : "Not scheduled";
 
       return {
@@ -72,8 +73,11 @@ router.get("/requests", async (req: Request, res: Response) => {
 
     res.json({ success: true, data: requests });
   } catch (error: any) {
-    const status = error.statusCode || 500;
-    res.status(status).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to load booking requests.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to load booking requests." : formatted.message
+    });
   }
 });
 

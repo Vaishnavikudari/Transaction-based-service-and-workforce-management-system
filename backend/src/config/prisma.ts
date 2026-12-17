@@ -8,13 +8,20 @@ import { PrismaClient } from "../../generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 
-const connectionString = process.env.DATABASE_URL;
+const connectionString = process.env.DATABASE_URL?.trim();
 
 if (!connectionString) {
-  throw new Error("DATABASE_URL is missing in the .env file");
+  throw new Error(
+    "Missing DATABASE_URL. Copy backend/.env.example to backend/.env, configure DATABASE_URL and JWT_SECRET (>= 32 chars), then run `npx prisma migrate deploy`."
+  );
 }
 
-const cleanUrl = new URL(connectionString);
+let cleanUrl: URL;
+try {
+  cleanUrl = new URL(connectionString);
+} catch {
+  throw new Error("Invalid DATABASE_URL format in backend/.env. Expected a valid PostgreSQL connection URI.");
+}
 cleanUrl.searchParams.delete("sslmode");
 
 const isLocalDatabase =

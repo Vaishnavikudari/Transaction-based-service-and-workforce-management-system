@@ -121,18 +121,34 @@ export async function ownerApiGetProfile(ownerId) {
   return null;
 }
 
-export async function ownerApiGetWorkers(ownerId) {
+export async function ownerApiGetWorkersResult(ownerId) {
   try {
     const q = ownerId ? `?owner_id=${encodeURIComponent(ownerId)}` : '';
     const res = await fetch(`${BACKEND_BASE_URL}/api/owner/workers${q}`, {
       headers: getOwnerHeaders()
     });
     const { ok, json } = await handleApiResponse(res);
-    if (ok && json) return json.data || [];
+    if (ok && json) {
+      return { ok: true, data: json.data || [], message: '' };
+    }
+    return {
+      ok: false,
+      data: [],
+      message: json?.message || `Unable to load workers (HTTP ${res.status}).`
+    };
   } catch (e) {
     console.warn("ownerApiGetWorkers error:", e);
+    return {
+      ok: false,
+      data: [],
+      message: 'Unable to reach backend server (http://localhost:5000) while fetching workers.'
+    };
   }
-  return [];
+}
+
+export async function ownerApiGetWorkers(ownerId) {
+  const result = await ownerApiGetWorkersResult(ownerId);
+  return result.data;
 }
 
 export async function ownerApiGetEligibleWorkers(_ownerId, serviceType = '', timeSlot = '', dateOrBooking = '', bookingId = '') {

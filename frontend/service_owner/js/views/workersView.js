@@ -19,7 +19,6 @@ export function renderWorkersView(container) {
       'Electrician',
       'Wiring & Earthing',
       'MCB Diagnostics',
-      'Split AC Servicing',
       'Inverter Setup',
       'Plumbing',
       'Pipeline Leakage',
@@ -99,8 +98,25 @@ export function renderWorkersView(container) {
       </div>
 
       <!-- Dynamic Content: Workload-Ranked Results OR Full Worker Directory -->
-      ${isFilterActive ? renderRankedSection(rankedWorkers) : renderFullWorkersList(workers)}
+      ${isFilterActive ? renderRankedSection(rankedWorkers) : renderFullWorkersList(workers, state)}
     `;
+
+    const retryWorkersBtn = container.querySelector('#retry-load-workers-btn');
+    if (retryWorkersBtn) {
+      retryWorkersBtn.addEventListener('click', async () => {
+        retryWorkersBtn.disabled = true;
+        retryWorkersBtn.textContent = 'Retrying...';
+        await ownerStore.syncWithDatabase();
+        update();
+      });
+    }
+
+    const onboardShortcutBtn = container.querySelector('#go-worker-onboarding-btn');
+    if (onboardShortcutBtn) {
+      onboardShortcutBtn.addEventListener('click', () => {
+        document.querySelector('.nav-card[data-tab="verification"]')?.click();
+      });
+    }
 
     const filterBtn = container.querySelector('#apply-filter-btn');
     const resetBtn = container.querySelector('#reset-filter-btn');
@@ -155,7 +171,9 @@ export function renderWorkersView(container) {
       btn.addEventListener('click', () => {
         const workerId = btn.getAttribute('data-id');
         const workerName = btn.getAttribute('data-name');
-        showToast(`Selected ${workerName} (${workerId}). Ready for customer request assignment.`, 'success', 'Worker Selected');
+        window.__selectedOwnerWorker = { workerId, workerName };
+        showToast(`Selected ${workerName} (${workerId}). Opening Customer Requests to complete assignment.`, 'success', 'Worker Selected');
+        document.querySelector('.nav-card[data-tab="requests"]')?.click();
       });
     });
   }
@@ -245,17 +263,64 @@ export function renderWorkersView(container) {
     `;
   }
 
-  function renderFullWorkersList(workers) {
-    if (!workers || workers.length === 0) {
+  function renderFullWorkersList(workers, state) {
+    if (!state?.isLoaded && (!workers || workers.length === 0)) {
       return `
         <div class="empty-state">
-          <div class="empty-state-title">No Workers Registered</div>
-          <p class="empty-state-desc">You currently do not have any field staff registered under your enterprise account.</p>
+          <div class="empty-state-title">Loading Workers...</div>
+          <p class="empty-state-desc">Synchronizing enterprise field staff roster from PostgreSQL.</p>
         </div>
       `;
     }
 
+    if (state?.workersError) {
+      return `
+        <div class="empty-state" style="border-color: #fecaca; background: #fef2f2;">
+          <div class="empty-state-title" style="color: #b91c1c;">Unable to Load Workers</div>
+          <p class="empty-state-desc" style="color: #7f1d1d;">${state.workersError}</p>
+          <button type="button" id="retry-load-workers-btn" class="btn btn-primary" style="margin-top: 0.75rem;">
+            Retry Connection
+          </button>
+        </div>
+      `;
+    }
+
+    if (!workers || workers.length === 0) {
+      return `
+        <div class="empty-state">
+          <div class="empty-state-title">No Workers Registered Yet</div>
+          <p class="empty-state-desc">Submit a Worker Onboarding application with KYC documents for Administrator approval to add technicians to your workforce.</p>
+          <button type="button" id="go-worker-onboarding-btn" class="btn btn-primary" style="margin-top: 0.75rem;">
+            Open Worker Registration
+          </button>
+        </div>
+      `;
+    }
+
+    const verifiedCount = workers.filter(w => w.is_verified).length;
+    const availableCount = workers.filter(w => String(w.remaining_availability || '').startsWith('Available')).length;
+    const assignedTodayCount = workers.reduce((sum, w) => sum + Number(w.bookings_today || 0), 0);
+
     return `
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)); gap: 0.85rem; margin-bottom: 1.25rem;">
+        <div class="card" style="padding: 0.9rem 1rem;">
+          <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">All Registered</div>
+          <div class="font-mono" style="font-size: 1.35rem; font-weight: 800; color: var(--primary-maroon);">${workers.length}/6</div>
+        </div>
+        <div class="card" style="padding: 0.9rem 1rem;">
+          <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Verified Active</div>
+          <div class="font-mono" style="font-size: 1.35rem; font-weight: 800; color: #166534;">${verifiedCount}</div>
+        </div>
+        <div class="card" style="padding: 0.9rem 1rem;">
+          <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Available Now</div>
+          <div class="font-mono" style="font-size: 1.35rem; font-weight: 800; color: #0369a1;">${availableCount}</div>
+        </div>
+        <div class="card" style="padding: 0.9rem 1rem;">
+          <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Assigned Today</div>
+          <div class="font-mono" style="font-size: 1.35rem; font-weight: 800; color: #854d0e;">${assignedTodayCount}</div>
+        </div>
+      </div>
+
       <div class="table-container">
         <table class="data-table">
           <thead>

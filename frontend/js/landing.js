@@ -279,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showBanner(
           loginBanner,
           'error',
-          'Unable to connect to the authentication server. Please verify the backend is running.'
+          'Cannot connect to the backend server (http://localhost:5000). Ensure the backend server is running and try again.'
         );
       } finally {
         loginSubmitBtn.disabled = false;
@@ -337,7 +337,12 @@ document.addEventListener('DOMContentLoaded', () => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, email, phone: formattedPhone, address, password })
         });
-        const json = await res.json();
+        let json = null;
+        try {
+          json = await res.json();
+        } catch {
+          json = null;
+        }
 
         if (res.ok && json?.success) {
           regCustomerForm.reset();
@@ -351,10 +356,18 @@ document.addEventListener('DOMContentLoaded', () => {
             'Customer account created. Sign in below with your email and password.'
           );
         } else {
-          showBanner(regBanner, 'error', json?.message || 'Customer registration failed.');
+          showBanner(
+            regBanner,
+            'error',
+            json?.message || `Unable to create customer account (HTTP ${res.status}).`
+          );
         }
       } catch {
-        showBanner(regBanner, 'error', 'Network error creating account. Please try again.');
+        showBanner(
+          regBanner,
+          'error',
+          'Cannot connect to the backend server (http://localhost:5000). Ensure the backend server is running and try again.'
+        );
       } finally {
         custRegBtn.disabled = false;
         custRegBtn.textContent = 'Create Customer Account';
@@ -388,7 +401,12 @@ document.addEventListener('DOMContentLoaded', () => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const json = await res.json();
+        let json = null;
+        try {
+          json = await res.json();
+        } catch {
+          json = null;
+        }
 
         if (res.ok && json?.success) {
           regOwnerForm.reset();
@@ -398,10 +416,18 @@ document.addEventListener('DOMContentLoaded', () => {
             `Application submitted (${json.data?.owner_id || 'Pending Review'}). Your account remains pending until Administrator verification, after which initial login credentials will be issued.`
           );
         } else {
-          showBanner(regBanner, 'error', json?.message || 'Unable to submit enterprise application.');
+          showBanner(
+            regBanner,
+            'error',
+            json?.message || `Unable to submit enterprise application (HTTP ${res.status}).`
+          );
         }
       } catch {
-        showBanner(regBanner, 'error', 'Network error submitting enterprise application.');
+        showBanner(
+          regBanner,
+          'error',
+          'Cannot connect to the backend server (http://localhost:5000). Ensure the backend server is running and try again.'
+        );
       } finally {
         ownerRegBtn.disabled = false;
         ownerRegBtn.textContent = 'Submit Enterprise Application';

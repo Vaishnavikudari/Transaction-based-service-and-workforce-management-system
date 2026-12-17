@@ -223,7 +223,7 @@ export function renderRequestsView(container) {
         `;
         try {
           await store.syncWithDatabase();
-          showToast('Synchronized onboarding requests from Neon PostgreSQL.', 'success', 'Database Active');
+          showToast('Synchronized onboarding requests from PostgreSQL.', 'success', 'Database Active');
         } catch (e) {
           showToast('Failed to refresh requests: ' + e.message, 'error', 'Network Error');
         } finally {
@@ -284,12 +284,6 @@ export function renderRequestsView(container) {
   }
 
   update();
-
-  if (store.getState().requests.length === 0) {
-    store.syncWithDatabase().then(() => {
-      update();
-    }).catch(err => console.warn("Background requests sync error:", err));
-  }
 }
 
 function openDossierModal(requestId) {

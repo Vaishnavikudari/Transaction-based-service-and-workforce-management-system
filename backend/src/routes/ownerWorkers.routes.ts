@@ -123,8 +123,11 @@ router.get("/workers", async (req: Request, res: Response) => {
 
     res.json({ success: true, data: formattedWorkers });
   } catch (error: any) {
-    const status = error.statusCode || 500;
-    res.status(status).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to load enterprise workers.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to load enterprise workers." : formatted.message
+    });
   }
 });
 
@@ -226,8 +229,7 @@ router.get("/workers/eligible", async (req: Request, res: Response) => {
         const matchesCategory = Boolean(targetServiceCategory && workerTypeLower === targetServiceCategory);
         const matchesDomainKeyword =
           (workerTypeLower === "electrician" && /(electric|switch|fan|wire|wiring|mcb|light|inverter|panel)/.test(serviceType)) ||
-          (workerTypeLower === "plumber" && /(plumb|pipe|valve|tap|tank|leak|drain|sanitary)/.test(serviceType)) ||
-          (workerTypeLower === "technician" && /(ac|hvac|cool|fridge|refrigerator|wash|microwave|appliance|ups|tech)/.test(serviceType));
+          (workerTypeLower === "plumber" && /(plumb|pipe|valve|tap|tank|leak|drain|sanitary)/.test(serviceType));
 
         matchesService = hasTokenMatch || matchesCategory || matchesDomainKeyword;
       }
@@ -448,8 +450,11 @@ router.get("/attendance", async (req: Request, res: Response) => {
       grouped_attendance: groups
     });
   } catch (error: any) {
-    const status = error.statusCode || 500;
-    res.status(status).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to load worker attendance.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to load worker attendance." : formatted.message
+    });
   }
 });
 
@@ -539,10 +544,11 @@ router.post("/workers/request-add", async (req: Request, res: Response) => {
 
     const requestId = `REQ-${randomUUID().replace(/-/g, "").slice(0, 14).toUpperCase()}`;
 
-    let proposedType: "Electrician" | "Technician" | "Plumber" = "Electrician";
+    let proposedType: "Electrician" | "Plumber" = "Electrician";
     const sLower = (skillList.join(" ") + " " + trimmedName).toLowerCase();
-    if (sLower.includes("plumb") || sLower.includes("pipe")) proposedType = "Plumber";
-    else if (sLower.includes("tech") || sLower.includes("ac") || sLower.includes("appl")) proposedType = "Technician";
+    if (sLower.includes("plumb") || sLower.includes("pipe") || sLower.includes("leak") || sLower.includes("tap") || sLower.includes("drain")) {
+      proposedType = "Plumber";
+    }
 
     const txResult = await withTransactionRetry(async () => {
       const client = await pool.connect();
@@ -628,8 +634,11 @@ router.get("/workers/requests", async (req: Request, res: Response) => {
     );
     res.json({ success: true, data: result.rows });
   } catch (error: any) {
-    const status = error.statusCode || 500;
-    res.status(status).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to load worker registration requests.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to load worker registration requests." : formatted.message
+    });
   }
 });
 
@@ -913,8 +922,11 @@ router.get("/workers/documents/:document_id/file", async (req: Request, res: Res
     res.setHeader("Content-Disposition", `attachment; filename="${downloadName}"`);
     return res.sendFile(found.filePath);
   } catch (error: any) {
-    const status = error.statusCode || 500;
-    return res.status(status).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to download document.");
+    return res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to download document." : formatted.message
+    });
   }
 });
 
@@ -948,8 +960,11 @@ router.get("/workers/documents", async (req: Request, res: Response) => {
 
     res.json({ success: true, data: documents });
   } catch (error: any) {
-    const status = error.statusCode || 500;
-    res.status(status).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to load worker documents.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to load worker documents." : formatted.message
+    });
   }
 });
 

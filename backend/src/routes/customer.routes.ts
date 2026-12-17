@@ -323,21 +323,6 @@ const PREDEFINED_CATEGORIES = [
       { id: "electrical-fault", name: "House Electrical Safety & Earthing Audit", estPrice: "₹899", estDuration: "90 mins" },
       { id: "mcb-repair", name: "MCB Repair & Distribution Board Fix", estPrice: "₹399", estDuration: "45 mins" }
     ]
-  },
-  {
-    id: "technical",
-    name: "Technical Services",
-    icon: "cpu",
-    description: "Diagnostics & repair for AC, appliances, computers, routers and CCTV.",
-    serviceTypes: [
-      { id: "split-ac", name: "Split AC Jet Pump Servicing & Gas Check", estPrice: "₹799", estDuration: "90 mins" },
-      { id: "refrigerator", name: "Refrigerator Cooling & Thermostat Diagnostics", estPrice: "₹449", estDuration: "60 mins" },
-      { id: "computer-repair", name: "Computer & PC Hardware Diagnostics", estPrice: "₹499", estDuration: "60 mins" },
-      { id: "laptop-repair", name: "Laptop Screen / OS / Battery Repair", estPrice: "₹599", estDuration: "60 mins" },
-      { id: "printer-repair", name: "Printer Head & Cartridge Repair", estPrice: "₹349", estDuration: "45 mins" },
-      { id: "network-troubleshoot", name: "Router Configuration & Wi-Fi Setup", estPrice: "₹299", estDuration: "30 mins" },
-      { id: "cctv-install", name: "CCTV Installation & DVR Wiring", estPrice: "₹999", estDuration: "120 mins" }
-    ]
   }
 ];
 
@@ -366,7 +351,7 @@ router.get("/available-owners", async (req: Request, res: Response) => {
         so.operating_area,
         so.is_verified,
         COUNT(DISTINCT w.worker_id) FILTER (WHERE w.is_active = true AND w.is_verified = true) as qualified_workers,
-        COALESCE(ROUND(AVG(r.rating)::numeric, 1), 4.8) as avg_rating,
+        COALESCE(ROUND(AVG(r.rating)::numeric, 1), 0) as avg_rating,
         COUNT(DISTINCT r.review_id) as review_count,
         ARRAY_AGG(DISTINCT s.service_category) FILTER (WHERE s.service_category IS NOT NULL) as service_categories,
         ARRAY_AGG(DISTINCT s.service_name) FILTER (WHERE s.service_name IS NOT NULL) as service_names
@@ -386,10 +371,13 @@ router.get("/available-owners", async (req: Request, res: Response) => {
       let domain: string | null = null;
       if (cat.includes("plumb") || cat.includes("pipe") || cat.includes("aqua")) {
         domain = "Plumber";
-      } else if (cat.includes("electr") || cat.includes("power") || cat.includes("wire")) {
+      } else if (cat.includes("electr") || cat.includes("power") || cat.includes("wire") || cat.includes("volt")) {
         domain = "Electrician";
-      } else if (cat.includes("tech") || cat.includes("appliance") || cat.includes("cool") || cat.includes("repair")) {
-        domain = "Technician";
+      } else {
+        return res.status(400).json({
+          success: false,
+          message: "Only Electrical and Plumbing service categories are supported."
+        });
       }
 
       owners = owners.filter(o => {
@@ -410,18 +398,20 @@ router.get("/available-owners", async (req: Request, res: Response) => {
     }
 
     const enrichedOwners = owners.map(o => {
-      const qualified = parseInt(o.qualified_workers, 10) || 1;
+      const qualified = parseInt(o.qualified_workers, 10) || 0;
+      const avgRating = o.avg_rating !== null && o.avg_rating !== undefined ? parseFloat(o.avg_rating) : 0;
+      const reviewCount = parseInt(o.review_count, 10) || 0;
       return {
         owner_id: o.owner_id,
         business_name: o.business_name,
         operating_area: o.operating_area,
         phone: o.phone,
         email: o.email,
-        rating: parseFloat(o.avg_rating) || 4.8,
-        review_count: parseInt(o.review_count, 10) || 3,
+        rating: Number.isFinite(avgRating) ? avgRating : 0,
+        review_count: reviewCount,
         available_workers: qualified,
-        availability_status: qualified > 0 ? "Available" : "Limited Slots",
-        price_estimate: category === "plumbing" ? "₹199 – ₹499" : (category === "electrical" ? "₹249 – ₹599" : "₹449 – ₹799")
+        availability_status: qualified > 0 ? "Available" : "No Verified Workers Yet",
+        price_estimate: category === "plumbing" ? "₹199 – ₹899" : "₹199 – ₹899"
       };
     });
 
@@ -528,24 +518,40 @@ router.post("/bookings", authenticateToken, authorizeRoles("CUSTOMER", "ADMIN"),
             };
           }
         } else {
-          const srvRes = await client.query(
-            `SELECT service_id FROM service WHERE owner_id = $1 LIMIT 1;`,
-            [owner_id]
-          );
+          const requestedServiceName = typeof service_name === "string" ? service_name.trim() : "";
+          const catLower = (category || "").toLowerCase();
+          let mappedCat: "Electrician" | "Plumber" = catLower.includes("plumb") ? "Plumber" : "Electrician";
+
+          let srvRes = requestedServiceName
+            ? await client.query(
+                `SELECT service_id FROM service WHERE owner_id = $1 AND LOWER(service_name) = LOWER($2) LIMIT 1;`,
+                [owner_id, requestedServiceName]
+              )
+            : { rows: [] as any[] };
+
+          if (srvRes.rows.length === 0) {
+            srvRes = await client.query(
+              `SELECT service_id FROM service WHERE owner_id = $1 AND service_category = $2::worker_domain_enum LIMIT 1;`,
+              [owner_id, mappedCat]
+            );
+          }
+
+          if (srvRes.rows.length === 0) {
+            srvRes = await client.query(
+              `SELECT service_id FROM service WHERE owner_id = $1 LIMIT 1;`,
+              [owner_id]
+            );
+          }
 
           if (srvRes.rows.length > 0) {
             targetServiceId = srvRes.rows[0].service_id;
           } else {
             const newSrvId = `SRV-${randomUUID().replace(/-/g, "").slice(0, 14).toUpperCase()}`;
-            let mappedCat: "Electrician" | "Technician" | "Plumber" = "Electrician";
-            const catLower = (category || "").toLowerCase();
-            if (catLower.includes("plumb")) mappedCat = "Plumber";
-            else if (catLower.includes("tech")) mappedCat = "Technician";
 
             await client.query(
               `INSERT INTO service (service_id, owner_id, service_category, service_name, price, duration_min, description)
                VALUES ($1, $2, $3, $4, 299.00, 45, $5);`,
-              [newSrvId, owner_id, mappedCat, service_name || "Custom Service Request", custom_description || "On-demand customer request"]
+              [newSrvId, owner_id, mappedCat, service_name || `${mappedCat} Service`, custom_description || "On-demand customer request"]
             );
             targetServiceId = newSrvId;
           }
@@ -688,13 +694,17 @@ router.get("/bookings", authenticateToken, authorizeRoles("CUSTOMER", "ADMIN"), 
         w.phone as worker_phone,
         r.review_id,
         r.rating,
-        r.comment as review_comment
+        r.comment as review_comment,
+        p.payment_id,
+        p.payment_status,
+        p.method as payment_method
       FROM booking b
       JOIN service_owner so ON b.owner_id = so.owner_id
       LEFT JOIN service s ON b.service_id = s.service_id
       LEFT JOIN assignment a ON b.booking_id = a.booking_id
       LEFT JOIN worker w ON a.worker_id = w.worker_id
       LEFT JOIN review r ON b.booking_id = r.booking_id
+      LEFT JOIN payment p ON b.booking_id = p.booking_id
       WHERE b.customer_id = $1
       ORDER BY b.created_at DESC;`,
       [customerId]
@@ -709,12 +719,10 @@ router.get("/bookings", authenticateToken, authorizeRoles("CUSTOMER", "ADMIN"), 
 
       const slotTime = formatSlotString(row.slot_start, row.slot_end);
 
-      let mainCategory = "Technical";
+      let mainCategory = "Electrical";
       const sName = (row.service_name || row.custom_description || "").toLowerCase();
       if (sName.includes("pipe") || sName.includes("plumb") || sName.includes("tap") || sName.includes("drain") || sName.includes("leak")) {
         mainCategory = "Plumbing";
-      } else if (sName.includes("fan") || sName.includes("switch") || sName.includes("electr") || sName.includes("mcb") || sName.includes("wire")) {
-        mainCategory = "Electrical";
       }
 
       return {
@@ -734,6 +742,10 @@ router.get("/bookings", authenticateToken, authorizeRoles("CUSTOMER", "ADMIN"), 
         worker_name: row.worker_name || null,
         worker_phone: row.worker_phone || null,
         price: row.price ? `₹${parseFloat(row.price).toFixed(2)}` : "₹299.00",
+        price_amount: row.price ? Number(row.price) : 299,
+        payment_id: row.payment_id || null,
+        payment_status: row.payment_status || null,
+        payment_method: row.payment_method || null,
         created_at: row.created_at,
         is_reviewed: !!row.review_id,
         review: row.review_id ? {
@@ -915,6 +927,91 @@ async function handleProcessPayment(req: Request, res: Response, bookingIdParam?
     return res.status(formatted.statusCode).json({ success: false, message: formatted.message });
   }
 }
+
+router.post("/bookings/:booking_id/cancel", authenticateToken, authorizeRoles("CUSTOMER", "ADMIN"), async (req: Request, res: Response) => {
+  const bookingId = Array.isArray(req.params.booking_id) ? req.params.booking_id[0] : req.params.booking_id;
+  const requesterId = req.user?.sub;
+  const requesterRole = req.user?.role;
+
+  if (!bookingId) {
+    return res.status(400).json({ success: false, message: "Booking ID is required." });
+  }
+
+  try {
+    const outcome = await withTransactionRetry(async () => {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN ISOLATION LEVEL READ COMMITTED;");
+
+        const bookingRes = await client.query(
+          `SELECT booking_id, customer_id, status
+           FROM booking
+           WHERE booking_id = $1
+           FOR UPDATE;`,
+          [bookingId]
+        );
+
+        if (bookingRes.rows.length === 0) {
+          await client.query("ROLLBACK;");
+          return { status: 404, body: { success: false, message: "Booking not found." } };
+        }
+
+        const booking = bookingRes.rows[0];
+        if (requesterRole === "CUSTOMER" && booking.customer_id !== requesterId) {
+          await client.query("ROLLBACK;");
+          return { status: 403, body: { success: false, message: "Unauthorized: Booking belongs to another customer." } };
+        }
+
+        if (booking.status === "Completed") {
+          await client.query("ROLLBACK;");
+          return { status: 409, body: { success: false, message: "Completed bookings cannot be cancelled." } };
+        }
+
+        if (booking.status === "Cancelled") {
+          await client.query("ROLLBACK;");
+          return { status: 409, body: { success: false, message: "This booking is already cancelled." } };
+        }
+
+        const assignRes = await client.query(
+          `SELECT assignment_id, work_status FROM assignment WHERE booking_id = $1 FOR UPDATE;`,
+          [bookingId]
+        );
+        if (assignRes.rows.length > 0 && assignRes.rows[0].work_status === "Completed") {
+          await client.query("ROLLBACK;");
+          return { status: 409, body: { success: false, message: "Booking work is already completed and cannot be cancelled." } };
+        }
+
+        const updatedRes = await client.query(
+          `UPDATE booking
+           SET status = 'Cancelled'
+           WHERE booking_id = $1
+           RETURNING booking_id, status;`,
+          [bookingId]
+        );
+
+        await client.query("COMMIT;");
+        return {
+          status: 200,
+          body: {
+            success: true,
+            message: "Booking cancelled successfully.",
+            data: updatedRes.rows[0]
+          }
+        };
+      } catch (err) {
+        await client.query("ROLLBACK;").catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
+    });
+
+    return res.status(outcome.status).json(outcome.body);
+  } catch (err: any) {
+    const formatted = formatDatabaseErrorResponse(err, "Failed to cancel booking.");
+    return res.status(formatted.statusCode).json({ success: false, message: formatted.message });
+  }
+});
 
 router.post("/bookings/:booking_id/payment", authenticateToken, authorizeRoles("CUSTOMER", "ADMIN"), async (req: Request, res: Response) => {
   return handleProcessPayment(req, res, Array.isArray(req.params.booking_id) ? req.params.booking_id[0] : req.params.booking_id);

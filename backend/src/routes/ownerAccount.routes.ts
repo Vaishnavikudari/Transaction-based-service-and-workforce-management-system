@@ -136,8 +136,11 @@ router.get("/me", async (req: Request, res: Response) => {
       }
     });
   } catch (error: any) {
-    const status = error.statusCode || 500;
-    res.status(status).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to load enterprise profile.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to load enterprise profile." : formatted.message
+    });
   }
 });
 
@@ -237,8 +240,11 @@ router.get("/payments", async (req: Request, res: Response) => {
       daily_transactions: formattedDaily
     });
   } catch (error: any) {
-    const status = error.statusCode || 500;
-    res.status(status).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to load owner payment history.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to load owner payment history." : formatted.message
+    });
   }
 });
 

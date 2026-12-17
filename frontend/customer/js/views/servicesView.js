@@ -321,8 +321,8 @@ export async function renderServicesView(container) {
               </div>
             </div>
             <div class="rating-badge">
-              <span>★</span> ${o.rating}
-              <span style="font-size: 0.72rem; color: #a16207; font-weight: normal;">(${o.review_count || 3})</span>
+              <span>★</span> ${Number(o.review_count || 0) > 0 ? Number(o.rating).toFixed(1) : 'New'}
+              <span style="font-size: 0.72rem; color: #a16207; font-weight: normal;">(${Number(o.review_count || 0)} ${Number(o.review_count || 0) === 1 ? 'review' : 'reviews'})</span>
             </div>
           </div>
 
@@ -333,7 +333,7 @@ export async function renderServicesView(container) {
             </span>
             <span class="avail-pill">
               <span class="avail-dot"></span>
-              ${o.available_workers} Qualified Workers
+              ${Number(o.available_workers || 0) > 0 ? `${o.available_workers} Qualified Workers` : 'Partner Verified'}
             </span>
           </div>
         </div>

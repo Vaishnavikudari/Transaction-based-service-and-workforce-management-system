@@ -82,7 +82,15 @@ export async function renderBookingsView(container) {
                   </h3>
                 </div>
 
-                <div style="display: flex; align-items: center; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <span style="font-family: monospace; font-size: 0.85rem; font-weight: 700; color: #0f172a; background: #f1f5f9; padding: 4px 10px; border-radius: 8px;">
+                    ${b.price || '₹299.00'}
+                  </span>
+                  ${b.payment_status === 'Completed' || b.payment_status === 'Held_in_Escrow' || b.payment_status === 'Held in Escrow' ? `
+                    <span class="status-badge badge-completed" style="padding: 5px 10px; border-radius: 14px; font-size: 0.75rem; font-weight: 700;">
+                      ${b.payment_status === 'Completed' ? 'Paid' : 'Escrow'}
+                    </span>
+                  ` : ''}
                   <span class="status-badge ${badgeClass}" style="padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;">
                     ${displayStatus}
                   </span>
@@ -131,6 +139,18 @@ export async function renderBookingsView(container) {
                     </button>
                   ` : ''}
 
+                  ${!b.payment_id && displayStatus !== 'Cancelled' && displayStatus !== 'Rejected' ? `
+                    <button class="auth-btn-primary btn-pay-now" data-booking-id="${b.booking_id}" style="width: auto; padding: 7px 14px; font-size: 0.85rem; background: #1e3a5f;">
+                      Pay Now
+                    </button>
+                  ` : ''}
+
+                  ${(rawStatus === 'Pending' || rawStatus === 'Assigned' || rawStatus === 'Accepted') && !b.payment_id ? `
+                    <button class="btn-cancel-booking" data-booking-id="${b.booking_id}" style="padding: 7px 12px; font-size: 0.83rem; border-radius: 8px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-weight: 600; cursor: pointer;">
+                      Cancel Booking
+                    </button>
+                  ` : ''}
+
                   ${displayStatus === 'Completed' && !b.is_reviewed ? `
                     <button class="auth-btn-primary btn-rate-now" data-booking-id="${b.booking_id}" style="width: auto; padding: 7px 16px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">
                       <span>★ Rate & Review</span>
@@ -163,6 +183,156 @@ export async function renderBookingsView(container) {
         if (bk) openTrackingModal(bk);
       });
     });
+
+    listContainer.querySelectorAll('.btn-pay-now').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const bkId = btn.dataset.bookingId;
+        const bk = allBookings.find(item => item.booking_id === bkId);
+        if (bk) openPaymentModal(bk);
+      });
+    });
+
+    listContainer.querySelectorAll('.btn-cancel-booking').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const bkId = btn.dataset.bookingId;
+        const bk = allBookings.find(item => item.booking_id === bkId);
+        if (bk) openCancelModal(bk);
+      });
+    });
+  }
+
+  function openPaymentModal(booking) {
+    const amountVal = Number(booking.price_amount || String(booking.price || '').replace(/[^\d.]/g, '') || 299);
+    const modal = showModal(
+      `Complete Payment — ${booking.booking_id}`,
+      `
+        <form id="cust-payment-form">
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+            <div style="font-size: 0.8rem; color: #64748b;">Service Booking</div>
+            <div style="font-weight: 700; color: #0f172a; margin: 2px 0;">${booking.service_type || booking.service_name}</div>
+            <div style="font-size: 0.85rem; color: #475569;">${booking.shop_name} • ${booking.slot_date}</div>
+            <div style="margin-top: 10px; font-size: 1.15rem; font-weight: 800; color: var(--primary-maroon);">
+              Fixed Amount: ₹${amountVal.toFixed(2)}
+            </div>
+          </div>
+
+          <div class="auth-form-group" style="margin-bottom: 16px;">
+            <label for="cust-pay-method" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px;">Payment Method</label>
+            <select id="cust-pay-method" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;" required>
+              <option value="UPI">UPI (Instant Settlement)</option>
+              <option value="Card">Debit / Credit Card</option>
+              <option value="NetBanking">Net Banking</option>
+              <option value="Cash">Cash on Completion</option>
+            </select>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" id="cust-pay-cancel" style="padding: 9px 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer;">Close</button>
+            <button type="submit" id="cust-pay-submit" class="auth-btn-primary" style="width: auto; padding: 9px 20px;">Confirm Payment</button>
+          </div>
+        </form>
+      `
+    );
+
+    modal.querySelector('#cust-pay-cancel')?.addEventListener('click', modal.close);
+    const form = modal.querySelector('#cust-payment-form');
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = modal.querySelector('#cust-pay-submit');
+      const method = modal.querySelector('#cust-pay-method')?.value || 'UPI';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Processing...';
+      try {
+        const res = await customerApi.processPayment(booking.booking_id, {
+          amount: amountVal,
+          method
+        });
+        if (res.success) {
+          showToast(`Payment recorded (${res.data?.payment_id || 'Confirmed'}).`, 'success', 'Payment Complete');
+          modal.close();
+          await loadBookings();
+        } else {
+          showToast(res.message || 'Unable to process payment.', 'error', 'Payment Failed');
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Confirm Payment';
+        }
+      }
+    });
+  }
+
+  function openCancelModal(booking) {
+    const modal = showModal(
+      `Cancel Booking — ${booking.booking_id}`,
+      `
+        <div>
+          <p style="color: #334155; font-size: 0.92rem; line-height: 1.5; margin-bottom: 16px;">
+            Are you sure you want to cancel <strong>${booking.service_type || booking.service_name}</strong> scheduled on <strong>${booking.slot_date}</strong> (${booking.slot_time})?
+          </p>
+          <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" id="cust-cancel-no" style="padding: 8px 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer;">Keep Booking</button>
+            <button type="button" id="cust-cancel-yes" style="padding: 8px 16px; border-radius: 8px; border: none; background: #dc2626; color: #fff; font-weight: 600; cursor: pointer;">Confirm Cancellation</button>
+          </div>
+        </div>
+      `
+    );
+
+    modal.querySelector('#cust-cancel-no')?.addEventListener('click', modal.close);
+    const yesBtn = modal.querySelector('#cust-cancel-yes');
+    yesBtn?.addEventListener('click', async () => {
+      yesBtn.disabled = true;
+      yesBtn.textContent = 'Cancelling...';
+      const res = await customerApi.cancelBooking(booking.booking_id);
+      if (res.success) {
+        showToast(`Booking ${booking.booking_id} cancelled.`, 'success', 'Booking Cancelled');
+        modal.close();
+        await loadBookings();
+      } else {
+        showToast(res.message || 'Unable to cancel booking.', 'error', 'Cancellation Failed');
+        yesBtn.disabled = false;
+        yesBtn.textContent = 'Confirm Cancellation';
+      }
+    });
+  }
+
+  async function loadBookings() {
+    try {
+      const res = await customerApi.getBookings(customer.customer_id);
+
+      if (!res.success) {
+        const isAuthError = res.message && (res.message.includes('token') || res.message.includes('expired') || res.message.includes('Authentication'));
+        listContainer.innerHTML = `
+          <div class="customer-empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="${isAuthError ? '#dc2626' : '#ef4444'}" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <h3 style="margin-top: 12px; color: #1e293b;">${isAuthError ? 'Session Expired' : 'Failed to Load Bookings'}</h3>
+            <p style="color: #64748b; max-width: 400px; margin: 6px auto 16px auto;">${isAuthError ? 'Your login session has expired. Please sign in again to view your bookings.' : res.message}</p>
+            ${isAuthError ? `
+              <button class="auth-btn-primary" id="btn-session-relogin" style="width: auto; padding: 10px 24px; margin: 0 auto; background: var(--primary-maroon); cursor: pointer;">
+                Sign In Again
+              </button>
+            ` : ''}
+          </div>
+        `;
+        if (isAuthError) {
+          const btn = listContainer.querySelector('#btn-session-relogin');
+          if (btn) btn.addEventListener('click', () => store.logout());
+        }
+        return;
+      }
+
+      allBookings = res.data || [];
+      store.state.bookings = allBookings;
+      renderList(allBookings);
+    } catch (err) {
+      console.error("Error loading customer bookings:", err);
+      listContainer.innerHTML = `
+        <div class="customer-empty-state">
+          <p style="color: #ef4444;">Failed to load bookings: ${err.message || 'Unknown network error'}</p>
+        </div>
+      `;
+    }
   }
 
   async function openTrackingModal(booking) {
@@ -370,42 +540,7 @@ export async function renderBookingsView(container) {
     }
   }
 
-  try {
-    const res = await customerApi.getBookings(customer.customer_id);
-
-    if (!res.success) {
-      const isAuthError = res.message && (res.message.includes('token') || res.message.includes('expired') || res.message.includes('Authentication'));
-      listContainer.innerHTML = `
-        <div class="customer-empty-state">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="${isAuthError ? '#dc2626' : '#ef4444'}" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          <h3 style="margin-top: 12px; color: #1e293b;">${isAuthError ? 'Session Expired' : 'Failed to Load Bookings'}</h3>
-          <p style="color: #64748b; max-width: 400px; margin: 6px auto 16px auto;">${isAuthError ? 'Your login session has expired. Please sign in again to view your bookings.' : res.message}</p>
-          ${isAuthError ? `
-            <button class="auth-btn-primary" id="btn-session-relogin" style="width: auto; padding: 10px 24px; margin: 0 auto; background: var(--primary-maroon); cursor: pointer;">
-              Sign In Again
-            </button>
-          ` : ''}
-        </div>
-      `;
-      if (isAuthError) {
-        const btn = listContainer.querySelector('#btn-session-relogin');
-        if (btn) btn.addEventListener('click', () => store.logout());
-      }
-      return;
-    }
-
-    allBookings = res.data || [];
-    store.state.bookings = allBookings; // Cache locally without re-notifying to prevent infinite render loops
-    renderList(allBookings);
-  } catch (err) {
-    console.error("Error loading customer bookings:", err);
-    listContainer.innerHTML = `
-      <div class="customer-empty-state">
-        <p style="color: #ef4444;">Failed to load bookings: ${err.message || 'Unknown network error'}</p>
-      </div>
-    `;
-    return;
-  }
+  await loadBookings();
 
   const filterBtns = container.querySelectorAll('.btn-filter');
   filterBtns.forEach(btn => {

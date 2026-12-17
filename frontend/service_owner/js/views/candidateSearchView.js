@@ -227,7 +227,6 @@ export function renderCandidateSearchView(container) {
   <select id="cs-category" required>
     <option value="">Select Service Category</option>
     <option value="Electrician">Electrician</option>
-    <option value="Technician">Technician</option>
     <option value="Plumber">Plumber</option>
   </select>
 </div>

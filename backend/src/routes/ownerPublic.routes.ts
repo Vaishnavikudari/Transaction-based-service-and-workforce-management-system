@@ -23,7 +23,11 @@ router.get("/list", async (_req: Request, res: Response) => {
     });
     res.json({ success: true, data: owners });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to fetch service owners.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to fetch service owners." : formatted.message
+    });
   }
 });
 
@@ -321,10 +325,10 @@ router.post("/login", authRateLimiter, async (req: Request, res: Response) => {
       }
     });
   } catch (error: any) {
-    const status = error.statusCode || 500;
-    return res.status(status).json({
+    const formatted = formatDatabaseErrorResponse(error, "Authentication service error.");
+    return res.status(formatted.statusCode).json({
       success: false,
-      message: error.message || "Authentication service error."
+      message: formatted.statusCode >= 500 ? "Authentication service error." : formatted.message
     });
   }
 });

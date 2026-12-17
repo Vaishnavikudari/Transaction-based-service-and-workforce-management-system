@@ -8,6 +8,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "dev": "tsx watch src/server.ts",
+    "seed:admin": "tsx src/scripts/seed_dev_admin.ts",
     "postinstall": "prisma generate"
   },
   "keywords": [],

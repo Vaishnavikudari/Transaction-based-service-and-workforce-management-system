@@ -15,13 +15,10 @@ import { formatUtcSlotTime } from "../utils/scheduleTime";
 
 const router = Router();
 
-function determineTradeDomain(text: string): "Electrician" | "Technician" | "Plumber" {
+function determineTradeDomain(text: string): "Electrician" | "Plumber" {
   const lower = text.toLowerCase();
   if (lower.includes("plumb") || lower.includes("pipe") || lower.includes("leak") || lower.includes("valve") || lower.includes("tap") || lower.includes("sanitary") || lower.includes("drain") || lower.includes("spindle") || lower.includes("tank")) {
     return "Plumber";
-  }
-  if (lower.includes("ac") || lower.includes("air condition") || lower.includes("refriger") || lower.includes("appliance") || lower.includes("inverter") || lower.includes("microwave") || lower.includes("ups") || lower.includes("tech")) {
-    return "Technician";
   }
   return "Electrician";
 }
@@ -59,7 +56,7 @@ router.post("/auth/login", authRateLimiter, async (req: Request, res: Response) 
 
     return res.json({
       success: true,
-      message: "Administrator authenticated successfully via Neon PostgreSQL",
+      message: "Administrator authenticated successfully",
       data: {
         admin_id: admin.admin_id,
         name: admin.name || "Administrator",
@@ -153,7 +150,12 @@ router.get("/owners", async (_req: Request, res: Response) => {
           where: { is_active: true },
           include: { worker_skill: true, worker_schedule: true }
         },
-        service: true
+        service: true,
+        booking: {
+          select: {
+            review: { select: { rating: true } }
+          }
+        }
       },
       orderBy: { owner_id: "asc" }
     });
@@ -174,6 +176,13 @@ router.get("/owners", async (_req: Request, res: Response) => {
         trade_domains = isPrimarilyPlumber ? ["Plumber"] : trade_domains.filter(t => t !== "Plumber");
       }
 
+      const ratings = o.booking
+        .map(b => (b.review ? Number(b.review.rating) : null))
+        .filter((val): val is number => val !== null && Number.isFinite(val));
+      const rating = ratings.length > 0
+        ? Number((ratings.reduce((sum, r) => sum + r, 0) / ratings.length).toFixed(1))
+        : 0;
+
       return {
         owner_id: o.owner_id,
         business_name: o.business_name,
@@ -183,8 +192,9 @@ router.get("/owners", async (_req: Request, res: Response) => {
         operating_area: o.operating_area,
         trade_domains,
         is_verified: o.is_verified ?? false,
-        rating: 4.8,
-        joined_date: "12-Jan-2025",
+        rating,
+        reviews_count: ratings.length,
+        joined_date: o.is_verified ? "Verified Partner" : "Pending Verification",
         workforce_count: o.worker.length,
         workforce_limit: 6,
         services_count: o.service.length
@@ -220,7 +230,17 @@ router.get("/owners/:id", async (req: Request, res: Response) => {
           where: { is_active: true },
           include: {
             worker_skill: true,
-            worker_schedule: true
+            worker_schedule: true,
+            assignment: {
+              include: {
+                booking: {
+                  select: {
+                    status: true,
+                    review: { select: { rating: true } }
+                  }
+                }
+              }
+            }
           }
         },
         service: true
@@ -234,25 +254,40 @@ router.get("/owners/:id", async (req: Request, res: Response) => {
       });
     }
 
-    const workers = owner.worker.map(w => ({
-      worker_id: w.worker_id,
-      name: w.name,
-      phone: w.phone,
-      trade: determineTradeDomain(
-        w.worker_skill.map(s => s.skill_name).join(" ") || w.name
-      ),
-      rating: 4.8,
-      jobs_per_day: 4,
-      completed_jobs: 85,
-      time_slots: w.worker_schedule.map(
-        s => `${formatUtcSlotTime(s.slot_start)} - ${formatUtcSlotTime(s.slot_end)}`
-      ),
-      skills: w.worker_skill.map(s => s.skill_name),
-      status: w.worker_schedule.some(
-        s => s.availability === "Booked"
-      ) ? "On Job" : "Available",
-      is_verified: w.is_verified ?? false
-    }));
+    const workers = owner.worker.map(w => {
+      const completedJobs = w.assignment.filter(
+        a => a.work_status === "Completed" || a.booking?.status === "Completed"
+      ).length;
+      const activeJobs = w.assignment.filter(
+        a => a.booking?.status !== "Cancelled" && a.booking?.status !== "Completed" && a.work_status !== "Completed"
+      ).length;
+      const wRatings = w.assignment
+        .map(a => (a.booking?.review ? Number(a.booking.review.rating) : null))
+        .filter((val): val is number => val !== null && Number.isFinite(val));
+      const workerRating = wRatings.length > 0
+        ? Number((wRatings.reduce((sum, r) => sum + r, 0) / wRatings.length).toFixed(1))
+        : 0;
+
+      return {
+        worker_id: w.worker_id,
+        name: w.name,
+        phone: w.phone,
+        trade: determineTradeDomain(
+          w.worker_skill.map(s => s.skill_name).join(" ") || w.name
+        ),
+        rating: workerRating,
+        jobs_per_day: activeJobs,
+        completed_jobs: completedJobs,
+        time_slots: w.worker_schedule.map(
+          s => `${formatUtcSlotTime(s.slot_start)} - ${formatUtcSlotTime(s.slot_end)}`
+        ),
+        skills: w.worker_skill.map(s => s.skill_name),
+        status: w.worker_schedule.some(
+          s => s.availability === "Booked"
+        ) || activeJobs > 0 ? "On Job" : "Available",
+        is_verified: w.is_verified ?? false
+      };
+    });
 
     const services = owner.service.map(s => ({
       service_id: s.service_id,
@@ -262,6 +297,11 @@ router.get("/owners/:id", async (req: Request, res: Response) => {
       duration_min: s.duration_min,
       description: s.description || ""
     }));
+
+    const ownerRatings = workers.map(w => w.rating).filter(r => r > 0);
+    const ownerRating = ownerRatings.length > 0
+      ? Number((ownerRatings.reduce((sum, r) => sum + r, 0) / ownerRatings.length).toFixed(1))
+      : 0;
 
     res.json({
       success: true,
@@ -273,7 +313,7 @@ router.get("/owners/:id", async (req: Request, res: Response) => {
         phone: owner.phone,
         operating_area: owner.operating_area,
         is_verified: owner.is_verified ?? false,
-        rating: 4.8,
+        rating: ownerRating,
         workforce_count: workers.length,
         workforce_limit: 6,
         workers,
@@ -298,24 +338,47 @@ router.get("/workers", async (_req: Request, res: Response) => {
         service_owner: true,
         worker_skill: true,
         worker_schedule: true,
-        assignment: true
+        assignment: {
+          include: {
+            booking: {
+              select: {
+                status: true,
+                slot_start: true,
+                review: { select: { rating: true } }
+              }
+            }
+          }
+        }
       },
       orderBy: { worker_id: "asc" }
     });
 
-    const workers = rawWorkers.map((w, idx) => {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const workers = rawWorkers.map((w) => {
       const skills = w.worker_skill.map(s => s.skill_name);
       const trade = determineTradeDomain(skills.join(" ") || w.name);
-      const isBooked = w.worker_schedule.some(s => s.availability === "Booked");
-      const status = isBooked ? "On Job" : (idx % 7 === 0 ? "Off Duty" : "Available");
+      const completed_jobs = w.assignment.filter(
+        a => a.work_status === "Completed" || a.booking?.status === "Completed"
+      ).length;
+      const activeAssignments = w.assignment.filter(
+        a => a.booking?.status !== "Cancelled" && a.booking?.status !== "Completed" && a.work_status !== "Completed"
+      ).length;
+      const jobs_per_day = w.assignment.filter(
+        a => a.booking?.slot_start && new Date(a.booking.slot_start).toISOString().slice(0, 10) === todayStr && a.booking.status !== "Cancelled"
+      ).length;
+      const isBooked = w.worker_schedule.some(s => s.availability === "Booked") || activeAssignments > 0;
+      const status = isBooked ? "On Job" : (w.worker_schedule.length > 0 ? "Available" : "Off Duty");
 
       const time_slots = w.worker_schedule.length > 0
         ? w.worker_schedule.map(s => `${formatUtcSlotTime(s.slot_start)} - ${formatUtcSlotTime(s.slot_end)}`)
-        : ["09:00 AM - 01:00 PM", "02:00 PM - 06:00 PM"];
+        : [];
 
-      const rating = Number((4.6 + ((idx * 3) % 4) * 0.1).toFixed(1));
-      const jobs_per_day = 3 + (idx % 4);
-      const completed_jobs = 45 + (idx * 7);
+      const ratings = w.assignment
+        .map(a => (a.booking?.review ? Number(a.booking.review.rating) : null))
+        .filter((val): val is number => val !== null && Number.isFinite(val));
+      const rating = ratings.length > 0
+        ? Number((ratings.reduce((sum, r) => sum + r, 0) / ratings.length).toFixed(1))
+        : 0;
 
       return {
         worker_id: w.worker_id,
@@ -330,7 +393,7 @@ router.get("/workers", async (_req: Request, res: Response) => {
         jobs_per_day,
         completed_jobs,
         time_slots,
-        skills: skills.length > 0 ? skills : [trade + " Core Repairs"],
+        skills,
         status,
         is_verified: w.is_verified ?? false
       };
@@ -459,11 +522,11 @@ router.post("/services", async (req: Request, res: Response) => {
       });
     }
 
-    const validCategories = ["Electrician", "Technician", "Plumber"];
+    const validCategories = ["Electrician", "Plumber"];
     if (!validCategories.includes(category)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid service category."
+        message: "Only Electrical (Electrician) and Plumbing (Plumber) service categories are supported."
       });
     }
 
@@ -509,7 +572,7 @@ router.post("/services", async (req: Request, res: Response) => {
     if (!isPlumberOwner && category === "Plumber") {
       return res.status(400).json({
         success: false,
-        message: `Domain Violation: ${owner.business_name} is an Electrical/Technician provider and cannot offer Plumbing services.`
+        message: `Domain Violation: ${owner.business_name} is an Electrical provider and cannot offer Plumbing services.`
       });
     }
 
@@ -529,12 +592,9 @@ router.post("/services", async (req: Request, res: Response) => {
       });
     }
 
-    let cat: "Electrician" | "Technician" | "Plumber" = "Electrician";
-    const lower = service_name.toLowerCase();
-    if (lower.includes("plumb") || lower.includes("pipe") || lower.includes("tap") || lower.includes("drain")) cat = "Plumber";
-    else if (lower.includes("ac") || lower.includes("laptop") || lower.includes("computer") || lower.includes("cctv") || lower.includes("appliance") || lower.includes("refrigerator")) cat = "Technician";
+    const cat: "Electrician" | "Plumber" = category === "Plumber" ? "Plumber" : "Electrician";
 
-    const newServiceId = `SRV-${Date.now().toString().slice(-4)}`;
+    const newServiceId = `SRV-${randomUUID().replace(/-/g, "").slice(0, 14).toUpperCase()}`;
     const created = await prisma.service.create({
       data: {
         service_id: newServiceId,

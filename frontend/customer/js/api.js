@@ -25,9 +25,15 @@ async function request(endpoint, options = {}) {
     if (res.status === 401 && !endpoint.startsWith('/login') && !endpoint.startsWith('/register')) {
       window.dispatchEvent(new CustomEvent('customer:unauthorized'));
     }
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
     if (res.status === 401 && (data?.message?.includes('token') || data?.message?.includes('expired') || data?.message?.includes('Authentication'))) {
       window.dispatchEvent(new CustomEvent('swm_auth_expired', { detail: data }));
+    }
+    if (!data) {
+      return {
+        success: false,
+        message: `Server returned HTTP ${res.status}.`
+      };
     }
     return data;
   } catch (error) {
@@ -76,6 +82,17 @@ export const customerApi = {
   }),
 
   getBookings: (customerId) => request(`/bookings?customer_id=${encodeURIComponent(customerId)}`),
+
+  cancelBooking: (bookingId) => request(`/bookings/${encodeURIComponent(bookingId)}/cancel`, {
+    method: 'POST'
+  }),
+
+  processPayment: (bookingId, payload) => request(`/bookings/${encodeURIComponent(bookingId)}/payment`, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+
+  getPayment: (bookingId) => request(`/bookings/${encodeURIComponent(bookingId)}/payment`),
 
   getReviews: (customerId) => request(`/reviews?customer_id=${encodeURIComponent(customerId)}`),
 

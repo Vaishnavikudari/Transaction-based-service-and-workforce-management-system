@@ -29,7 +29,7 @@ app.get("/", (_req, res) => {
   });
 });
 
-app.get("/api/health/db", async (_req, res) => {
+async function handleHealthCheck(_req: express.Request, res: express.Response) {
   try {
     const result = await prisma.$queryRaw<
       { database: string; current_user: string }[]
@@ -41,7 +41,7 @@ app.get("/api/health/db", async (_req, res) => {
 
     res.status(200).json({
       success: true,
-      message: "Neon PostgreSQL connected successfully!",
+      message: "PostgreSQL connected successfully!",
       data: result[0],
     });
   } catch (error: any) {
@@ -49,11 +49,13 @@ app.get("/api/health/db", async (_req, res) => {
 
     res.status(500).json({
       success: false,
-      message: "Database connection failed",
-      error: error.message
+      message: "Database connection failed. Check DATABASE_URL and PostgreSQL service status.",
     });
   }
-});
+}
+
+app.get("/api/health", handleHealthCheck);
+app.get("/api/health/db", handleHealthCheck);
 
 app.use("/api/admin", adminRoutes);
 app.use("/api/owner", ownerRoutes);

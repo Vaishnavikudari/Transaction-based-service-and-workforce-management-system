@@ -7,7 +7,7 @@ export interface AuthPayload {
     pwd_change_only?: boolean;
 }
 
-const getJwtSecret = (): string => {
+export const getJwtSecret = (): string => {
     const secret = process.env.JWT_SECRET;
 
     if (!secret || secret.length < 32) {

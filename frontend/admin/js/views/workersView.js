@@ -110,11 +110,10 @@ export function renderWorkersView(container) {
             `).join('')}
           </select>
 
-          <!-- Trade Domain Filter (Strict 3 Trades) -->
+          <!-- Trade Domain Filter -->
           <select id="workers-trade-filter" class="form-select filter-select">
             <option value="all" ${tradeFilter === 'all' ? 'selected' : ''}>All Trades</option>
             <option value="Electrician" ${tradeFilter === 'Electrician' ? 'selected' : ''}>Electrician</option>
-            <option value="Technician" ${tradeFilter === 'Technician' ? 'selected' : ''}>Technician</option>
             <option value="Plumber" ${tradeFilter === 'Plumber' ? 'selected' : ''}>Plumber</option>
           </select>
 

@@ -105,7 +105,11 @@ router.get("/list", async (_req: Request, res: Response) => {
 
     res.json({ success: true, data: formatted });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    const formatted = formatDatabaseErrorResponse(error, "Failed to load worker directory.");
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.statusCode >= 500 ? "Failed to load worker directory." : formatted.message
+    });
   }
 });
 
@@ -284,9 +288,10 @@ router.post("/login", authRateLimiter, async (req: Request, res: Response) => {
       }
     });
   } catch (error: any) {
-    res.status(500).json({
+    const formatted = formatDatabaseErrorResponse(error, "Worker authentication service error.");
+    res.status(formatted.statusCode).json({
       success: false,
-      message: error.message
+      message: formatted.statusCode >= 500 ? "Worker authentication service error." : formatted.message
     });
   }
 });

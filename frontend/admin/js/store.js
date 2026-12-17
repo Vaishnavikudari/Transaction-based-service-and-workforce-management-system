@@ -79,7 +79,7 @@ class Store {
         return false;
       }
 
-      console.log("Syncing admin portal with Neon PostgreSQL database...");
+      console.log("Syncing admin portal with PostgreSQL database...");
 
       const [owners, workers, services, requests] = await Promise.all([
         apiGetOwners(),
@@ -95,7 +95,7 @@ class Store {
         this.state.requests = requests || [];
 
         this._notify();
-        console.log(`Neon PostgreSQL sync complete: ${owners.length} owners, ${workers.length} workers, ${services.length} services loaded.`);
+        console.log(`PostgreSQL sync complete: ${owners.length} owners, ${workers.length} workers, ${services.length} services loaded.`);
         return true;
       }
     } catch (err) {

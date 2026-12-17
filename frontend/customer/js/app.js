@@ -73,8 +73,18 @@ function initCustomerApp() {
 
   function render(state) {
     const customer = state.currentCustomer;
+    const isValidCustomerSession = Boolean(
+      customer &&
+      customer.token &&
+      customer.customer_id &&
+      (!customer.role || customer.role === 'CUSTOMER')
+    );
 
-    if (!customer) {
+    if (!isValidCustomerSession) {
+      if (customer) {
+        localStorage.removeItem('swm_customer_session');
+        state.currentCustomer = null;
+      }
       if (portalShell) portalShell.style.display = 'none';
       if (appHeader) appHeader.style.display = 'none';
       if (mainContent) mainContent.style.display = 'none';

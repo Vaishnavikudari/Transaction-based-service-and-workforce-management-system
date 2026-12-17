@@ -59,7 +59,7 @@ export function renderServicesView(container) {
         <div class="cost-summary-card">
           <div class="cost-summary-label">Total Services</div>
           <div class="cost-summary-value">${metrics.totalServices}</div>
-          <div class="cost-summary-sub">Registered across Electrician, Tech & Plumbing</div>
+          <div class="cost-summary-sub">Registered across Electrical & Plumbing</div>
         </div>
         <div class="cost-summary-card">
           <div class="cost-summary-label">Average Tariff</div>
@@ -95,8 +95,7 @@ export function renderServicesView(container) {
           <!-- Trade Domain Dropdown -->
           <select id="services-domain-filter" class="form-select filter-select">
             <option value="all" ${domainFilter === 'all' ? 'selected' : ''}>All Trade Domains</option>
-            <option value="Electrician" ${domainFilter === 'Electrician' ? 'selected' : ''}>Electrician Services</option>
-            <option value="Technician" ${domainFilter === 'Technician' ? 'selected' : ''}>Technician Services</option>
+            <option value="Electrician" ${domainFilter === 'Electrician' ? 'selected' : ''}>Electrical Services</option>
             <option value="Plumber" ${domainFilter === 'Plumber' ? 'selected' : ''}>Plumbing Services</option>
           </select>
 
@@ -260,11 +259,10 @@ function openAddServiceModal(onComplete) {
             <label class="form-label" for="service-trade-select">Trade Domain Category <span class="required">*</span></label>
             <select id="service-trade-select" class="form-select" required>
               <option value="Electrician">Electrician</option>
-              <option value="Technician">Technician</option>
               <option value="Plumber">Plumber</option>
             </select>
             <div class="form-input-help">
-              Rule: A Plumber enterprise cannot offer Electrical/Technician services; Electrician & Technician enterprises cannot offer Plumbing.
+              Rule: A Plumbing enterprise cannot offer Electrical services, and an Electrical enterprise cannot offer Plumbing services.
             </div>
           </div>
 

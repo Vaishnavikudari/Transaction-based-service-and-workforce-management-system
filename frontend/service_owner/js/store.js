@@ -1,6 +1,6 @@
 import {
   ownerApiGetProfile,
-  ownerApiGetWorkers,
+  ownerApiGetWorkersResult,
   ownerApiGetRequests,
   ownerApiGetAttendance,
   ownerApiGetPayments,
@@ -81,8 +81,8 @@ class OwnerStore {
   async syncWithDatabase() {
     const ownerId = this.getOwnerId();
     try {
-      const [workers, requests, attendance, payments, workerReqs, workerDocs, profile] = await Promise.all([
-        ownerApiGetWorkers(ownerId),
+      const [workersResult, requests, attendance, payments, workerReqs, workerDocs, profile] = await Promise.all([
+        ownerApiGetWorkersResult(ownerId),
         ownerApiGetRequests(ownerId),
         ownerApiGetAttendance(ownerId),
         ownerApiGetPayments(ownerId),
@@ -97,7 +97,8 @@ class OwnerStore {
         setOwnerSession(this.state.owner);
       }
 
-      this.state.workers = workers;
+      this.state.workers = workersResult.data;
+      this.state.workersError = workersResult.ok ? null : workersResult.message;
       this.state.requests = requests;
       this.state.attendance = attendance;
       this.state.payments = payments;
